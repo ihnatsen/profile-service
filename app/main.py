@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from cards.app.routers.card_router import router as card_router
+from cards.app.api.routers import router as card_router
 
 app = FastAPI()
 
