@@ -6,6 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+from app import models
+from app.core.config import settings
+
 #from app.models import Base # pointer for sqlalchemy models metadata
 #from app.core.config import settings #config
 
@@ -25,7 +28,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # add your model's MetaData object here
 #Base.metadata
-target_metadata = None
+target_metadata = models.Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
