@@ -1,4 +1,4 @@
-from app.database.database import async_session_local
+from app.db.database import async_session_local
 
 
 async def get_db():
