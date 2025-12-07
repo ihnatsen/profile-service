@@ -6,12 +6,13 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+from app import models
+from app.core.config import settings
+
 #from app.models import Base # pointer for sqlalchemy models metadata
 #from app.core.config import settings #config
 
 # from app.core.config import DB
-
-
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -26,7 +27,6 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 #Base.metadata
 target_metadata = None
-
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # ... etc.
