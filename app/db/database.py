@@ -1,5 +1,10 @@
 from app.core.config import settings
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    pass
 
 
 engine = create_async_engine(settings.get_db_link, echo=False, future=True)
@@ -10,4 +15,3 @@ async_session_local = async_sessionmaker(
     autocommit=False,
     expire_on_commit=False,
 )
-
