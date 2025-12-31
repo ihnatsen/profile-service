@@ -117,16 +117,13 @@ async def set_permanent_password(
         raise HTTPException(404, "Credentials not found")
 
     # Check expiration
-    if (
-        cred.temporary_expires_at
-        and cred.temporary_expires_at < datetime.utcnow()
-    ):
+    if cred.temporary_expires_at and cred.temporary_expires_at < datetime.utcnow():
         raise HTTPException(400, "Temporary password expired")
 
     # Set permanent password
     if hasattr(cred, "permanent_password_hash"):
         perm_pass_hash = pwd_context.hash(data.permanent_password)
-        cred.permanent_password_hash = perm_pass_hash
+        cred.permanent_password_hash = perm_pass_hash  # type: ignore[assignment]
     user.profile_type = ProfileType.PERMANENT  # type: ignore[assignment]
 
     await db.commit()
