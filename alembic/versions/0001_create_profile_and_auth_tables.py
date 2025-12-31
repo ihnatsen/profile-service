@@ -1,7 +1,7 @@
 """create users, auth_credentials and consents tables
 
 Revision ID: 0001_create_profile_and_auth_tables
-Revises: 
+Revises:
 Create Date: 2025-12-31 00:00:00.000000
 """
 
@@ -22,7 +22,9 @@ def upgrade() -> None:
         """
         DO $$
         BEGIN
-            IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'profile_type_enum') THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_type WHERE typname = 'profile_type_enum'
+            ) THEN
                 CREATE TYPE profile_type_enum AS ENUM (
                     'temporary', 'permanent'
                 );
@@ -36,7 +38,9 @@ def upgrade() -> None:
         """
         DO $$
         BEGIN
-            IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'consent_type_enum') THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_type WHERE typname = 'consent_type_enum'
+            ) THEN
                 CREATE TYPE consent_type_enum AS ENUM (
                     'BANKING_AGREEMENT',
                     'PRIVACY_POLICY',
@@ -55,11 +59,21 @@ def upgrade() -> None:
         op.create_table(
             "users",
             sa.Column("id", sa.Integer(), primary_key=True),
-            sa.Column("email", sa.String(length=320), nullable=False, unique=True),
+            sa.Column(
+                "email",
+                sa.String(length=320),
+                nullable=False,
+                unique=True,
+            ),
             sa.Column("phone", sa.String(length=32), nullable=False),
             sa.Column(
                 "profile_type",
-                sa.Enum("temporary", "permanent", name="profile_type_enum", create_type=False),
+                sa.Enum(
+                    "temporary",
+                    "permanent",
+                    name="profile_type_enum",
+                    create_type=False,
+                ),
                 nullable=False,
                 server_default=sa.text("'temporary'::profile_type_enum"),
             ),
