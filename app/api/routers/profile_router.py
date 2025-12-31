@@ -1,10 +1,11 @@
 import secrets
 import string
 from datetime import datetime, timedelta
+from enum import Enum
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from passlib.context import CryptContext
 
 from app.db.deps import get_db
@@ -15,25 +16,58 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 # Schemas
+class ConsentTypeEnum(str, Enum):
+    """Valid consent types for user agreements."""
+
+    BANKING_AGREEMENT = "BANKING_AGREEMENT"
+    PRIVACY_POLICY = "PRIVACY_POLICY"
+    TERMS_AND_CONDITIONS = "TERMS_AND_CONDITIONS"
+
+
 class ConsentRequest(BaseModel):
-    consent_type: str
+    """User consent for a specific agreement."""
+
+    consent_type: ConsentTypeEnum
+
+    class Config:
+        use_enum_values = True
 
 
 class CreateProfileRequest(BaseModel):
+    """Request to create temporary user profile."""
+
     email: EmailStr
     phone: str
     consents: list[ConsentRequest]
 
+    @field_validator("consents")
+    @classmethod
+    def validate_all_consents_present(
+        cls, v: list[ConsentRequest]
+    ) -> list[ConsentRequest]:
+        """Validate that all 3 required consent types are provided."""
+        required = {
+            ConsentTypeEnum.BANKING_AGREEMENT,
+            ConsentTypeEnum.PRIVACY_POLICY,
+            ConsentTypeEnum.TERMS_AND_CONDITIONS,
+        }
+        provided = {c.consent_type for c in v}
+        missing = required - provided
+
+        if missing:
+            missing_names = ", ".join(c.value for c in missing)
+            raise ValueError(f"Missing required consents: {missing_names}")
+
+        return v
+
 
 class CreateProfileResponse(BaseModel):
+    """Response after successful profile creation."""
+
     user_id: int
     email: str
     temporary_password: str
     expires_at: datetime
-
-
-class SetPasswordRequest(BaseModel):
-    permanent_password: str
 
 
 @router.post("/registration/profiles", response_model=CreateProfileResponse)
@@ -41,23 +75,28 @@ async def create_profile(
     data: CreateProfileRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Create temporary profile with consents"""
+    """
+    Create temporary user profile with 24-hour password.
+
+    Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
+
+    Args:
+        data: Profile creation request with email, phone, and 3 consents
+        db: Database session
+
+    Returns:
+        Profile creation response with temporary password
+
+    Raises:
+        HTTPException 400: Email already registered
+        HTTPException 422: Missing required consents (Pydantic validation)
+    """
     # Check existing user
     result = await db.execute(select(User).where(User.email == data.email))
     if result.scalar_one_or_none():
         raise HTTPException(400, "Email already registered")
 
-    # Validate consents
-    required = {
-        "BANKING_AGREEMENT",
-        "PRIVACY_POLICY",
-        "TERMS_AND_CONDITIONS",
-    }
-    provided = {c.consent_type for c in data.consents}
-    if not required.issubset(provided):
-        raise HTTPException(400, f"Missing consents: {required - provided}")
-
-    # Create user
+    # Create user with temporary profile
     user = User(
         email=data.email,
         phone=data.phone,
@@ -66,7 +105,7 @@ async def create_profile(
     db.add(user)
     await db.flush()
 
-    # Generate temp password
+    # Generate temporary password (24 hours)
     temp_pass = "".join(
         secrets.choice(string.ascii_letters + string.digits) for _ in range(12)
     )
@@ -83,7 +122,7 @@ async def create_profile(
 
     # Create consents
     for c in data.consents:
-        db.add(Consent(user_id=user.id, consent_type=c.consent_type))
+        db.add(Consent(user_id=user.id, consent_type=c.consent_type.value))
 
     await db.commit()
 
@@ -95,37 +134,6 @@ async def create_profile(
     )
 
 
-@router.put("/profiles/{user_id}/password")
-async def set_permanent_password(
-    user_id: int,
-    data: SetPasswordRequest,
-    db: AsyncSession = Depends(get_db),
-):
-    """Set permanent password and activate profile"""
-    # Get user
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(404, "User not found")
-
-    # Get credentials
-    cred_result = await db.execute(
-        select(AuthCredential).where(AuthCredential.user_id == user_id)
-    )
-    cred = cred_result.scalar_one_or_none()
-    if not cred:
-        raise HTTPException(404, "Credentials not found")
-
-    # Check expiration
-    if cred.temporary_expires_at and cred.temporary_expires_at < datetime.utcnow():
-        raise HTTPException(400, "Temporary password expired")
-
-    # Set permanent password
-    if hasattr(cred, "permanent_password_hash"):
-        perm_pass_hash = pwd_context.hash(data.permanent_password)
-        cred.permanent_password_hash = perm_pass_hash  # type: ignore[assignment]
-    user.profile_type = ProfileType.PERMANENT  # type: ignore[assignment]
-
-    await db.commit()
-
-    return {"message": "Password set, profile activated"}
+# NOTE: Password activation endpoint removed from US 1.1.5
+# (belongs to a different User Story for password management)
+# See original implementation in git history if needed for future US
