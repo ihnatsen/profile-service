@@ -132,8 +132,3 @@ async def create_profile(
         temporary_password=temp_pass,
         expires_at=expires_at,
     )
-
-
-# NOTE: Password activation endpoint removed from US 1.1.5
-# (belongs to a different User Story for password management)
-# See original implementation in git history if needed for future US
