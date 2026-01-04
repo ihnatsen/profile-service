@@ -1,18 +1,13 @@
-import secrets
-import string
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from pydantic import BaseModel, EmailStr, field_validator
-from passlib.context import CryptContext
 
 from app.db.deps import get_db
-from app.db.models.models import User, AuthCredential, Consent, ProfileType
+from app.services.profile_service import profile_service
 
 router = APIRouter()
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 # Schemas
@@ -79,6 +74,7 @@ async def create_profile(
     Create temporary user profile with 24-hour password.
 
     Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
+    Delegates business logic to ProfileService.
 
     Args:
         data: Profile creation request with email, phone, and 3 consents
@@ -91,44 +87,15 @@ async def create_profile(
         HTTPException 400: Email already registered
         HTTPException 422: Missing required consents (Pydantic validation)
     """
-    # Check existing user
-    result = await db.execute(select(User).where(User.email == data.email))
-    if result.scalar_one_or_none():
-        raise HTTPException(400, "Email already registered")
+    # Convert Pydantic models to dict for service layer
+    consents_data = [{"consent_type": c.consent_type.value} for c in data.consents]
 
-    # Create user with temporary profile
-    user = User(
+    # Delegate to service
+    result = await profile_service.create_temporary_profile(
         email=data.email,
         phone=data.phone,
-        profile_type=ProfileType.TEMPORARY,
+        consents=consents_data,
+        db=db,
     )
-    db.add(user)
-    await db.flush()
 
-    # Generate temporary password (24 hours)
-    temp_pass = "".join(
-        secrets.choice(string.ascii_letters + string.digits) for _ in range(12)
-    )
-    temp_hash = pwd_context.hash(temp_pass)
-    expires_at = datetime.utcnow() + timedelta(hours=24)
-
-    # Create credentials
-    cred = AuthCredential(
-        user_id=user.id,
-        temporary_password_hash=temp_hash,
-        temporary_expires_at=expires_at,
-    )
-    db.add(cred)
-
-    # Create consents
-    for c in data.consents:
-        db.add(Consent(user_id=user.id, consent_type=c.consent_type.value))
-
-    await db.commit()
-
-    return CreateProfileResponse(
-        user_id=int(user.id),
-        email=str(user.email),
-        temporary_password=temp_pass,
-        expires_at=expires_at,
-    )
+    return CreateProfileResponse(**result)
