@@ -63,8 +63,9 @@ def initiate_auth(email: str, temp_password: str) -> InitiateAuthResponse | Auth
 
 
 def user_set_password(
-    email: str, new_password: str, session: str) -> SetPasswordResponse:
-    response = client.respond_to_auth_challenge(
+    email: str, new_password: str, session: str
+) -> SetPasswordResponse:
+    client.respond_to_auth_challenge(
         ClientId=clientId,
         ChallengeName="NEW_PASSWORD_REQUIRED",
         Session=session,
@@ -74,4 +75,6 @@ def user_set_password(
             "SECRET_HASH": generate_secret_hash(email, clientId, client_secret),
         },
     )
-    return SetPasswordResponse(message="Your permanent password has been set successfully!")
+    return SetPasswordResponse(
+        message="Your permanent password has been set successfully!"
+    )
