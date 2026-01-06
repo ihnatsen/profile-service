@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
 
+    SESSION_EXPIRE_SECONDS: int
+
     # PROD
     PROD: bool
 
@@ -46,4 +48,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()  # type: ignore[call-arg]
-
