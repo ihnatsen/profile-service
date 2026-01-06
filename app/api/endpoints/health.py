@@ -17,7 +17,7 @@ async def healthcheck():
     db_ok = False
     redis_ok = False
 
-    # DB health (max 5s)
+    # DB health (max 15s)
     try:
         async with asyncio.timeout(15):
             async with async_session_local() as session:
