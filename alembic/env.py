@@ -6,11 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from app import models
-from app.core.config import settings
 
-#from app.models import Base # pointer for sqlalchemy models metadata
-#from app.core.config import settings #config
+# from app.models import Base # pointer for sqlalchemy models metadata
+# from app.core.config import settings #config
 
 # from app.core.config import DB
 # this is the Alembic Config object, which provides
@@ -25,7 +23,7 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 # for 'autogenerate' support
 # add your model's MetaData object here
-#Base.metadata
+# Base.metadata
 target_metadata = None
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -91,4 +89,3 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()
-
