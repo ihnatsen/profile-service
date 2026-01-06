@@ -12,20 +12,37 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Database
 class Settings(BaseSettings):
-    DB_USER: str
-    DB_PASSWORD: str
-    DB_HOST: str
-    DB_PORT: int
-    DB_NAME: str
+    # Redis settings
+    REDIS_HOST: str
+    REDIS_PORT: str
+    REDIS_DB: str
+    REDIS_PASSWORD: str | None = None
 
-    model_config = SettingsConfigDict(env_file=".env")
+    # PostgreSQL settings
+    POSTGRES_HOST: str
+    POSTGRES_PORT: str
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_DB: str
+
+    # PROD
+    PROD: bool
+
+    model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
-    def get_db_link(self):
+    def get_db_link(self) -> str:
         return (
-            f"postgresql+asyncpg://{self.DB_USER}:{self.DB_PASSWORD}"
-            f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+
+    @property
+    def redis_url(self) -> str:
+        """Redis connection URL."""
+        password_part = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
+        scheme = "rediss" if self.PROD else "redis"
+        return f"{scheme}://{password_part}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
 
 settings = Settings()  # type: ignore[call-arg]
