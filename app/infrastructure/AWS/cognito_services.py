@@ -1,0 +1,77 @@
+from app.core.config import settings
+from app.utils.user_utils import generate_secret_hash
+from app.api.user.schemas import (
+    SetPasswordResponse,
+    SendTemporaryPasswordResponse,
+    InitiateAuthResponse,
+    AuthResult,
+)
+from app.infrastructure.AWS.cognito_client import get_cognito_client
+from fastapi import HTTPException
+
+client = get_cognito_client()
+user_pool_id = settings.AWS_USER_POOL_ID
+clientId = settings.AWS_USER_POOL_CLIENT_ID
+client_secret = settings.AWS_USER_POOL_CLIENT_SECRET
+
+
+def admin_create_user(password: str, email: str) -> SendTemporaryPasswordResponse:
+    response = client.admin_create_user(
+        MessageAction="SUPPRESS",
+        UserPoolId=user_pool_id,
+        Username=email,
+        UserAttributes=[
+            {"Name": "email", "Value": email},
+            {"Name": "email_verified", "Value": "False"},
+        ],
+        TemporaryPassword=password,
+    )
+
+    return response
+
+
+def admin_set_user_password(permanent_password: str, email: str) -> SetPasswordResponse:
+    client.admin_set_user_password(
+        UserPoolId=user_pool_id,
+        Username=email,
+        Password=permanent_password,
+        Permanent=True,
+    )
+    return SetPasswordResponse(message="Your password has been set successfully.")
+
+
+def initiate_auth(email: str, temp_password: str) -> InitiateAuthResponse | AuthResult:
+    response = client.initiate_auth(
+        AuthFlow="USER_PASSWORD_AUTH",
+        AuthParameters={
+            "USERNAME": email,
+            "PASSWORD": temp_password,
+            "SECRET_HASH": generate_secret_hash(email, clientId, client_secret),
+        },
+        ClientId=clientId,
+    )
+    if response.get("ChallengeName") == "NEW_PASSWORD_REQUIRED":
+        return InitiateAuthResponse(
+            ChallengeName=response["ChallengeName"], Session=response["Session"]
+        )
+
+    elif response.get("AuthenticationResult") is not None:
+        return AuthResult(**response["AuthenticationResult"])
+
+    else:
+        raise HTTPException(status_code=500, detail="Unexpected Cognito response")
+
+
+def user_set_password(
+    email: str, new_password: str, session: str) -> SetPasswordResponse:
+    response = client.respond_to_auth_challenge(
+        ClientId=clientId,
+        ChallengeName="NEW_PASSWORD_REQUIRED",
+        Session=session,
+        ChallengeResponses={
+            "USERNAME": email,
+            "NEW_PASSWORD": new_password,
+            "SECRET_HASH": generate_secret_hash(email, clientId, client_secret),
+        },
+    )
+    return SetPasswordResponse(message="Your permanent password has been set successfully!")
