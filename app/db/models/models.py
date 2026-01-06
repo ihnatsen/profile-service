@@ -14,8 +14,8 @@ from app.db.database import Base
 
 
 class ProfileType(str, enum.Enum):
-    TEMPORARY = "temporary"
-    PERMANENT = "permanent"
+    TEMPORARY = "TEMPORARY"
+    PERMANENT = "PERMANENT"
 
 
 class ConsentType(str, enum.Enum):
