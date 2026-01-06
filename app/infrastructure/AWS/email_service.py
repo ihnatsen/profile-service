@@ -1,18 +1,17 @@
 import asyncio
 import logging
 from typing import Any
-
-import boto3
-from botocore.exceptions import ClientError
+from app.infrastructure.AWS.cognito_client import get_cognito_client
+from botocore.exceptions import ClientError # type: ignore
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
-
+client = get_cognito_client()
 
 class EmailService:
     def __init__(self):
-        self.client = boto3.client("ses", region_name=settings.AWS_REGION)
+        self.client = client("ses", region_name=settings.AWS_REGION)
 
     def send_email(
         self, to: str, subject: str, text: str, html: str | None = None

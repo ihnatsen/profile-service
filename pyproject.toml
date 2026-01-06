@@ -27,5 +27,7 @@ build-backend = "poetry.core.masonry.api"
 
 [dependency-groups]
 dev = [
-    "mypy (>=1.19.1,<2.0.0)"
+    "mypy (>=1.19.1,<2.0.0)",
+    "mypy-boto3[boto3,s3,sts] (>=1.42.3,<2.0.0)",
+    "botocore-stubs (>=1.42.22,<2.0.0)"
 ]

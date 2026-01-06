@@ -1,4 +1,4 @@
-import boto3
+import boto3 # type: ignore
 
 _cognito_client = None
 
