@@ -1,14 +1,14 @@
-import boto3 # type: ignore
+import boto3  # type: ignore
 import asyncio
 import logging
 from typing import Any
-from app.infrastructure.AWS.cognito_client import get_cognito_client
-from botocore.exceptions import ClientError # type: ignore
+from botocore.exceptions import ClientError  # type: ignore
 
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
 
 class EmailService:
     def __init__(self):

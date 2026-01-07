@@ -21,6 +21,7 @@ from app.api.user.schemas import (
 
 router = APIRouter()
 
+
 @router.post("/send-temporary-password", response_model=SendTemporaryPasswordResponse)
 async def send_temporary_password(request: SendTemporaryPasswordRequest):
     return await send_temporary_password_view(request)

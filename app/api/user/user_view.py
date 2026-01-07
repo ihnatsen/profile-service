@@ -1,13 +1,13 @@
 import logging
 from enum import Enum
-from botocore.exceptions import ParamValidationError # type: ignore
+from botocore.exceptions import ParamValidationError  # type: ignore
 from datetime import datetime, timezone, timedelta
 from app.infrastructure.AWS.email_service import async_send_email
 from fastapi import HTTPException, Depends, Response
 from starlette import status
 from app.db.deps import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
-from botocore.errorfactory import ClientError # type: ignore
+from botocore.errorfactory import ClientError  # type: ignore
 from app.templates.email_template import temporary_password_template
 from app.infrastructure.AWS.cognito_client import get_cognito_client
 from app.utils.user_utils import generate_password
@@ -117,7 +117,9 @@ async def user_log_in_view(
     request: InitiateAuthRequest, response: Response
 ) -> InitiateAuthResponse | AuthResult:
     try:
-        auth_response = await initiate_auth_async(request.email, request.temporary_password)
+        auth_response = await initiate_auth_async(
+            request.email, request.temporary_password
+        )
 
         if auth_response is None:
             raise HTTPException(
@@ -131,7 +133,6 @@ async def user_log_in_view(
         elif isinstance(auth_response, AuthResult):
             response.status_code = status.HTTP_200_OK
             return auth_response
-
 
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

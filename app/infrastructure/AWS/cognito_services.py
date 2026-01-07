@@ -81,7 +81,7 @@ def user_set_password(
     )
 
 
-async def admin_create_user_async(password: str, email: str) -> dict:
+async def admin_create_user_async(password: str, email: str):
     return await run_in_threadpool(admin_create_user, password, email)
 
 
