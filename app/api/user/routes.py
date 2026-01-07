@@ -1,4 +1,3 @@
-import logging
 from fastapi import APIRouter, Response
 from typing import Union
 
@@ -22,19 +21,16 @@ from app.api.user.schemas import (
 
 router = APIRouter()
 
-logger = logging.getLogger(__name__)
-
-
 @router.post("/send-temporary-password", response_model=SendTemporaryPasswordResponse)
 async def send_temporary_password(request: SendTemporaryPasswordRequest):
     return await send_temporary_password_view(request)
 
 
 @router.post("/login", response_model=Union[AuthResult, InitiateAuthResponse])
-def login(request: InitiateAuthRequest, response: Response):
-    return user_log_in_view(request=request, response=response)
+async def login(request: InitiateAuthRequest, response: Response):
+    return await user_log_in_view(request=request, response=response)
 
 
-@router.post("/user_set_password", response_model=SetPasswordResponse)
-def user_set_password(request: SetPasswordRequest):
-    return set_password_view(request=request)
+@router.post("/user-set-password", response_model=SetPasswordResponse)
+async def user_set_password(request: SetPasswordRequest):
+    return await set_password_view(request=request)

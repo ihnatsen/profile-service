@@ -12,9 +12,9 @@ from app.templates.email_template import temporary_password_template
 from app.infrastructure.AWS.cognito_client import get_cognito_client
 from app.utils.user_utils import generate_password
 from app.infrastructure.AWS.cognito_services import (
-    admin_create_user,
-    user_set_password,
-    initiate_auth,
+    admin_create_user_async,
+    user_set_password_async,
+    initiate_auth_async,
 )
 
 from app.api.user.validators import (
@@ -64,7 +64,7 @@ async def send_temporary_password_view(
 
     # Creating the user in AWS Cognito
     try:
-        admin_create_user(password, request.email)
+        await admin_create_user_async(password, request.email)
     except client.exceptions.UsernameExistsException:
         logger.exception(f"User already exists: {request.email}")
         raise HTTPException(
@@ -113,11 +113,11 @@ async def send_temporary_password_view(
     )
 
 
-def user_log_in_view(
+async def user_log_in_view(
     request: InitiateAuthRequest, response: Response
 ) -> InitiateAuthResponse | AuthResult:
     try:
-        auth_response = initiate_auth(request.email, request.temporary_password)
+        auth_response = await initiate_auth_async(request.email, request.temporary_password)
 
         if auth_response is None:
             raise HTTPException(
@@ -132,7 +132,7 @@ def user_log_in_view(
             response.status_code = status.HTTP_200_OK
             return auth_response
 
-        # Если что-то не предусмотрено
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unexpected response from auth service",
@@ -157,7 +157,7 @@ def user_log_in_view(
         )
 
 
-def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
+async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
     logger.info(f"set_password called for email: {request.email}")
 
     # Validate the password
@@ -172,7 +172,7 @@ def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
 
     # Switch temporary to permanent password
     try:
-        response = user_set_password(
+        response = await user_set_password_async(
             request.email, request.new_password, request.session
         )
         if response is None:

@@ -8,6 +8,7 @@ from app.api.user.schemas import (
 )
 from app.infrastructure.AWS.cognito_client import get_cognito_client
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 
 client = get_cognito_client()
 user_pool_id = settings.AWS_USER_POOL_ID
@@ -78,3 +79,15 @@ def user_set_password(
     return SetPasswordResponse(
         message="Your permanent password has been set successfully!"
     )
+
+
+async def admin_create_user_async(password: str, email: str) -> dict:
+    return await run_in_threadpool(admin_create_user, password, email)
+
+
+async def initiate_auth_async(email: str, temp_password: str):
+    return await run_in_threadpool(initiate_auth, email, temp_password)
+
+
+async def user_set_password_async(email: str, new_password: str, session: str):
+    return await run_in_threadpool(user_set_password, email, new_password, session)
