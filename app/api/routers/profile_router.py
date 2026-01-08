@@ -11,7 +11,7 @@ from app.services.profile_service import profile_service
 router = APIRouter()
 
 
-@router.post("/registration/profiles", response_model=CreateProfileResponse)
+@router.post("/profiles", response_model=CreateProfileResponse)
 async def create_profile(
     data: CreateProfileRequest,
     db: AsyncSession = Depends(get_db),
@@ -21,6 +21,8 @@ async def create_profile(
 
     Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
     Delegates business logic to ProfileService.
+
+    REST endpoint: POST /profiles (RESTful naming: use nouns, not verbs)
 
     Args:
         data: Profile creation request with email, phone, and 3 consents
