@@ -1,6 +1,6 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings
 from pathlib import Path
-
+from pydantic import HttpUrl
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,25 +12,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Database
 class Settings(BaseSettings):
-    DB_NAME: str
-    DB_USER: str
-    DB_PASSWORD: str
-    DB_HOST: str
-    DB_PORT: int
-
     # Redis settings
     REDIS_HOST: str
-    REDIS_PORT: int
-    REDIS_DB: int
+    REDIS_PORT: str
+    REDIS_DB: str
     REDIS_PASSWORD: str | None = None
 
     SECRET_KEY: str
     SESSION_EXPIRE_SECONDS: int
 
     # locals
-    ACCOUNTS_URL: str
-    CARDS_URL: str
-    PROCESSING_CENTER_URL: str
+    ACCOUNTS_URL: HttpUrl
+    CARDS_URL: HttpUrl
+    PROCESSING_CENTER_URL: HttpUrl
 
     # AWS
     AWS_REGION: str
@@ -47,14 +41,31 @@ class Settings(BaseSettings):
     # PROD
     PROD: bool
 
-    model_config = SettingsConfigDict(env_file=".env")
+    # PostgreSQL settings
+    POSTGRES_HOST: str
+    POSTGRES_PORT: str
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_DB: str
+  
+    # PROD
+    PROD: bool
+
+    model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
-    def get_db_link(self):
+    def get_db_link(self) -> str:
         return (
-            f"postgresql+asyncpg://{self.DB_USER}:{self.DB_PASSWORD}"
-            f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+
+    @property
+    def redis_url(self) -> str:
+        """Redis connection URL."""
+        password_part = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
+        scheme = "rediss" if self.PROD else "redis"
+        return f"{scheme}://{password_part}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
 
 settings = Settings()  # type: ignore[call-arg]

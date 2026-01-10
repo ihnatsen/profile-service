@@ -2,7 +2,13 @@ from app.core.config import settings
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 
-engine = create_async_engine(settings.get_db_link, echo=False, future=True)
+engine = create_async_engine(
+    settings.get_db_link,
+    pool_pre_ping=True,
+    connect_args={
+        "timeout": 15,
+    }
+)
 
 async_session_local = async_sessionmaker(
     engine,
@@ -10,4 +16,3 @@ async_session_local = async_sessionmaker(
     autocommit=False,
     expire_on_commit=False,
 )
-
