@@ -48,9 +48,6 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
   
-    # PROD
-    PROD: bool
-
     model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
