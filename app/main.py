@@ -6,5 +6,5 @@ from app.api.endpoints.health import router as health_router
 app = FastAPI()
 
 app.include_router(card_router)
-app.include_router(auth_user)
+app.include_router(auth_user,prefix="/api")
 app.include_router(health_router)

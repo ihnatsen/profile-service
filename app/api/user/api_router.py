@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.user.routes import router as user_routes
+from app.api.routers.user_router import router as user_routes
 
 router = APIRouter(prefix="/auth", tags=["User"])
 

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Response
 from typing import Union
 
 
-from app.api.user.user_view import (
+from app.api.view.user_view import (
     send_temporary_password_view,
     user_log_in_view,
     set_password_view,
