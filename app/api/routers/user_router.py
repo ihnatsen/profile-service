@@ -19,7 +19,7 @@ from app.api.user.schemas import (
     AuthResult,
 )
 
-router = APIRouter()
+router = APIRouter(prefix="/auth", tags=["User"])
 
 
 @router.post("/send-temporary-password", response_model=SendTemporaryPasswordResponse)
