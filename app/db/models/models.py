@@ -5,12 +5,13 @@ from sqlalchemy import (
     Integer,
     String,
     DateTime,
+    Date,
     ForeignKey,
     Enum,
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
-from app.db.database import Base
+from app.db.models.base import Base
 
 
 class ProfileType(str, enum.Enum):
@@ -36,6 +37,13 @@ class User(Base):
         default=ProfileType.TEMPORARY,
     )
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+    # Personal info
+    first_name = Column(String(30))
+    last_name = Column(String(30))
+    middle_name = Column(String(30))
+    passport_id = Column(String(20), unique=True, index=True)
+    birth_date = Column(Date)
 
     auth_credential = relationship("AuthCredential", back_populates="user")
     consents = relationship("Consent", back_populates="user")
