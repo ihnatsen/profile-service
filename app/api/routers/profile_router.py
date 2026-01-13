@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.db.schemas.profile_schemas import (
+from app.db.schemas.profile import (
     CreateProfileRequest,
     CreateProfileResponse,
 )
@@ -35,15 +35,8 @@ async def create_profile(
         HTTPException 400: Email already registered
         HTTPException 422: Missing required consents (Pydantic validation)
     """
-    # Convert Pydantic models to dict for service layer
-    consents_data = [{"consent_type": c.consent_type.value} for c in data.consents]
-
-    # Delegate to service
-    result = await profile_service.create_temporary_profile(
-        email=data.email,
-        phone=data.phone,
-        consents=consents_data,
+    # Delegate to service (Pydantic handles validation and conversion)
+    return await profile_service.create_temporary_profile(
+        profile_data=data,
         db=db,
     )
-
-    return CreateProfileResponse(**result)

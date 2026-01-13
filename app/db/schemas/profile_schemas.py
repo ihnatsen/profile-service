@@ -1,62 +1,20 @@
 """
-Profile Pydantic Schemas.
+Profile Pydantic Schemas (US-1.1.1 - Personal Info).
 
-Contains all Pydantic models for profile-related API requests and responses.
+Contains schemas for personal information management.
+For US-1.1.5 profile schemas, see app.db.schemas.profile package.
 """
 
-from datetime import datetime, date
+from datetime import date
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.api.routers.enums import ConsentTypeEnum
-from app.api.services.validators import validate_passport, validate_name, validate_birth_date
+from pydantic import BaseModel, Field, field_validator
 
-
-# Consent-related schemas (US-1.1.5)
-class ConsentRequest(BaseModel):
-    """User consent for a specific agreement."""
-
-    consent_type: ConsentTypeEnum
-
-    class Config:
-        use_enum_values = True
-
-
-class CreateProfileRequest(BaseModel):
-    """Request to create temporary user profile."""
-
-    email: EmailStr
-    phone: str
-    consents: list[ConsentRequest]
-
-    @field_validator("consents")
-    @classmethod
-    def validate_all_consents_present(
-        cls, v: list[ConsentRequest]
-    ) -> list[ConsentRequest]:
-        """Validate that all 3 required consent types are provided."""
-        required = {
-            ConsentTypeEnum.BANKING_AGREEMENT,
-            ConsentTypeEnum.PRIVACY_POLICY,
-            ConsentTypeEnum.TERMS_AND_CONDITIONS,
-        }
-        provided = {c.consent_type for c in v}
-        missing = required - provided
-
-        if missing:
-            missing_names = ", ".join(c.value for c in missing)
-            raise ValueError(f"Missing required consents: {missing_names}")
-
-        return v
-
-
-class CreateProfileResponse(BaseModel):
-    """Response after successful profile creation."""
-
-    user_id: int
-    email: str
-    temporary_password: str
-    expires_at: datetime
+from app.api.services.validators import (
+    validate_birth_date,
+    validate_name,
+    validate_passport,
+)
 
 
 # Personal info schemas (US-1.1.1)
@@ -95,6 +53,5 @@ class PersonalCreate(PersonalInfoBase):
 
 
 class PersonalRead(PersonalInfoBase):
-
     class Config:
         orm_mode = True

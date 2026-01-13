@@ -1,15 +1,12 @@
 """
-Profile API Enums.
+Profile API Enums (deprecated).
 
-Contains all enum definitions for profile-related API endpoints.
+This module re-exports enums from app.core.enums for backward compatibility.
+New code should import directly from app.core.enums instead.
 """
 
-from enum import Enum
+from app.core.enums import ConsentType as ConsentTypeEnum
 
-
-class ConsentTypeEnum(str, Enum):
-    """Valid consent types for user agreements."""
-
-    BANKING_AGREEMENT = "BANKING_AGREEMENT"
-    PRIVACY_POLICY = "PRIVACY_POLICY"
-    TERMS_AND_CONDITIONS = "TERMS_AND_CONDITIONS"
+__all__ = [
+    "ConsentTypeEnum",
+]
