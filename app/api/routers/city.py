@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Query, status
-from app.api.modules.address_service.city_list import get_cities_by_prefix
+from fastapi import APIRouter, Query
+from app.api.services.city_list import get_cities_by_prefix
+from starlette import status
 
 router = APIRouter(prefix="/cities", tags=["City"])
 

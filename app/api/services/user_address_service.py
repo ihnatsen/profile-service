@@ -1,6 +1,6 @@
 import json
 from app.core.redis import redis_client
-from app.api.modules.address_service.user_address_schema import AddressInfo
+from app.api.schemas.user_address_schema import AddressInfo
 from app.core.config import settings
 from app.db.database import async_session_local
 from sqlalchemy import text
