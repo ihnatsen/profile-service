@@ -2,12 +2,12 @@ from pydantic import EmailStr
 from app.logger import logger
 from app.enums.user_enums import UserErrorCode
 from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
-from app.infrastructure.AWS.cognito_services import (
+from app.infrastructure.aws.cognito_services import (
     admin_create_user_async,
     user_set_password_async,
     initiate_auth_async,
 )
-from app.infrastructure.AWS.email_service import email_service
+from app.infrastructure.aws.email_service import email_service
 from app.templates.email_template import temporary_password_template
 from app.utils.user_utils import generate_password, expires_at
 from app.api.user.validators import (
@@ -32,7 +32,7 @@ class AuthService:
         try:
             await admin_create_user_async(password, email)
         except ClientError as e:
-            if e.response["Error"]["Code"] == UserErrorCode.USERNAME_EXISTS.value:
+            if e.response["Error"]["Code"] == UserErrorCode.USERNAME_EXISTS:
                 logger.warning(f"User already exists: {email}")
                 raise ValueError("User already exists")
             logger.exception(f"Cognito error: {e}")
@@ -66,9 +66,9 @@ class AuthService:
             return await initiate_auth_async(email, temporary_password)
         except ClientError as e:
             code = e.response["Error"]["Code"]
-            if code == UserErrorCode.USER_NOT_AUTHORIZED.value:
+            if code == UserErrorCode.USER_NOT_AUTHORIZED:
                 raise PermissionError("Email or password is incorrect")
-            elif code == UserErrorCode.USER_NOT_FOUND.value:
+            elif code == UserErrorCode.USER_NOT_FOUND:
                 raise LookupError("User not found")
             logger.exception(f"Cognito auth error for {email}: {e}")
             raise RuntimeError("Authentication failed")
@@ -91,9 +91,9 @@ class AuthService:
             raise PermissionError("Wrong session")
         except ClientError as e:
             code = e.response["Error"]["Code"]
-            if code == UserErrorCode.USER_NOT_AUTHORIZED.value:
+            if code == UserErrorCode.USER_NOT_AUTHORIZED:
                 raise PermissionError("Email or password is incorrect")
-            elif code == UserErrorCode.USER_NOT_FOUND.value:
+            elif code == UserErrorCode.USER_NOT_FOUND:
                 raise LookupError("User not found")
             logger.exception(f"Cognito error while setting password for {email}: {e}")
             raise RuntimeError("Failed to set password")

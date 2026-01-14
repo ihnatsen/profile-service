@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic import HttpUrl, BaseModel
 from typing import Optional
 from dotenv import load_dotenv
+from app.core.constatns import ENV_NESTED_MAX_SPLIT
 
 load_dotenv()
 
@@ -13,9 +14,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Redis settings from env
 class RedisSettings(BaseModel):
-    host: str
-    port: int
-    db: int
+    host: str = "redis"
+    port: int = 6379
+    db: int = 0
     password: Optional[str] = None
 
     def get_url(self, prod: bool) -> str:
@@ -26,12 +27,13 @@ class RedisSettings(BaseModel):
 
 # Postgres settings from env
 class PostgresSettings(BaseModel):
-    host: str
-    port: int
-    user: str
-    password: str
-    db: str
+    host: str = "localhost"
+    port: int = 5432
+    user: str = "postgres"
+    password: str = "postgres"
+    db: str = "postgres"
 
+    @property
     def get_db_link(self) -> str:
         return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}"
 
@@ -58,11 +60,15 @@ class AppSettings(BaseSettings):
     cards_url: Optional[HttpUrl]
     processing_center_url: Optional[HttpUrl]
 
+    @property
+    def redis_url(self) -> str:
+        return self.redis.get_url(self.prod)
+
     model_config = SettingsConfigDict(
         env_file=".env",
-        env_nested_max_split=1,
+        env_nested_max_split=ENV_NESTED_MAX_SPLIT,
         env_nested_delimiter="_",
     )
 
 
-settings = AppSettings() # type: ignore[call-arg]
+settings = AppSettings()  # type: ignore[call-arg]

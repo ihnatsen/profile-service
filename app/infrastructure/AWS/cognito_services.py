@@ -7,7 +7,7 @@ from app.api.user.schemas.response import (
     SendTemporaryPasswordResponse,
     InitiateAuthResponse,
 )
-from app.infrastructure.AWS.cognito_client import get_cognito_client
+from app.infrastructure.aws.cognito_client import get_cognito_client
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import EmailStr
@@ -26,7 +26,7 @@ client_secret = settings.aws.user_pool_client_secret
 
 def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordResponse:
     response = client.admin_create_user(
-        MessageAction=MessageAction.SUPPRESS.value,
+        MessageAction=MessageAction.SUPPRESS,
         UserPoolId=user_pool_id,
         Username=email,
         UserAttributes=[
@@ -55,7 +55,7 @@ def initiate_auth(
     email: EmailStr, temp_password: str
 ) -> InitiateAuthResponse | AuthResult:
     response = client.initiate_auth(
-        AuthFlow=AuthFlow.USER_PASSWORD_AUTH.value,
+        AuthFlow=AuthFlow.USER_PASSWORD_AUTH,
         AuthParameters={
             "USERNAME": email,
             "PASSWORD": temp_password,
@@ -63,7 +63,7 @@ def initiate_auth(
         },
         ClientId=clientId,
     )
-    if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED.value:
+    if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED:
         return InitiateAuthResponse(
             ChallengeName=response["ChallengeName"], Session=response["Session"]
         )
@@ -83,7 +83,7 @@ def user_set_password(
 ) -> SetPasswordResponse:
     client.respond_to_auth_challenge(
         ClientId=clientId,
-        ChallengeName=ChallengeName.NEW_PASSWORD_REQUIRED.value,
+        ChallengeName=ChallengeName.NEW_PASSWORD_REQUIRED,
         Session=session,
         ChallengeResponses={
             "USERNAME": email,

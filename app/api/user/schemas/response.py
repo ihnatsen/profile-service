@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -11,5 +11,5 @@ class SetPasswordResponse(BaseModel):
 
 
 class InitiateAuthResponse(BaseModel):
-    ChallengeName: Optional[str] = None
+    challenge_name: Optional[str] = Field(alias="ChallengeName")
     Session: Optional[str] = None
