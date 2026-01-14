@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 
 engine = create_async_engine(
-    settings.postgres.get_db_link,
+    settings.postgres_url,
     pool_pre_ping=True,
     connect_args={
         "timeout": 15,

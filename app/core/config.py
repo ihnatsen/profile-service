@@ -33,9 +33,9 @@ class PostgresSettings(BaseModel):
     password: str = "postgres"
     db: str = "postgres"
 
-    @property
-    def get_db_link(self) -> str:
-        return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}"
+    def get_db_link(self, prod) -> str:
+        ssl_part = "?sslmode=require" if prod else ""
+        return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}{ssl_part}"
 
 
 # AWS settings from env
@@ -55,6 +55,7 @@ class AppSettings(BaseSettings):
     default_email_from: str
     captcha_secret: str = "default_secret"
     prod: bool = False
+    debug: bool = True
 
     accounts_url: Optional[HttpUrl]
     cards_url: Optional[HttpUrl]
@@ -63,6 +64,10 @@ class AppSettings(BaseSettings):
     @property
     def redis_url(self) -> str:
         return self.redis.get_url(self.prod)
+
+    @property
+    def postgres_url(self) -> str:
+        return self.postgres.get_db_link(self.prod)
 
     model_config = SettingsConfigDict(
         env_file=".env",
