@@ -9,7 +9,7 @@ import base64
 
 async def generate_password() -> str:
     length = secrets.randbelow(13) + 8
-    special = r":@!$?*()[]{\}';:/<>,._-"
+    special = r":@!$?*()[]{}';:/<>,._-"
 
     password = [
         secrets.choice(string.ascii_uppercase),

@@ -8,7 +8,7 @@ from app.core.config import settings
 
 class EmailService:
     def __init__(self):
-        self.client = boto3.client("ses", region_name=settings.AWS_REGION)
+        self.client = boto3.client("ses", region_name=settings.aws.region)
 
     def send_email(
         self, to: str, subject: str, text: str, html: str | None = None
@@ -29,7 +29,7 @@ class EmailService:
                 }
 
             response = self.client.send_email(
-                Source=settings.DEFAULT_EMAIL_FROM,
+                Source=settings.default_email_from,
                 Destination={"ToAddresses": [to]},
                 Message={
                     "Subject": {"Charset": "UTF-8", "Data": subject},

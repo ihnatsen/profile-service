@@ -19,9 +19,9 @@ from app.enums.user_enums import (
 
 
 client = get_cognito_client()
-user_pool_id = settings.AWS_USER_POOL_ID
-clientId = settings.AWS_USER_POOL_CLIENT_ID
-client_secret = settings.AWS_USER_POOL_CLIENT_SECRET
+user_pool_id = settings.aws.user_pool_id
+clientId = settings.aws.user_pool_client_id
+client_secret = settings.aws.user_pool_client_secret
 
 
 def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordResponse:
