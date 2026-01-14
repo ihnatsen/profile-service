@@ -1,13 +1,9 @@
 import boto3  # type: ignore
 import asyncio
-import logging
+from app.logger import logger
 from typing import Any
 from botocore.exceptions import ClientError  # type: ignore
-
-
 from app.core.config import settings
-
-logger = logging.getLogger(__name__)
 
 
 class EmailService:
@@ -54,19 +50,18 @@ class EmailService:
         else:
             return response
 
+    async def async_send_email(
+        self, to: str, subject: str, text: str, html: str | None = None
+    ) -> dict[str, Any]:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(
+            None,  # use default executor
+            email_service.send_email,  # function to execute
+            to,  # *args passed to send_email()
+            subject,
+            text,
+            html,
+        )
+
 
 email_service = EmailService()
-
-
-async def async_send_email(
-    to: str, subject: str, text: str, html: str | None = None
-) -> dict[str, Any]:
-    loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(
-        None,  # use default executor
-        email_service.send_email,  # function to execute
-        to,  # *args passed to send_email()
-        subject,
-        text,
-        html,
-    )

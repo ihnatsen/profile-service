@@ -24,7 +24,7 @@ def otp_email_template(otp: str) -> tuple[str, str, str]:
     return subject, text, html
 
 
-def temporary_password_template(
+async def temporary_password_template(
     date: str, temporary_password: str
 ) -> tuple[str, str, str]:
     subject = "Your One-Time Password"

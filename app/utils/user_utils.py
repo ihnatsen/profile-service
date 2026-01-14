@@ -1,13 +1,13 @@
 import secrets
 import string
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from app.api.user.validators import validate_password, validation
 import hmac
 import hashlib
 import base64
 
 
-def generate_password() -> str:
+async def generate_password() -> str:
     length = secrets.randbelow(13) + 8
     special = r":@!$?*()[]{\}';:/<>,._-"
 
@@ -23,7 +23,7 @@ def generate_password() -> str:
     secrets.SystemRandom().shuffle(password)
     password_str = str("".join(password))
     # validation of the generated password
-    if validate_password(password_str, validation) is True:
+    if await validate_password(password_str, validation) is True:
         return password_str
     raise ValueError("Failed to generate password")
 
@@ -41,4 +41,7 @@ def generate_secret_hash(email, client_id, client_secret):
 now = datetime.now()
 tomorrow = now + timedelta(hours=24)
 
-expire_date = tomorrow.strftime("%Y-%m-%m %H:%M:%S")
+# expire_date = tomorrow.strftime("%Y-%m-%m %H:%M:%S")
+expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime(
+    "%Y-%m-%d %H:%M UTC"
+)

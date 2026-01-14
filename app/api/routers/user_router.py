@@ -9,14 +9,18 @@ from app.api.view.user_view import (
 )
 
 
-from app.api.user.schemas import (
+from app.api.user.schemas.user import AuthResult
+from app.api.user.schemas.request import (
     SendTemporaryPasswordRequest,
-    SendTemporaryPasswordResponse,
     InitiateAuthRequest,
+    SetPasswordRequest,
+)
+
+
+from app.api.user.schemas.response import (
+    SendTemporaryPasswordResponse,
     InitiateAuthResponse,
     SetPasswordResponse,
-    SetPasswordRequest,
-    AuthResult,
 )
 
 router = APIRouter(prefix="/auth", tags=["User"])

@@ -1,14 +1,22 @@
+from starlette import status
 from app.core.config import settings
 from app.utils.user_utils import generate_secret_hash
-from app.api.user.schemas import (
+from app.api.user.schemas.user import AuthResult
+from app.api.user.schemas.response import (
     SetPasswordResponse,
     SendTemporaryPasswordResponse,
     InitiateAuthResponse,
-    AuthResult,
 )
 from app.infrastructure.AWS.cognito_client import get_cognito_client
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
+from pydantic import EmailStr
+from app.enums.user_enums import (
+    MessageAction,
+    ChallengeName,
+    AuthFlow,
+)
+
 
 client = get_cognito_client()
 user_pool_id = settings.AWS_USER_POOL_ID
@@ -16,9 +24,9 @@ clientId = settings.AWS_USER_POOL_CLIENT_ID
 client_secret = settings.AWS_USER_POOL_CLIENT_SECRET
 
 
-def admin_create_user(password: str, email: str) -> SendTemporaryPasswordResponse:
+def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordResponse:
     response = client.admin_create_user(
-        MessageAction="SUPPRESS",
+        MessageAction=MessageAction.SUPPRESS.value,
         UserPoolId=user_pool_id,
         Username=email,
         UserAttributes=[
@@ -31,7 +39,9 @@ def admin_create_user(password: str, email: str) -> SendTemporaryPasswordRespons
     return response
 
 
-def admin_set_user_password(permanent_password: str, email: str) -> SetPasswordResponse:
+def admin_set_user_password(
+    permanent_password: str, email: EmailStr
+) -> SetPasswordResponse:
     client.admin_set_user_password(
         UserPoolId=user_pool_id,
         Username=email,
@@ -41,9 +51,11 @@ def admin_set_user_password(permanent_password: str, email: str) -> SetPasswordR
     return SetPasswordResponse(message="Your password has been set successfully.")
 
 
-def initiate_auth(email: str, temp_password: str) -> InitiateAuthResponse | AuthResult:
+def initiate_auth(
+    email: EmailStr, temp_password: str
+) -> InitiateAuthResponse | AuthResult:
     response = client.initiate_auth(
-        AuthFlow="USER_PASSWORD_AUTH",
+        AuthFlow=AuthFlow.USER_PASSWORD_AUTH.value,
         AuthParameters={
             "USERNAME": email,
             "PASSWORD": temp_password,
@@ -51,7 +63,7 @@ def initiate_auth(email: str, temp_password: str) -> InitiateAuthResponse | Auth
         },
         ClientId=clientId,
     )
-    if response.get("ChallengeName") == "NEW_PASSWORD_REQUIRED":
+    if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED.value:
         return InitiateAuthResponse(
             ChallengeName=response["ChallengeName"], Session=response["Session"]
         )
@@ -60,15 +72,18 @@ def initiate_auth(email: str, temp_password: str) -> InitiateAuthResponse | Auth
         return AuthResult(**response["AuthenticationResult"])
 
     else:
-        raise HTTPException(status_code=500, detail="Unexpected Cognito response")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unexpected Cognito response",
+        )
 
 
 def user_set_password(
-    email: str, new_password: str, session: str
+    email: EmailStr, new_password: str, session: str
 ) -> SetPasswordResponse:
     client.respond_to_auth_challenge(
         ClientId=clientId,
-        ChallengeName="NEW_PASSWORD_REQUIRED",
+        ChallengeName=ChallengeName.NEW_PASSWORD_REQUIRED.value,
         Session=session,
         ChallengeResponses={
             "USERNAME": email,
@@ -81,13 +96,13 @@ def user_set_password(
     )
 
 
-async def admin_create_user_async(password: str, email: str):
+async def admin_create_user_async(password: str, email: EmailStr):
     return await run_in_threadpool(admin_create_user, password, email)
 
 
-async def initiate_auth_async(email: str, temp_password: str):
+async def initiate_auth_async(email: EmailStr, temp_password: str):
     return await run_in_threadpool(initiate_auth, email, temp_password)
 
 
-async def user_set_password_async(email: str, new_password: str, session: str):
+async def user_set_password_async(email: EmailStr, new_password: str, session: str):
     return await run_in_threadpool(user_set_password, email, new_password, session)

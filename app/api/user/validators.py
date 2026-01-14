@@ -1,6 +1,6 @@
 import re
-from app.api.user.schemas import ValidatePassword
-
+from app.api.user.schemas.user import ValidatePassword
+from app.api.user.settings import password_settings
 from typing import List
 
 
@@ -10,7 +10,7 @@ class PasswordValidationError(Exception):
         super().__init__(", ".join(errors))
 
 
-def validate_password(password: str, validation: ValidatePassword) -> bool:
+async def validate_password(password: str, validation: ValidatePassword) -> bool:
 
     errors = []
 
@@ -48,10 +48,10 @@ def validate_password(password: str, validation: ValidatePassword) -> bool:
 
 
 validation = ValidatePassword(
-    min_length=8,
-    max_length=20,
-    require_uppercase=True,
-    require_lowercase=True,
-    require_number=True,
-    require_symbol=True,
+    min_length=password_settings.PASSWORD_MIN_LENGTH,
+    max_length=password_settings.PASSWORD_MAX_LENGTH,
+    require_uppercase=password_settings.PASSWORD_REQUIRE_UPPERCASE,
+    require_lowercase=password_settings.PASSWORD_REQUIRE_LOWERCASE,
+    require_number=password_settings.PASSWORD_REQUIRE_NUMBER,
+    require_symbol=password_settings.PASSWORD_REQUIRE_SYMBOL,
 )
