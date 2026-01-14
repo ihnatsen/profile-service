@@ -1,7 +1,6 @@
 import boto3  # type: ignore
 import asyncio
 from app.logger import logger
-from typing import Any
 from botocore.exceptions import ClientError  # type: ignore
 from app.core.config import settings
 
