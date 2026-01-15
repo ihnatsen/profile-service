@@ -42,11 +42,12 @@ def validate_name(value: str, field_name: str = "Name") -> str:
     if not (2 <= len(formatted) <= 30):
         raise ValueError("Must be between 2 and 30 characters long")
 
+    if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
+        raise ValueError("Special characters cannot be the first or last character.")
+
     if not NAME_REGEX.search(formatted):
         raise ValueError(f"{field_name} must contain letters from the Latin alphabet or Polish national characters.")
 
-    if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
-        raise ValueError("Special characters cannot be the first or last character.")
 
     return formatted
 
@@ -61,7 +62,7 @@ def validate_passport(value: str) -> str:
     return value
 
 
-def validate_birth_date(value: str) -> date:
+def validate_birth_date(value: str) -> str:
     if re.search(r"[^0-9/]", value):
         raise ValueError("Date of birth must contain only digits.")
 
@@ -71,7 +72,6 @@ def validate_birth_date(value: str) -> date:
     try:
         day_str, month_str, year_str = value.split("/")
         day, month, year = int(day_str), int(month_str), int(year_str)
-        parsed = date(year, month, day)
 
     except ValueError:
         raise ValueError("Invalid date.")
@@ -80,4 +80,4 @@ def validate_birth_date(value: str) -> date:
     if not (today.year - 100 <= year <= today.year):
         raise ValueError("Invalid date.")
 
-    return parsed
+    return value
