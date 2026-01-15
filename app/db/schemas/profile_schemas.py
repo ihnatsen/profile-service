@@ -5,10 +5,10 @@ from pydantic import BaseModel, Field, field_validator
 from app.api.services.validators import validate_passport, validate_name, validate_birth_date
 
 class PersonalInfoBase(BaseModel):
-    first_name: str = Field(..., min_length=2, max_length=30)
-    last_name: str = Field(..., min_length=2, max_length=30)
-    middle_name: Optional[str] = Field(None, max_length=30)
-    passport_id: str = Field(..., min_length=7, max_length=20)
+    first_name: str = Field(...)
+    last_name: str = Field(...)
+    middle_name: Optional[str] = Field(None)
+    passport_id: str = Field(...)
     birth_date: str
 
     @field_validator("first_name")
@@ -30,7 +30,7 @@ class PersonalInfoBase(BaseModel):
         return validate_passport(v)
 
     @field_validator("birth_date")
-    def validate_birth(cls, v: str) -> date:
+    def validate_birth(cls, v: str) -> str:
         return validate_birth_date(v)
 
 
