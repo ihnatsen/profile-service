@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.db.schemas.profile import (
+from app.modules.profile.schemas import (
     CreateProfileRequest,
     CreateProfileResponse,
 )

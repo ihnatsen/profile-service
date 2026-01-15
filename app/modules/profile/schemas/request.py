@@ -6,7 +6,7 @@ Contains all Pydantic models for profile-related API requests.
 
 from pydantic import BaseModel, EmailStr, field_validator
 
-from app.api.routers.enums import ConsentTypeEnum
+from app.core.enums import ConsentType
 
 from .base import ConsentBase
 
@@ -31,9 +31,9 @@ class CreateProfileRequest(BaseModel):
     ) -> list[ConsentRequest]:
         """Validate that all 3 required consent types are provided."""
         required = {
-            ConsentTypeEnum.BANKING_AGREEMENT,
-            ConsentTypeEnum.PRIVACY_POLICY,
-            ConsentTypeEnum.TERMS_AND_CONDITIONS,
+            ConsentType.BANKING_AGREEMENT,
+            ConsentType.PRIVACY_POLICY,
+            ConsentType.TERMS_AND_CONDITIONS,
         }
         provided = {c.consent_type for c in v}
         missing = required - provided
