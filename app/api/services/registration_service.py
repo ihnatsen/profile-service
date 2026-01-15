@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.models import Profile
+from app.db.models.profile_model import Profile
 
 async def passport_exists(
     session: AsyncSession,
