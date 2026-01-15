@@ -1,86 +1,17 @@
-import re
 from pydantic import BaseModel, field_validator, model_validator
+from app.core.validators.address_validators import (
+    validate_city,
+    validate_street,
+    validate_house_number,
+    validate_apartment,
+    validate_postal_code,
+)
 
 
 class ValidationError(Exception):
     def __init__(self, errors: dict):
         self.errors = errors
         super().__init__("Validation failed")
-
-
-def validate_city(value: str) -> str:
-    value = value.strip()
-    if not (3 <= len(value) <= 40):
-        raise ValueError("validation.city")
-
-    pattern = r"^[A-Za-ząćęłńóśźżĄĆĘŁŃÓŚŹŻ \-]+$"
-    if not re.match(pattern, value):
-        raise ValueError("validation.city")
-
-    if value[0] in (" ", "-") or value[-1] in (" ", "-"):
-        raise ValueError("validation.city")
-
-    return value
-
-
-def validate_street(value: str) -> str:
-    value = value.strip()
-    if not (3 <= len(value) <= 60):
-        raise ValueError("validation.street")
-
-    for word in value.split():
-        if len(word) > 20:
-            raise ValueError("validation.street")
-
-    pattern = r"^[A-Za-z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ \-]+$"
-    if not re.match(pattern, value):
-        raise ValueError("validation.street")
-
-    if not re.search(r"[A-Za-ząćęłńóśźżĄĆĘŁŃÓŚŹŻ]", value):
-        raise ValueError("validation.street")
-
-    if value[0] in (" ", "-") or value[-1] in (" ", "-"):
-        raise ValueError("validation.street")
-
-    return value
-
-
-def validate_house_number(value: str) -> str:
-    value = value.strip()
-
-    if not (1 <= len(value) <= 7):
-        raise ValueError("validation.houseNumber")
-
-    pattern = r"^[A-Za-z0-9]+([/-]?[A-Za-z0-9]+)?$"
-    if not re.match(pattern, value):
-        raise ValueError("validation.houseNumber")
-
-    if value.count("/") > 1 or value.count("-") > 1:
-        raise ValueError("validation.houseNumber")
-
-    return value
-
-
-def validate_apartment(value: str | None) -> str | None:
-    if value is None or value == "":
-        return value
-
-    value = value.strip()
-
-    if not (1 <= len(value) <= 7):
-        raise ValueError("validation.apartment")
-
-    if not re.match(r"^[A-Za-z0-9]+$", value):
-        raise ValueError("validation.apartment")
-
-    return value
-
-
-def validate_postal_code(value: str) -> str:
-    pattern = r"^[0-9]{2}-[0-9]{3}$"
-    if not re.match(pattern, value):
-        raise ValueError("validation.postalCode.format")
-    return value
 
 
 class Address(BaseModel):
@@ -91,11 +22,30 @@ class Address(BaseModel):
     postal_code: str
     city: str
 
-    _validate_street = field_validator("street")(validate_street)
-    _validate_house = field_validator("house_number")(validate_house_number)
-    _validate_apartment = field_validator("apartment")(validate_apartment)
-    _validate_postal = field_validator("postal_code")(validate_postal_code)
-    _validate_city = field_validator("city")(validate_city)
+    @field_validator("street")
+    @classmethod
+    def validate_street_field(cls, value: str) -> str:
+        return validate_street(value)
+
+    @field_validator("house_number")
+    @classmethod
+    def validate_house_field(cls, value: str) -> str:
+        return validate_house_number(value)
+
+    @field_validator("apartment")
+    @classmethod
+    def validate_apartment_field(cls, value: str | None) -> str | None:
+        return validate_apartment(value)
+
+    @field_validator("postal_code")
+    @classmethod
+    def validate_postal_field(cls, value: str) -> str:
+        return validate_postal_code(value)
+
+    @field_validator("city")
+    @classmethod
+    def validate_city_field(cls, value: str) -> str:
+        return validate_city(value)
 
 
 class AddressInfo(BaseModel):

@@ -1,36 +1,35 @@
-from fastapi import APIRouter, Header, HTTPException, Body
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Header, Body
 from starlette import status
 from app.api.schemas.user_address_schema import AddressInfo
-
+from app.api.schemas.user_response_schema import (
+    AddressResponse,
+    AddressSubmitResponse,
+)
 from app.api.services.user_address_service import (
-    save_temp_address,
     get_temp_address,
-    validate_postal_matches_city,
+    validate_and_save_address,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-ERROR_MESSAGES = {
-    "validation.city": "Invalid city name",
-    "validation.street": "Invalid street name",
-    "validation.houseNumber": "Invalid house number",
-    "validation.apartment": "Invalid flat number",
-    "validation.postalCode.format": "Wrong postal code format",
-    "validation.postalCode.mismatch": "Invalid postal code for this city",
-}
-
-
-@router.get("/registration/address")
+@router.get(
+    "/registration/address",
+    response_model=AddressResponse,
+    status_code=status.HTTP_200_OK,
+)
 async def load_address(
     step_session_id: str = Header(..., alias="step-session-id")
-):
+) -> AddressResponse:
     data = await get_temp_address(step_session_id)
-    return {"address": data}
+    return AddressResponse(address=data)
 
 
-@router.post("/registration/address")
+@router.post(
+    "/registration/address",
+    response_model=AddressSubmitResponse,
+    status_code=status.HTTP_200_OK,
+)
 async def submit_address(
     body: AddressInfo = Body(
         ...,
@@ -55,53 +54,6 @@ async def submit_address(
         }
     ),
     step_session_id: str = Header(..., alias="step-session-id"),
-):
-    validation_errors = {}
-
-    # Validate postal code matches city for registration address
-    try:
-        await validate_postal_matches_city(
-            "Registration",
-            body.registration.postal_code,
-            body.registration.city,
-        )
-    except HTTPException:
-        validation_errors["registrationAddress.postalCode"] = {
-            "key": "validation.postalCode.mismatch",
-            "message": ERROR_MESSAGES["validation.postalCode.mismatch"]
-        }
-
-    # Validate billing address if needed
-    if not body.billing_same_as_registration:
-        if body.billing is None:
-            validation_errors["billingAddress"] = {
-                "key": "validation.billing.missing",
-                "message": "Billing address is missing"
-            }
-        else:
-            try:
-                await validate_postal_matches_city(
-                    "Billing",
-                    body.billing.postal_code,
-                    body.billing.city,
-                )
-            except HTTPException:
-                validation_errors["billingAddress.postalCode"] = {
-                    "key": "validation.postalCode.mismatch",
-                    "message": ERROR_MESSAGES["validation.postalCode.mismatch"]
-                }
-
-    # If there are validation errors, return them
-    if validation_errors:
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            content={
-                "code": "VALIDATION_ERROR",
-                "message": "Validation failed",
-                "details": validation_errors
-            }
-        )
-
-    await save_temp_address(step_session_id, body)
-
-    return {"status": "ok"}
+) -> AddressSubmitResponse:
+    await validate_and_save_address(step_session_id, body)
+    return AddressSubmitResponse(status="ok")
