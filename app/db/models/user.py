@@ -16,7 +16,7 @@ class User(BaseModel):
 
     email = Column(String(320), nullable=False, unique=True)
     phone = Column(String(32), nullable=False)
-    profile_type: Column[ProfileType] = Column(
+    profile_type: ProfileType = Column(  # type: ignore[assignment]
         Enum(ProfileType, name="profile_type_enum"),
         nullable=False,
         default=ProfileType.TEMPORARY,

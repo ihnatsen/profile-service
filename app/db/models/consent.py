@@ -25,7 +25,7 @@ class Consent(BaseModel):
     __table_args__ = (UniqueConstraint("user_id", "consent_type"),)
 
     user_id = Column(Integer, ForeignKey("users.id"))
-    consent_type: Column[ConsentType] = Column(
+    consent_type: ConsentType = Column(  # type: ignore[assignment]
         Enum(ConsentType, name="consent_type_enum")
     )
     accepted_at = Column(DateTime(timezone=True), default=datetime.utcnow)
