@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.routers.user_router import router as auth_user
+from app.api.routers.auth_router import router as auth_user
 from app.api.endpoints import (
     personal_info
 )

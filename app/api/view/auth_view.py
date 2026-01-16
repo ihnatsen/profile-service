@@ -16,6 +16,7 @@ from app.api.user.schemas.response import (
 async def send_temporary_password_view(
     request: SendTemporaryPasswordRequest,
 ) -> SendTemporaryPasswordResponse:
+    """Create a user with a temporary password and send it via email."""
     try:
         password = await AuthService.create_user_with_temporary_password(request.email)
         await AuthService.send_temporary_password_email(request.email, password)
@@ -33,6 +34,7 @@ async def send_temporary_password_view(
 async def user_log_in_view(
     request: InitiateAuthRequest, response: Response
 ) -> InitiateAuthResponse | AuthResult:
+    """Create a user with a temporary password and send it via email."""
     try:
         auth_result = await AuthService.authenticate_user(
             request.email, request.temporary_password
@@ -50,6 +52,7 @@ async def user_log_in_view(
 
 
 async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
+    """Set a new permanent password for the user."""
     try:
         return await AuthService.set_new_password(
             request.email, request.new_password, request.session

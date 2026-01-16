@@ -18,9 +18,18 @@ from app.api.user.validators import (
 
 
 class AuthService:
+    """
+    Service for user authentication and password management.
+
+    Handles:
+    - Creating users with temporary passwords
+    - Sending temporary password emails
+    - Authenticating users
+    - Setting new permanent passwords
+    """
+    
     @staticmethod
     async def create_user_with_temporary_password(email: EmailStr) -> str:
-        """Creating user and returns a temporary password"""
         # Generate temporary password
         try:
             password = await generate_password()

@@ -11,7 +11,7 @@ class PasswordValidationError(Exception):
 
 
 async def validate_password(password: str, validation: ValidatePassword) -> bool:
-
+    """Password validation for authentication and registration"""
     errors = []
 
     if len(password) < validation.min_length:
