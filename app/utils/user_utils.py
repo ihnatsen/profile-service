@@ -2,7 +2,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 from app.api.user.validators import validate_password, validation
-from app.core.constatns import (
+from app.core.constants import (
     MAX_PASSWORD_ADDITIONAL_LENGTH,
     MIN_PASSWORD_LENGTH
 )

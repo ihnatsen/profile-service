@@ -1,5 +1,5 @@
 from redis.asyncio import Redis
-from app.core.constatns import (
+from app.core.constants import (
     SOCKET_CONNECT_TIMEOUT,
     SOCKET_TIMEOUT
 )

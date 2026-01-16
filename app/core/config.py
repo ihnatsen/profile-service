@@ -3,7 +3,7 @@ from pathlib import Path
 from pydantic import HttpUrl, BaseModel
 from typing import Optional
 from dotenv import load_dotenv
-from app.core.constatns import ENV_NESTED_MAX_SPLIT
+from app.core.constants import ENV_NESTED_MAX_SPLIT
 
 load_dotenv()
 
