@@ -71,8 +71,8 @@ def validate_birth_date(value: str) -> str:
 
     try:
         day_str, month_str, year_str = value.split("/")
-        _, _, year = int(day_str), int(month_str), int(year_str)
-
+        day, month, year = int(day_str), int(month_str), int(year_str)
+        _ = date(year, month, day)
     except ValueError:
         raise ValueError("Invalid date.")
 
