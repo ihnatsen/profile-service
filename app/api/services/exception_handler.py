@@ -21,7 +21,7 @@ def register_exception_handlers(app: FastAPI):
         Note: This handler should primarily catch errors from custom validators.
         All validation logic and error messages should be defined in field validators.
         """
-        details = {}
+        details: dict = {}
 
         for error in exc.errors():
             loc = error['loc']
