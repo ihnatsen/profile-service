@@ -1,10 +1,8 @@
-import app.core.exceptions
-
 from fastapi import FastAPI
-from app.api.routers.card_router import router as card_router
-from app.api.endpoints.health import router as health_router
-from app.api.api import api
-from app.api.services.exception_handler import register_exception_handlers
+from .api.routers.card_router import router as card_router
+from .api.endpoints.health import router as health_router
+from .api.api import api
+from .api.services.exception_handler import register_exception_handlers
 
 app = FastAPI()
 
