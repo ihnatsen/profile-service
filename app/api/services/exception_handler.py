@@ -24,13 +24,9 @@ def register_exception_handlers(app: FastAPI):
         details = {}
 
         for error in exc.errors():
-            # Extract field name from location tuple
-            # loc can be like ('body', 'field_name') or ('body', 'nested', 0, 'field')
-            # We want to get the actual field name, skipping 'body' and numeric indices
             loc = error['loc']
             field = 'unknown'
 
-            # Find the first string field name that's not 'body', 'query', 'path', 'header'
             for item in reversed(loc):
                 if isinstance(item, str) and item not in ('body', 'query', 'path', 'header', 'cookie'):
                     field = item
@@ -39,31 +35,26 @@ def register_exception_handlers(app: FastAPI):
             if field not in details:
                 details[field] = []
 
-            # Get error message from custom validator (ValueError message)
             error_type = error['type']
-            error_msg = error['msg'].removeprefix("Value error, ") #Getting rid of 'Value Error, ' part from the message
+            error_msg = error['msg'].removeprefix("Value error, ")
 
 
             # For value_error type (raised by custom validators), use the custom message
-            # All other Pydantic errors should ideally not occur if validators are properly implemented
+            # To use custom messages avoid Pydantic validations and create proper validators
             if 'value_error' in error_type:
-                # This is from our custom validator - use the message as-is
                 reason = ErrorReason.INVALID
             else:
                 # Pydantic built-in validation caught something
                 # This shouldn't happen often if all validation is in custom validators
-                # But we handle it gracefully
                 reason = ErrorReason.INVALID
                 if 'json_invalid' in error_type:
                     reason = ErrorReason.REQUIRED
 
 
-            # Try to use the field as ErrorField enum, fallback to string
             try:
                 error_field = ErrorField(field)
             except ValueError:
-                # Field not in enum, use a generic field or add it to enum
-                error_field = ErrorField.BODY  # fallback
+                error_field = ErrorField.BODY  # fallback for when field is not identified
 
             details[field].append(
                 ErrorDetailBuilder.create(
