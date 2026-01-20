@@ -14,5 +14,5 @@ class CreateProfileResponse(BaseModel):
 
     user_id: int
     email: EmailStr
-    temporary_password: str
+    message: str
     expires_at: datetime
