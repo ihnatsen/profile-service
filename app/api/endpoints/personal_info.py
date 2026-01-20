@@ -2,13 +2,16 @@ from fastapi import APIRouter, status
 from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.services.registration_service import passport_exists
+from app.core.utils import passport_exists
 from app.db.deps import get_db
 from app.db.schemas.profile_schemas import PersonalCreate, PersonalRead
 
 router = APIRouter(prefix="/registration", tags=["Registration"])
 
-@router.post("/personal", response_model=PersonalRead, status_code=status.HTTP_201_CREATED)
+
+@router.post(
+    "/personal", response_model=PersonalRead, status_code=status.HTTP_201_CREATED
+)
 async def input_personal_info(
     payload: PersonalCreate,
     session: AsyncSession = Depends(get_db),
