@@ -40,7 +40,7 @@ class ProfileService:
             db: Database session
 
         Returns:
-            CreateProfileResponse with user_id, email, temporary_password,
+            CreateProfileResponse with user_id, email, message,
             expires_at
 
         Raises:
@@ -78,7 +78,7 @@ class ProfileService:
         return CreateProfileResponse(
             user_id=int(user.id),  # type: ignore[arg-type]
             email=str(user.email),  # type: ignore[arg-type]
-            temporary_password=temp_pass,
+            message="Temporary password has been sent to your email",
             expires_at=expires_at,
         )
 
