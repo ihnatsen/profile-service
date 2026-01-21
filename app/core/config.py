@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # PROD
     PROD: bool
 
+    # Temporary password settings
+    TEMP_PASSWORD_EXPIRE_HOURS: int = 24
+
     model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
