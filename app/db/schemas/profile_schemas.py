@@ -5,7 +5,6 @@ Contains schemas for personal information management.
 For US-1.1.5 profile schemas, see app.db.schemas.profile package.
 """
 
-from datetime import date
 from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 
