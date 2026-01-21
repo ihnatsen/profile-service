@@ -1,6 +1,6 @@
 from fastapi import status
 from fastapi.responses import JSONResponse
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 from app.core.enums.errors import ErrorCode, ErrorMessage, ErrorReason
 from app.db.models.error_model import ErrorDetail, ErrorResponse
@@ -23,7 +23,7 @@ class AppException(Exception):
             code: ErrorCode,
             message: ErrorMessage,
             status_code: int,
-            details: Optional[Dict[str, List[ErrorDetail]]] = None
+            details: Optional[Dict[str, ErrorDetail]] = None
     ):
         self.code = code
         self.message = message
@@ -47,7 +47,7 @@ class AppException(Exception):
 class ValidationException(AppException):
     """Exception for validation errors"""
 
-    def __init__(self, details: Dict[str, List[ErrorDetail]], message: ErrorMessage = ErrorMessage.VALIDATION_ERROR):
+    def __init__(self, details: Dict[str, ErrorDetail], message: ErrorMessage = ErrorMessage.VALIDATION_ERROR):
         super().__init__(
             code=ErrorCode.VALIDATION_ERROR,
             message=message,
@@ -59,7 +59,7 @@ class ValidationException(AppException):
 class ConflictException(AppException):
     """Exception for conflict errors (e.g., already exists)"""
 
-    def __init__(self, details: Dict[str, List[ErrorDetail]], message: ErrorMessage = ErrorMessage.RESOURCE_ALREADY_EXISTS):
+    def __init__(self, details: Dict[str, ErrorDetail], message: ErrorMessage = ErrorMessage.RESOURCE_ALREADY_EXISTS):
         super().__init__(
             code=ErrorCode.ALREADY_EXISTS,
             message=message,
@@ -71,7 +71,7 @@ class ConflictException(AppException):
 class NotFoundException(AppException):
     """Exception for not found errors"""
 
-    def __init__(self, details: Optional[Dict[str, List[ErrorDetail]]] = None, message: ErrorMessage = ErrorMessage.RESOURCE_NOT_FOUND):
+    def __init__(self, details: Optional[Dict[str, ErrorDetail]] = None, message: ErrorMessage = ErrorMessage.RESOURCE_NOT_FOUND):
         super().__init__(
             code=ErrorCode.NOT_FOUND,
             message=message,

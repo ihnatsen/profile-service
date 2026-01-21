@@ -18,14 +18,13 @@ async def input_personal_info(
 ):
     if await passport_exists(session, payload.passport_id):
         raise ConflictException(details={
-            ErrorField.PASSPORT_ID: [
+            ErrorField.PASSPORT_ID:
                 ErrorDetailBuilder.create(
                     ErrorCategory.CONFLICT,
                     ErrorField.PASSPORT_ID,
                     ErrorReason.ALREADY_EXISTS,
                     "User account with this passport ID already exists. Enter another passport ID or log in"
                 )
-            ]
         })
 
     return PersonalRead(**payload.model_dump())
