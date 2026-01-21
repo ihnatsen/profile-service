@@ -20,7 +20,7 @@ class PersonalInfoBase(BaseModel):
 
     @field_validator("middle_name")
     def validate_middle_name(cls, v: Optional[str]) -> Optional[str]:
-        if v is None:
+        if v is None or v == "":
             return v
         return validate_name(v, "Middle name")
 

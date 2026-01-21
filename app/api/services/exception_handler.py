@@ -38,17 +38,13 @@ def register_exception_handlers(app: FastAPI):
             error_type = error['type']
             error_msg = error['msg'].removeprefix("Value error, ")
 
+            try:
+                reason = error.get("ctx", {}).get("error").reason
+            except AttributeError:
+                reason = ErrorReason.INVALID
 
-            # For value_error type (raised by custom validators), use the custom message
-            # To use custom messages avoid Pydantic validations and create proper validators
-            if 'value_error' in error_type:
-                reason = ErrorReason.INVALID
-            else:
-                # Pydantic built-in validation caught something
-                # This shouldn't happen often if all validation is in custom validators
-                reason = ErrorReason.INVALID
-                if 'json_invalid' in error_type:
-                    reason = ErrorReason.REQUIRED
+            if 'json_invalid' in error_type:
+                reason = ErrorReason.REQUIRED
 
 
             try:

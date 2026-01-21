@@ -2,8 +2,17 @@ from fastapi import status
 from fastapi.responses import JSONResponse
 from typing import Dict, List, Optional
 
-from app.core.enums.errors import ErrorCode, ErrorMessage
+from app.core.enums.errors import ErrorCode, ErrorMessage, ErrorReason
 from app.db.models.error_model import ErrorDetail, ErrorResponse
+
+class FieldValidationError(ValueError):
+    """
+    Must be used in validators.py to ensure proper error structure
+    """
+
+    def __init__(self, *, reason: ErrorReason, message: str):
+        self.reason = reason
+        super().__init__(message)
 
 
 class AppException(Exception):

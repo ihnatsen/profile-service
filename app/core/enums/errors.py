@@ -28,9 +28,12 @@ class ErrorField(str, Enum):
 class ErrorReason(str, Enum):
     """Third part of the error key (specific reason)"""
     # Validation reasons
-    LETTERS = "letters"
+    CHARACTER = "character"
+    CHARACTER_ORDER = "character_order"
+    LENGTH = "length"
     MIN_LENGTH = "min_length"
     MAX_LENGTH = "max_length"
+    DIGITS = "digits"
     FORMAT = "format"
     REQUIRED = "required"
     INVALID = "invalid"
