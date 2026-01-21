@@ -17,6 +17,7 @@ class ErrorField(str, Enum):
     LAST_NAME = "last_name"
     MIDDLE_NAME = "middle_name"
     PASSPORT_ID = "passport_id"
+    BIRTH_DATE = "birth_date"
     PHONE = "phone"
     EMAIL = "email"
     USERNAME = "username"

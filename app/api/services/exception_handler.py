@@ -33,7 +33,7 @@ def register_exception_handlers(app: FastAPI):
                     break
 
             if field not in details:
-                details[field] = []
+                details[field] = None
 
             error_type = error['type']
             error_msg = error['msg'].removeprefix("Value error, ")
@@ -52,14 +52,13 @@ def register_exception_handlers(app: FastAPI):
             except ValueError:
                 error_field = ErrorField.BODY  # fallback for when field is not identified
 
-            details[field].append(
-                ErrorDetailBuilder.create(
+            details[field] = ErrorDetailBuilder.create(
                     ErrorCategory.VALIDATION,
                     error_field,
                     reason,
                     error_msg
                 )
-            )
+
 
         exception = ValidationException(details=details)
         return exception.to_response()

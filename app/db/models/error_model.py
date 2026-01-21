@@ -14,4 +14,4 @@ class ErrorResponse(BaseModel):
     """Complete error response structure"""
     code: ErrorCode
     message: str
-    details: Optional[Dict[str, List[ErrorDetail]]] = None
+    details: Optional[Dict[str, ErrorDetail]] = None
