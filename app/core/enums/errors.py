@@ -40,7 +40,7 @@ class ErrorReason(str, Enum):
     INVALID = "invalid"
 
     # Conflict reasons
-    ALREADY_EXISTS = "already_exist"
+    ALREADY_EXISTS = "already_exists"
     DUPLICATE = "duplicate"
 
     # Not found reasons
