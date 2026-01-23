@@ -1,8 +1,8 @@
-from fastapi import FastAPI
+from fastapi import APIRouter
 from app.api.endpoints import (
     personal_info
 )
 
-app = FastAPI()
+api = APIRouter()
 
-app.include_router(personal_info.router)
+api.include_router(personal_info.router)

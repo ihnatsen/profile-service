@@ -5,9 +5,7 @@ Contains schemas for personal information management.
 For US-1.1.5 profile schemas, see app.db.schemas.profile package.
 """
 
-from datetime import date
 from typing import Optional
-
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.services.validators import (
@@ -19,10 +17,10 @@ from app.api.services.validators import (
 
 # Personal info schemas (US-1.1.1)
 class PersonalInfoBase(BaseModel):
-    first_name: str = Field(..., min_length=2, max_length=30)
-    last_name: str = Field(..., min_length=2, max_length=30)
-    middle_name: Optional[str] = Field(None, max_length=30)
-    passport_id: str = Field(..., min_length=7, max_length=20)
+    first_name: str = Field(...)
+    last_name: str = Field(...)
+    middle_name: Optional[str] = Field(None)
+    passport_id: str = Field(...)
     birth_date: str
 
     @field_validator("first_name")
@@ -35,7 +33,7 @@ class PersonalInfoBase(BaseModel):
 
     @field_validator("middle_name")
     def validate_middle_name(cls, v: Optional[str]) -> Optional[str]:
-        if v is None:
+        if v is None or v == "":
             return v
         return validate_name(v, "Middle name")
 
@@ -44,7 +42,7 @@ class PersonalInfoBase(BaseModel):
         return validate_passport(v)
 
     @field_validator("birth_date")
-    def validate_birth(cls, v: str) -> date:
+    def validate_birth(cls, v: str) -> str:
         return validate_birth_date(v)
 
 
@@ -53,5 +51,6 @@ class PersonalCreate(PersonalInfoBase):
 
 
 class PersonalRead(PersonalInfoBase):
+
     class Config:
         orm_mode = True
