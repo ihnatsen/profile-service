@@ -1,4 +1,4 @@
-from typing import Dict, Optional
+from typing import Dict, Optional, List
 from pydantic import BaseModel
 
 from app.core.enums.errors import ErrorCode
@@ -14,4 +14,4 @@ class ErrorResponse(BaseModel):
     """Complete error response structure"""
     code: ErrorCode
     message: str
-    details: Optional[Dict[str, ErrorDetail]] = None
+    details: Optional[Dict[str, List[ErrorDetail]]] = None
