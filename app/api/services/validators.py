@@ -10,11 +10,14 @@ POLISH_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 ALLOWED_SEPARATORS = [" ", "-", "'"]
 
 
-NAME_REGEX = re.compile(r"^[A-Za-z" + POLISH_CHARS + r"][A-Za-z" + POLISH_CHARS + r" \-']*$", re.UNICODE)
+NAME_REGEX = re.compile(
+    r"^[A-Za-z" + POLISH_CHARS + r"][A-Za-z" + POLISH_CHARS + r" \-']*$", re.UNICODE
+)
 PASSPORT_REGEX = re.compile(
     r"^(?:[0-9]{7,20}|(?=[A-Z0-9]{7,20}$)(?=.*[0-9]{3,})(?=.*[A-Z])[A-Z0-9]{7,20})$"
 )
 BIRTHDATE_REGEX = re.compile(r"^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/([0-9]{4})$")
+
 
 def __format_name(value: str) -> str:
     if not value:
@@ -47,19 +50,19 @@ def validate_name(value: str, field_name: str = "Name") -> str:
     if not (2 <= len(formatted) <= 30):
         collector.add_error(
             reason=ErrorReason.LENGTH,
-            message="Must be between 2 and 30 characters long."
+            message="Must be between 2 and 30 characters long.",
         )
 
     if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
         collector.add_error(
             reason=ErrorReason.CHARACTER_ORDER,
-            message="Special characters cannot be the first or last character."
+            message="Special characters cannot be the first or last character.",
         )
 
     if not NAME_REGEX.search(formatted):
         collector.add_error(
             reason=ErrorReason.CHARACTER,
-            message=f"{field_name} must contain letters from the Latin alphabet or Polish national characters."
+            message=f"{field_name} must contain letters from the Latin alphabet or Polish national characters.",
         )
 
     collector.raise_if_errors()
@@ -73,8 +76,8 @@ def validate_passport(value: str) -> str:
 
     if not PASSPORT_REGEX.match(value):
         collector.add_error(
-            reason= ErrorReason.INVALID,
-            message= "Must be between 7 and 20 characters long. Passport ID must contain at least 3 digits and can contain capital Latin letters."
+            reason=ErrorReason.INVALID,
+            message="Must be between 7 and 20 characters long. Passport ID must contain at least 3 digits and can contain capital Latin letters.",
         )
 
     collector.raise_if_errors()
@@ -87,14 +90,10 @@ def validate_birth_date(value: str) -> str:
 
     if re.search(r"[^0-9/]", value):
         collector.add_error(
-            reason= ErrorReason.DIGITS,
-            message= "Date of birth must contain only digits."
+            reason=ErrorReason.DIGITS, message="Date of birth must contain only digits."
         )
     if not BIRTHDATE_REGEX.match(value):
-        collector.add_error(
-            reason=ErrorReason.INVALID,
-            message="Invalid date."
-        )
+        collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
     else:
         # Only validate actual date if format is correct
         try:
@@ -105,15 +104,9 @@ def validate_birth_date(value: str) -> str:
             # Check year range
             today = date.today()
             if not (today.year - 100 <= year <= today.year):
-                collector.add_error(
-                    reason=ErrorReason.INVALID,
-                    message="Invalid date."
-                )
+                collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
         except ValueError:
-            collector.add_error(
-                reason=ErrorReason.INVALID,
-                message="Invalid date."
-            )
+            collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
 
     collector.raise_if_errors()
 

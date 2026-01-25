@@ -32,15 +32,10 @@ class PostgresSettings(BaseModel):
     user: str = "postgres"
     password: str = "postgres"
     db: str = "postgres"
-    # Temporary password settings
-    TEMP_PASSWORD_EXPIRE_HOURS: int = 24
-
-    model_config = {"env_file": ".env", "extra": "ignore"}
 
     def get_db_link(self, prod) -> str:
         ssl_part = "?sslmode=require" if prod else ""
         return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}{ssl_part}"
-    
 
 
 # AWS settings from env
@@ -62,9 +57,14 @@ class AppSettings(BaseSettings):
     prod: bool = False
     debug: bool = True
 
-    accounts_url: Optional[HttpUrl]
-    cards_url: Optional[HttpUrl]
-    processing_center_url: Optional[HttpUrl]
+    accounts_url: Optional[HttpUrl] = None
+    cards_url: Optional[HttpUrl] = None
+    processing_center_url: Optional[HttpUrl] = None
+
+    # Temporary password settings
+    TEMP_PASSWORD_EXPIRE_HOURS: int = 24
+
+    model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
     def redis_url(self) -> str:

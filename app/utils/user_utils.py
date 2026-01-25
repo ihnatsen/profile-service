@@ -3,14 +3,8 @@ import secrets
 import string
 import random
 from passlib.context import CryptContext
-import secrets
-import string
-from datetime import datetime, timedelta, timezone
 from app.api.user.validators import validate_password, validation
-from app.core.constants import (
-    MAX_PASSWORD_ADDITIONAL_LENGTH,
-    MIN_PASSWORD_LENGTH
-)
+from app.core.constants import MAX_PASSWORD_ADDITIONAL_LENGTH, MIN_PASSWORD_LENGTH
 import hmac
 import hashlib
 import base64
@@ -46,23 +40,12 @@ def generate_secret_hash(email, client_id, client_secret):
     return base64.b64encode(dig).decode()
 
 
-# Creating an expire date for the generated password
-now = datetime.now()
-tomorrow = now + timedelta(hours=24)
-
-# expire_date = tomorrow.strftime("%Y-%m-%m %H:%M:%S")
-expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime(
-    "%Y-%m-%d %H:%M UTC"
-)
 """
 User utility functions.
 
 Contains password generation and hashing utilities.
 Copied from api-gateway US-1.1.6 implementation.
 """
-
-
-
 # Password context for bcrypt hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
