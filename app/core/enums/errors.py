@@ -1,0 +1,67 @@
+from enum import Enum
+
+
+class ErrorCategory(str, Enum):
+    """First part of the error key (e.g., 'validation', 'conflict')"""
+    VALIDATION = "validation"
+    CONFLICT = "conflict"
+    NOT_FOUND = "not_found"
+    UNAUTHORIZED = "unauthorized"
+    FORBIDDEN = "forbidden"
+    INTERNAL = "internal"
+
+
+class ErrorField(str, Enum):
+    """Second part of the error key (field name)"""
+    FIRST_NAME = "first_name"
+    LAST_NAME = "last_name"
+    MIDDLE_NAME = "middle_name"
+    PASSPORT_ID = "passport_id"
+    BIRTH_DATE = "birth_date"
+    PHONE = "phone"
+    EMAIL = "email"
+    USERNAME = "username"
+    PASSWORD = "password"
+    BODY = "body"
+    # Add more fields as needed
+
+
+class ErrorReason(str, Enum):
+    """Third part of the error key (specific reason)"""
+    # Validation reasons
+    CHARACTER = "character"
+    CHARACTER_ORDER = "character_order"
+    LENGTH = "length"
+    MIN_LENGTH = "min_length"
+    MAX_LENGTH = "max_length"
+    DIGITS = "digits"
+    FORMAT = "format"
+    REQUIRED = "required"
+    INVALID = "invalid"
+
+    # Conflict reasons
+    ALREADY_EXISTS = "already_exists"
+    DUPLICATE = "duplicate"
+
+    # Not found reasons
+    NOT_FOUND = "not_found"
+
+    # Add more reasons as needed
+
+
+class ErrorCode(str, Enum):
+    """High-level error codes for the response"""
+    VALIDATION_ERROR = "VALIDATION_ERROR"
+    ALREADY_EXISTS = "ALREADY_EXISTS"
+    NOT_FOUND = "NOT_FOUND"
+    UNAUTHORIZED = "UNAUTHORIZED"
+    FORBIDDEN = "FORBIDDEN"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+
+class ErrorMessage(str, Enum):
+    """Error messages for the response"""
+    VALIDATION_ERROR = "Validation Error"
+    EMPTY_FIELD = "Empty Field"
+
+    RESOURCE_ALREADY_EXISTS = "Resource Already Exists"
+    RESOURCE_NOT_FOUND = "Resource Not Found"

@@ -8,3 +8,6 @@ api_router = APIRouter(prefix="/api")
 
 api_router.include_router(auth_user)
 api_router.include_router(personal_info.router)
+api = APIRouter()
+
+api.include_router(personal_info.router)

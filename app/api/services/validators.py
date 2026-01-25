@@ -1,6 +1,10 @@
 import re
 
 from datetime import date
+
+from app.api.services.error_collector import ValidationErrorCollector
+from app.core.enums.errors import ErrorReason
+
 # Regex patterns
 POLISH_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 ALLOWED_SEPARATORS = [" ", "-", "'"]
@@ -38,46 +42,79 @@ def __format_name(value: str) -> str:
 # --- Validators ---
 def validate_name(value: str, field_name: str = "Name") -> str:
     formatted = __format_name(value)
+    collector = ValidationErrorCollector()
 
     if not (2 <= len(formatted) <= 30):
-        raise ValueError("Must be between 2 and 30 characters long")
-
-    if not NAME_REGEX.search(formatted):
-        raise ValueError(f"{field_name} must contain letters from the Latin alphabet or Polish national characters.")
+        collector.add_error(
+            reason=ErrorReason.LENGTH,
+            message="Must be between 2 and 30 characters long."
+        )
 
     if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
-        raise ValueError("Special characters cannot be the first or last character.")
+        collector.add_error(
+            reason=ErrorReason.CHARACTER_ORDER,
+            message="Special characters cannot be the first or last character."
+        )
+
+    if not NAME_REGEX.search(formatted):
+        collector.add_error(
+            reason=ErrorReason.CHARACTER,
+            message=f"{field_name} must contain letters from the Latin alphabet or Polish national characters."
+        )
+
+    collector.raise_if_errors()
 
     return formatted
 
 
 def validate_passport(value: str) -> str:
     value = value.strip().upper()
+    collector = ValidationErrorCollector()
 
     if not PASSPORT_REGEX.match(value):
-        raise ValueError(
-            "Must be between 7 and 20 characters long. Passport ID must contain at least 3 digits and can contain capital Latin letters"
+        collector.add_error(
+            reason= ErrorReason.INVALID,
+            message= "Must be between 7 and 20 characters long. Passport ID must contain at least 3 digits and can contain capital Latin letters."
         )
+
+    collector.raise_if_errors()
+
     return value
 
 
-def validate_birth_date(value: str) -> date:
+def validate_birth_date(value: str) -> str:
+    collector = ValidationErrorCollector()
+
     if re.search(r"[^0-9/]", value):
-        raise ValueError("Date of birth must contain only digits.")
-
+        collector.add_error(
+            reason= ErrorReason.DIGITS,
+            message= "Date of birth must contain only digits."
+        )
     if not BIRTHDATE_REGEX.match(value):
-        raise ValueError("Invalid date.")
+        collector.add_error(
+            reason=ErrorReason.INVALID,
+            message="Invalid date."
+        )
+    else:
+        # Only validate actual date if format is correct
+        try:
+            day_str, month_str, year_str = value.split("/")
+            day, month, year = int(day_str), int(month_str), int(year_str)
+            _ = date(year, month, day)
 
-    try:
-        day_str, month_str, year_str = value.split("/")
-        day, month, year = int(day_str), int(month_str), int(year_str)
-        parsed = date(year, month, day)
+            # Check year range
+            today = date.today()
+            if not (today.year - 100 <= year <= today.year):
+                collector.add_error(
+                    reason=ErrorReason.INVALID,
+                    message="Invalid date."
+                )
+        except ValueError:
+            collector.add_error(
+                reason=ErrorReason.INVALID,
+                message="Invalid date."
+            )
 
-    except ValueError:
-        raise ValueError("Invalid date.")
+    collector.raise_if_errors()
 
-    today = date.today()
-    if not (today.year - 100 <= year <= today.year):
-        raise ValueError("Invalid date.")
-
-    return parsed
+    return value
