@@ -4,7 +4,7 @@ from app.registration.views.profile_agreement_view import router as profile_agre
 from app.registration.views.personal_info_view import router as personal_info_router
 
 
-router = APIRouter(prefix="/api", tags=["Contact"])
+router = APIRouter()
 
 router.include_router(contact_info_router)
 router.include_router(profile_agreement_router)
