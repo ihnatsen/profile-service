@@ -40,3 +40,4 @@ async def create_profile(
         profile_data=data,
         db=db,
     )
+
