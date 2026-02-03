@@ -7,7 +7,7 @@ Contains helper functions for checking existence of records in database.
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import User
+from app.registration.models import User
 
 
 async def passport_exists(

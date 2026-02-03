@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from app.core.enums.contact_enum import ErrorCode
-from app.core.utils.contact_constants import PHONE_MIN_LENGTH
+from app.core.utils.contact_info_constants import PHONE_MIN_LENGTH
 
 class ErrorSchema(BaseModel):
     key: str
