@@ -8,9 +8,9 @@ from app.registration.helpers.contact_info_validators import validate_phone
 class ContactInfoRequest(ContactInfoBase):
 
     @field_validator("email")
-    def validate_email(self, v: str) -> str:
+    def validate_email(cls, v: str) -> str:
         return validate_email(v)
 
     @field_validator("phone")
-    def validate_phone(self, v: str) -> str:
+    def validate_phone(cls, v: str) -> str:
         return validate_phone(v)
