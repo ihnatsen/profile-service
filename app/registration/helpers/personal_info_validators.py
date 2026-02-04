@@ -4,17 +4,15 @@ from datetime import date
 
 from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.enums.errors import ErrorReason
-
-# Regex patterns
-POLISH_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
-ALLOWED_SEPARATORS = [" ", "-", "'"]
-
-
-NAME_REGEX = re.compile(r"^[A-Za-z" + POLISH_CHARS + r"][A-Za-z" + POLISH_CHARS + r" \-']*$", re.UNICODE)
-PASSPORT_REGEX = re.compile(
-    r"^(?:[0-9]{7,20}|(?=[A-Z0-9]{7,20}$)(?=.*[0-9]{3,})(?=.*[A-Z])[A-Z0-9]{7,20})$"
+from app.core.utils.personal_info_constants import (
+    ALLOWED_SEPARATORS,
+    BIRTHDATE_REGEX,
+    NAME_REGEX,
+    NAME_MAX_LENGTH,
+    NAME_MIN_LENGTH,
+    PASSPORT_REGEX
 )
-BIRTHDATE_REGEX = re.compile(r"^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/([0-9]{4})$")
+
 
 def __format_name(value: str) -> str:
     if not value:
@@ -44,7 +42,7 @@ def validate_name(value: str, field_name: str = "Name") -> str:
     formatted = __format_name(value)
     collector = ValidationErrorCollector()
 
-    if not (2 <= len(formatted) <= 30):
+    if not (NAME_MIN_LENGTH <= len(formatted) <= NAME_MAX_LENGTH):
         collector.add_error(
             reason=ErrorReason.LENGTH,
             message="Must be between 2 and 30 characters long."

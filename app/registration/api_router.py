@@ -6,6 +6,8 @@ from app.registration.views.personal_info_view import router as personal_info_ro
 
 router = APIRouter()
 
+
+
 router.include_router(contact_info_router)
 router.include_router(profile_agreement_router)
 router.include_router(personal_info_router)
