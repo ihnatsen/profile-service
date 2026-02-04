@@ -11,7 +11,7 @@ from app.core.utils.contact_info_constants import (
 from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.enums.errors import ErrorReason
 
-async def validate_email(email: str) -> str:
+def validate_email(email: str) -> str:
     collector = ValidationErrorCollector()
 
     email = str(email).strip()
@@ -47,7 +47,7 @@ async def validate_email(email: str) -> str:
     return email
 
 
-async def validate_phone(value: Any) -> str:
+def validate_phone(value: Any) -> str:
     collector = ValidationErrorCollector()
 
     value = str(value).strip()

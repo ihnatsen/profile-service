@@ -19,7 +19,7 @@ router = APIRouter()
 )
 async def submit_contact_info(payload: ContactInfoRequest, session: AsyncSession = Depends(get_db)):
 
-    if await email_exists(session, payload.passport_id):
+    if await email_exists(session, payload.email):
         raise ConflictException(details={
             ErrorField.EMAIL:[
                 ErrorDetailBuilder.create(
@@ -30,7 +30,7 @@ async def submit_contact_info(payload: ContactInfoRequest, session: AsyncSession
                 )
             ]
         })
-    if await phone_exists(session, payload.passport_id):
+    if await phone_exists(session, payload.phone):
         raise ConflictException(details={
             ErrorField.PHONE:[
                 ErrorDetailBuilder.create(

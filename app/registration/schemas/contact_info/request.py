@@ -3,6 +3,8 @@ from pydantic import field_validator
 from app.registration.schemas.contact_info.base import ContactInfoBase
 from app.registration.helpers.contact_info_validators import validate_email
 from app.registration.helpers.contact_info_validators import validate_phone
+
+
 class ContactInfoRequest(ContactInfoBase):
 
     @field_validator("email")

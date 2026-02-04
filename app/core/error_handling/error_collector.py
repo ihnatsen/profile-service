@@ -7,7 +7,7 @@ class ValidationErrorCollector:
     """Collects validation errors without immediately raising them"""
 
     def __init__(self):
-        self.errors: List[ValueError] = []
+        self.errors: List[FieldValidationError] = []
         self._seen: Set[Tuple[ErrorReason, str]] = set()  # Track unique errors
 
     def add_error(self, reason: ErrorReason, message: str):
