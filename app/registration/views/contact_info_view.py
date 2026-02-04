@@ -1,42 +1,45 @@
 from fastapi import APIRouter, status
-from fastapi.responses import JSONResponse
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.registration.schemas.contact_info.request import ContactInfoRequest
-from app.registration.schemas.contact_info.response import ContactValidationResponse
-from app.registration.services.validation_service import ValidationService
-from app.registration.models.repository import UserRepository, FakeUserRepo
-from app.registration.exceptions import ValidationError
-from app.core.enums.contact_enum import ErrorCode
-
-
-router = APIRouter(prefix="/registration", tags=["Registration"])
-
-_user_repo: UserRepository = FakeUserRepo()
-_validation_service = ValidationService(_user_repo)
+from app.registration.schemas.contact_info.response import ContactInfoResponse
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.enums.errors import ErrorReason, ErrorCategory, ErrorField
+from app.core.exceptions.custom_exceptions import ConflictException
+from app.core.utils.db_validators import email_exists, phone_exists
+from app.core.db.deps import get_db
+router = APIRouter()
 
 
 @router.post(
     "/contact-info",
-    response_model=ContactValidationResponse,
+    response_model=ContactInfoResponse,
+    status_code=status.HTTP_201_CREATED,
 )
-async def submit_contact_info(contact: ContactInfoRequest):
-    try:
-        await _validation_service.validate_contact(
-            contact.email,
-            contact.phone,
-        )
-    except ValidationError as exc:
-        status_code = (
-            status.HTTP_409_CONFLICT
-            if exc.code == ErrorCode.ROW_ALREADY_EXISTS
-            else status.HTTP_400_BAD_REQUEST
-        )
-        return JSONResponse(
-            status_code=status_code,
-            content={
-                "code": exc.code,
-                "message": exc.message,
-                "details": exc.details,
-            },
-        )
+async def submit_contact_info(payload: ContactInfoRequest, session: AsyncSession = Depends(get_db)):
 
-    return ContactValidationResponse(valid=True)
+    if await email_exists(session, payload.passport_id):
+        raise ConflictException(details={
+            ErrorField.EMAIL:[
+                ErrorDetailBuilder.create(
+                    ErrorCategory.CONFLICT,
+                    ErrorField.EMAIL,
+                    ErrorReason.ALREADY_EXISTS,
+                    "User account with this email already exists. Please enter another email or log in."
+                )
+            ]
+        })
+    if await phone_exists(session, payload.passport_id):
+        raise ConflictException(details={
+            ErrorField.PHONE:[
+                ErrorDetailBuilder.create(
+                    ErrorCategory.CONFLICT,
+                    ErrorField.PHONE,
+                    ErrorReason.ALREADY_EXISTS,
+                    "User profile with this phone number already exists. Please enter another phone number or log in."
+                )
+            ]
+        })
+
+    return ContactInfoResponse(valid=True)

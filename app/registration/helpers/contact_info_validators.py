@@ -1,8 +1,6 @@
 import re
 from typing import Any, Dict, List
-from app.core.enums.contact_enum import ErrorCode
-from app.core.mappers.contact_error import build_error
-from app.registration.exceptions import ValidationError
+
 from app.core.utils.contact_info_constants import (
     PHONE_REGEX,
     PHONE_MIN_LENGTH,
@@ -10,61 +8,70 @@ from app.core.utils.contact_info_constants import (
     EMAIL_MIN_LENGTH,
     EMAIL_MAX_LENGTH,
 )
-
-
-def _build_validation_response(field: str, errors: List[Dict[str, str]]) -> Dict[str, Any]:
-    cleaned_errors = [{"key": e["key"], "message": e["message"], "code": e.get("code")} for e in errors]
-    return {
-        "code": ErrorCode.VALIDATION_ERROR,
-        "message": "Validation failed",
-        "details": {field: cleaned_errors},
-    }
-
+from app.core.error_handling.error_collector import ValidationErrorCollector
+from app.core.enums.errors import ErrorReason
 
 async def validate_email(email: str) -> str:
+    collector = ValidationErrorCollector()
+
     email = str(email).strip()
-    errors: List[Dict[str, str]] = []
 
     if not (EMAIL_MIN_LENGTH <= len(email) <= EMAIL_MAX_LENGTH):
-        errors.append(build_error("validation.email.format"))
+        collector.add_error(
+            reason= ErrorReason.FORMAT,
+            message= "Email wrong format"
+        )
 
     if "@" not in email:
-        errors.append(build_error("validation.email.at"))
+        collector.add_error(
+            reason= ErrorReason.AT,
+            message= "Email wrong format. Try adding a '@' symbol"
+        )
 
     else:
         domain_part = email.split("@", 1)[1]
         if "." not in domain_part:
-            errors.append(build_error("validation.email.dot"))
+            collector.add_error(
+                reason=ErrorReason.DOT,
+                message="Email wrong format. Try adding a '.' symbol"
+            )
 
     if not EMAIL_REGEX.fullmatch(email):
-        errors.append(build_error("validation.email.format"))
+        collector.add_error(
+            reason=ErrorReason.FORMAT,
+            message="Email wrong format"
+        )
 
-    errors = list({e["key"]: e for e in errors}.values())
-
-    if errors:
-        raise ValidationError(**_build_validation_response("email", errors))
+    collector.raise_if_errors()
 
     return email
 
 
 async def validate_phone(value: Any) -> str:
-    print("64646464")
-    value = str(value).strip()
-    errors: List[Dict[str, str]] = []
+    collector = ValidationErrorCollector()
 
+    value = str(value).strip()
     digits_only = value[1:] if value.startswith("+") else value
 
     if not digits_only.isdigit():
-        errors.append(build_error("validation.phone.digits"))
+        collector.add_error(
+            reason=ErrorReason.DIGITS,
+            message="Phone number must contain only digits"
+        )
 
     if len(digits_only) < PHONE_MIN_LENGTH:
-        errors.append(build_error("validation.phone.min_length"))
+        collector.add_error(
+            reason=ErrorReason.MIN_LENGTH,
+            message=f"Phone number should be at least {PHONE_MIN_LENGTH} symbols"
+        )
 
     if not re.fullmatch(PHONE_REGEX, value):
-        errors.append(build_error("validation.phone.format"))
+        collector.add_error(
+            reason=ErrorReason.FORMAT,
+            message="Phone number wrong format"
+        )
 
-    if errors:
-        raise ValidationError(**_build_validation_response("phone", errors))
+    collector.raise_if_errors()
 
     return "+" + digits_only if value.startswith("+") else digits_only
 

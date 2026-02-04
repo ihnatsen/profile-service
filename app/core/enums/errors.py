@@ -46,8 +46,11 @@ class ErrorReason(str, Enum):
     # Not found reasons
     NOT_FOUND = "not_found"
 
-    # Add more reasons as needed
+    # Email reasons
+    AT = "at"
+    DOT = "dot"
 
+    # Add more reasons as needed
 
 class ErrorCode(str, Enum):
     """High-level error codes for the response"""

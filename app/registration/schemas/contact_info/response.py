@@ -1,5 +1,5 @@
 from pydantic import BaseModel
 
 
-class ContactValidationResponse(BaseModel):
+class ContactInfoResponse(BaseModel):
     valid: bool

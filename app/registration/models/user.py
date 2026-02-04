@@ -14,8 +14,9 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
-    email = Column(String(320), nullable=False, unique=True)
+    email = Column(String(55), nullable=False, unique=True)
     phone = Column(String(32), nullable=False)
+
     profile_type: ProfileType = Column(  # type: ignore[assignment]
         Enum(ProfileType, name="profile_type_enum"),
         nullable=False,
