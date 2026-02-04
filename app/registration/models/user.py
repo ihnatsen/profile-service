@@ -14,9 +14,6 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
-    email = Column(String(55), nullable=False, unique=True)
-    phone = Column(String(32), nullable=False)
-
     profile_type: ProfileType = Column(  # type: ignore[assignment]
         Enum(ProfileType, name="profile_type_enum"),
         nullable=False,
@@ -29,6 +26,10 @@ class User(BaseModel):
     middle_name = Column(String(30))
     passport_id = Column(String(20), unique=True, index=True)
     birth_date = Column(Date)
+
+    #contact info
+    email = Column(String(55), nullable=False, unique=True)
+    phone = Column(String(32), nullable=False)
 
     auth_credential = relationship("AuthCredential", back_populates="user")
     consents = relationship("Consent", back_populates="user")

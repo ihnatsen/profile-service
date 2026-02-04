@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
-from app.core.exceptions.custom_exceptions import AppException, ValidationException, FieldValidationError
+from app.core.exceptions.base_exceptions import AppException, FieldValidationError
+from app.core.exceptions.custom_exceptions import ValidationException
 from app.core.enums.errors import ErrorCategory, ErrorReason, ErrorField
 from app.core.error_handling.error_builder import ErrorDetailBuilder
 
