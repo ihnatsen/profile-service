@@ -9,8 +9,9 @@ from app.core.enums.errors import ErrorReason, ErrorCategory, ErrorField
 from app.core.exceptions.custom_exceptions import ConflictException
 from app.core.utils.db_validators import email_exists, phone_exists
 from app.core.db.deps import get_db
-router = APIRouter()
 
+
+router = APIRouter()
 
 @router.post(
     "/contact-info",
