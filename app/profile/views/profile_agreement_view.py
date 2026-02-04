@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.deps import get_db
-from app.registration.schemas.profile_agreement import (
+from app.profile.schemas.profile_agreement import (
     CreateProfileRequest,
     CreateProfileResponse,
 )
-from app.registration.services.profile_create_service import profile_service
+from app.profile.services.profile_create_service import profile_service
 
 
 router = APIRouter()

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from .api.api import api
 from .core.error_handling.exception_handler import register_exception_handlers
-from .registration.api_router import router as registration_router
+from .profile.api_router import router as registration_router
 
 
 app = FastAPI()

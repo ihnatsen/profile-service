@@ -10,7 +10,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.registration.models import AuthCredential, Consent, User
+from app.profile.models import AuthCredential, Consent, User
 
 
 class UserRepository:

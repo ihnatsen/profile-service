@@ -13,12 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from app.core.config import settings
-from app.registration.models import ProfileType
-from app.registration.schemas.profile_agreement import (
+from app.profile.models import ProfileType
+from app.profile.schemas.profile_agreement import (
     CreateProfileRequest,
     CreateProfileResponse,
 )
-from app.registration.services.user_repository_service import user_repository
+from app.profile.services.user_repository_service import user_repository
 from app.core.utils.user_utils import generate_password, hash_password
 
 
