@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils.db_validators import passport_exists
 from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.db.deps import get_db
-from app.registration.schemas.personal_info.request import PersonalInfoRequest
-from app.registration.schemas.personal_info.response import PersonalInfoResponse
+from app.profile.schemas.personal_info.request import PersonalInfoRequest
+from app.profile.schemas.personal_info.response import PersonalInfoResponse
 from app.core.exceptions.custom_exceptions import ConflictException
 from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 

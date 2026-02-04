@@ -1,11 +1,11 @@
 from pydantic import field_validator
 from typing import Optional
-from app.registration.helpers.personal_info_validators import (
+from app.profile.helpers.personal_info_validators import (
     validate_birth_date,
     validate_name,
     validate_passport,
 )
-from app.registration.schemas.personal_info.base import PersonalInfoBase
+from app.profile.schemas.personal_info.base import PersonalInfoBase
 
 class PersonalInfoRequest(PersonalInfoBase):
     """Payload for US-1.1.1 Input personal data."""

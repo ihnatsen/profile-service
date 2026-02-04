@@ -2,8 +2,8 @@ from fastapi import APIRouter, status
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.registration.schemas.contact_info.request import ContactInfoRequest
-from app.registration.schemas.contact_info.response import ContactInfoResponse
+from app.profile.schemas.contact_info.request import ContactInfoRequest
+from app.profile.schemas.contact_info.response import ContactInfoResponse
 from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.enums.errors import ErrorReason, ErrorCategory, ErrorField
 from app.core.exceptions.custom_exceptions import ConflictException

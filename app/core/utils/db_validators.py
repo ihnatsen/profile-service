@@ -7,7 +7,7 @@ Contains helper functions for checking existence of records in database.
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.registration.models import User
+from app.profile.models import User
 
 """
 Check if certain fields already exists in database.

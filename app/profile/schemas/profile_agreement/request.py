@@ -7,7 +7,7 @@ Contains all Pydantic models for profile-related API requests.
 from pydantic import BaseModel, EmailStr, field_validator
 
 from app.core.enums.profile_enums import ConsentType
-from app.registration.schemas.profile_agreement.base import ConsentBase
+from app.profile.schemas.profile_agreement.base import ConsentBase
 
 
 class ConsentRequest(ConsentBase):
