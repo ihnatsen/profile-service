@@ -1,0 +1,15 @@
+from pydantic import field_validator
+
+from app.profile.schemas.contact_info.base import ContactInfoBase
+from app.profile.helpers.contact_info_validators import validate_email
+from app.profile.helpers.contact_info_validators import validate_phone
+
+
+class ContactInfoRequest(ContactInfoBase):
+    @field_validator("email")
+    def validate_email(cls, v: str) -> str:
+        return validate_email(v)
+
+    @field_validator("phone")
+    def validate_phone(cls, v: str) -> str:
+        return validate_phone(v)

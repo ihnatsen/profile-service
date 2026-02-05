@@ -37,6 +37,7 @@ Each endpoint calls the corresponding view function to perform the business logi
 and returns a structured response model.
 """
 
+
 @router.post("/send-temporary-password", response_model=SendTemporaryPasswordResponse)
 async def send_temporary_password(request: SendTemporaryPasswordRequest):
     return await send_temporary_password_view(request)

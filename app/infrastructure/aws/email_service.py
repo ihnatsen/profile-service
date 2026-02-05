@@ -11,7 +11,7 @@ class EmailService:
 
     def send_email(
         self, to: str, subject: str, text: str, html: str | None = None
-    ) -> dict[str,str]:
+    ) -> dict[str, str]:
         """Blocking SES send (will be executed in thread pool)."""
         try:
             body = {
@@ -51,7 +51,7 @@ class EmailService:
 
     async def async_send_email(
         self, to: str, subject: str, text: str, html: str | None = None
-    ) -> dict[str,str]:
+    ) -> dict[str, str]:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             None,  # use default executor

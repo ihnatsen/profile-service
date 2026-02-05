@@ -1,0 +1,97 @@
+"""
+User Repository.
+
+Encapsulates database operations for User and related entities.
+Isolates SQLAlchemy details from business logic (ProfileService).
+"""
+
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.profile.models import AuthCredential, Consent, User
+
+
+class UserRepository:
+    """Repository for user-related database operations."""
+
+    async def find_by_email(self, db: AsyncSession, email: str) -> User | None:
+        """
+        Find user by email address.
+
+        Args:
+            db: Database session
+            email: Email address to search
+
+        Returns:
+            User instance or None if not found
+        """
+        result = await db.execute(select(User).where(User.email == email))
+        return result.scalar_one_or_none()
+
+    async def create_user_with_credentials(
+        self,
+        db: AsyncSession,
+        email: str,
+        phone: str,
+        profile_type: str,
+        temp_password_hash: str,
+        temp_expires_at: datetime,
+        consents: list[tuple[str, datetime]],
+    ) -> User:
+        """
+        Create user with authentication credentials and consents.
+
+        Encapsulates complex multi-table creation logic.
+        Implements US 1.1.5: Create temporary profile with credentials.
+
+        Args:
+            db: Database session
+            email: User email
+            phone: User phone
+            profile_type: ProfileType enum value
+            temp_password_hash: Hashed temporary password
+            temp_expires_at: Password expiration timestamp
+            consents: List of (consent_type, accepted_at) tuples
+
+        Returns:
+            Created User instance with relationships loaded
+
+        Note:
+            This method handles transaction management internally.
+        """
+        # Create user
+        user = User(
+            email=email,
+            phone=phone,
+            profile_type=profile_type,
+        )
+        db.add(user)
+        await db.flush()
+
+        # Create credentials
+        cred = AuthCredential(
+            user_id=user.id,
+            temporary_password_hash=temp_password_hash,
+            temporary_expires_at=temp_expires_at,
+        )
+        db.add(cred)
+
+        # Create consents
+        for consent_type, accepted_at in consents:
+            consent_record = Consent(
+                user_id=user.id,
+                consent_type=consent_type,
+                accepted_at=accepted_at,
+            )
+            db.add(consent_record)
+
+        await db.commit()
+        await db.refresh(user)
+
+        return user
+
+
+# Singleton instance
+user_repository = UserRepository()

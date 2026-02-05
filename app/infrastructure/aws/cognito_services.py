@@ -1,6 +1,6 @@
 from starlette import status
 from app.core.config import settings
-from app.utils.user_utils import generate_secret_hash
+from app.core.utils.user_utils import generate_secret_hash
 from app.api.user.schemas.user import AuthResult
 from app.api.user.schemas.response import (
     SetPasswordResponse,

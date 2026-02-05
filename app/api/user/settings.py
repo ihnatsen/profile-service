@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     """Settings for password validation"""
+
     PASSWORD_MIN_LENGTH: int = 8
     PASSWORD_MAX_LENGTH: int = 20
     PASSWORD_REQUIRE_UPPERCASE: bool = True

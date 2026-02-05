@@ -3,6 +3,7 @@ from enum import Enum
 
 class ErrorCategory(str, Enum):
     """First part of the error key (e.g., 'validation', 'conflict')"""
+
     VALIDATION = "validation"
     CONFLICT = "conflict"
     NOT_FOUND = "not_found"
@@ -13,6 +14,7 @@ class ErrorCategory(str, Enum):
 
 class ErrorField(str, Enum):
     """Second part of the error key (field name)"""
+
     FIRST_NAME = "first_name"
     LAST_NAME = "last_name"
     MIDDLE_NAME = "middle_name"
@@ -28,6 +30,7 @@ class ErrorField(str, Enum):
 
 class ErrorReason(str, Enum):
     """Third part of the error key (specific reason)"""
+
     # Validation reasons
     CHARACTER = "character"
     CHARACTER_ORDER = "character_order"
@@ -46,11 +49,16 @@ class ErrorReason(str, Enum):
     # Not found reasons
     NOT_FOUND = "not_found"
 
+    # Email reasons
+    AT = "at"
+    DOT = "dot"
+
     # Add more reasons as needed
 
 
 class ErrorCode(str, Enum):
     """High-level error codes for the response"""
+
     VALIDATION_ERROR = "VALIDATION_ERROR"
     ALREADY_EXISTS = "ALREADY_EXISTS"
     NOT_FOUND = "NOT_FOUND"
@@ -58,8 +66,10 @@ class ErrorCode(str, Enum):
     FORBIDDEN = "FORBIDDEN"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
+
 class ErrorMessage(str, Enum):
     """Error messages for the response"""
+
     VALIDATION_ERROR = "Validation Error"
     EMPTY_FIELD = "Empty Field"
 

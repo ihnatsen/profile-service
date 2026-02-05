@@ -9,8 +9,8 @@ from app.infrastructure.aws.cognito_services import (
 )
 from app.infrastructure.aws.email_service import email_service
 from app.templates.email_template import temporary_password_template
-from app.utils.user_utils import generate_auth_password
-from datetime import datetime, timezone,timedelta
+from app.core.utils.user_utils import generate_auth_password
+from datetime import datetime, timezone, timedelta
 from app.api.user.validators import (
     validate_password,
     validation,
@@ -28,7 +28,7 @@ class AuthService:
     - Authenticating users
     - Setting new permanent passwords
     """
-    
+
     @staticmethod
     async def create_user_with_temporary_password(email: EmailStr) -> str:
         # Generate temporary password
@@ -56,7 +56,8 @@ class AuthService:
     async def send_temporary_password_email(email: EmailStr, password: str):
         # Sending the letter
         expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime(
-    "%Y-%m-%d %H:%M UTC")
+            "%Y-%m-%d %H:%M UTC"
+        )
         try:
             subject, text, html = await temporary_password_template(
                 expires_at, password

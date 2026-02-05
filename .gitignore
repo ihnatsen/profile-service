@@ -1,8 +1,14 @@
-
-*.py[cod]
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
 .env
 .venv
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
