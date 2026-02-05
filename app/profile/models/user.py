@@ -27,7 +27,7 @@ class User(BaseModel):
     passport_id = Column(String(20), unique=True, index=True)
     birth_date = Column(Date)
 
-    #contact info
+    # contact info
     email = Column(String(55), nullable=False, unique=True)
     phone = Column(String(32), nullable=False)
 

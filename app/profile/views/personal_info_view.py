@@ -13,25 +13,28 @@ from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 
 router = APIRouter()
 
+
 @router.post(
     "/personal-info",
     response_model=PersonalInfoResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
 async def input_personal_info(
     payload: PersonalInfoRequest,
     session: AsyncSession = Depends(get_db),
 ):
     if await passport_exists(session, payload.passport_id):
-        raise ConflictException(details={
-            ErrorField.PASSPORT_ID:[
-                ErrorDetailBuilder.create(
-                    ErrorCategory.CONFLICT,
-                    ErrorField.PASSPORT_ID,
-                    ErrorReason.ALREADY_EXISTS,
-                    "User account with this passport ID already exists. Enter another passport ID or log in."
-                )
-            ]
-        })
+        raise ConflictException(
+            details={
+                ErrorField.PASSPORT_ID: [
+                    ErrorDetailBuilder.create(
+                        ErrorCategory.CONFLICT,
+                        ErrorField.PASSPORT_ID,
+                        ErrorReason.ALREADY_EXISTS,
+                        "User account with this passport ID already exists. Enter another passport ID or log in.",
+                    )
+                ]
+            }
+        )
 
-    return PersonalInfoResponse(valid = True)
+    return PersonalInfoResponse(valid=True)

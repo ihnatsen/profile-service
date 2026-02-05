@@ -35,5 +35,5 @@ class ValidationErrorCollector:
             raise FieldValidationError(
                 reason=first_error.reason,
                 message=first_error.message,
-                errors=self.errors  # Pass all unique errors
+                errors=self.errors,  # Pass all unique errors
             )
