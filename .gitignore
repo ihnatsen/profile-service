@@ -1,2 +1,14 @@
+__pycache__/
+*.pyc
 .env
 .venv
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
