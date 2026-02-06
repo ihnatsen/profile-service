@@ -1,7 +1,9 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-
+from pydantic import HttpUrl, BaseModel
+from typing import Optional
 from dotenv import load_dotenv
+from app.core.constants import ENV_NESTED_MAX_SPLIT
 
 load_dotenv()
 
@@ -10,25 +12,54 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
-# Database
-class Settings(BaseSettings):
-    # Redis settings
-    REDIS_HOST: str
-    REDIS_PORT: str
-    REDIS_DB: str
-    REDIS_PASSWORD: str | None = None
+# Redis settings from env
+class RedisSettings(BaseModel):
+    host: str = "redis"
+    port: int = 6379
+    db: int = 0
+    password: Optional[str] = None
 
-    # PostgreSQL settings
-    POSTGRES_HOST: str
-    POSTGRES_PORT: str
-    POSTGRES_USER: str
-    POSTGRES_PASSWORD: str
-    POSTGRES_DB: str
+    def get_url(self, prod: bool) -> str:
+        pwd = f":{self.password}@" if self.password else ""
+        scheme = "rediss" if prod else "redis"
+        return f"{scheme}://{pwd}{self.host}:{self.port}/{self.db}"
 
-    SESSION_EXPIRE_SECONDS: int
 
-    # PROD
-    PROD: bool
+# Postgres settings from env
+class PostgresSettings(BaseModel):
+    host: str = "localhost"
+    port: int = 5432
+    user: str = "postgres"
+    password: str = "postgres"
+    db: str = "postgres"
+
+    def get_db_link(self, prod) -> str:
+        ssl_part = "?sslmode=require" if prod else ""
+        return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}{ssl_part}"
+
+
+# AWS settings from env
+class AwsSettings(BaseModel):
+    region: str
+    user_pool_id: str
+    user_pool_client_id: str
+    user_pool_client_secret: str
+
+
+class AppSettings(BaseSettings):
+    redis: RedisSettings
+    postgres: PostgresSettings
+    aws: AwsSettings
+    secret_key: str
+    session_expire_seconds: int
+    default_email_from: str
+    captcha_secret: str = "default_secret"
+    prod: bool = False
+    debug: bool = True
+
+    accounts_url: Optional[HttpUrl] = None
+    cards_url: Optional[HttpUrl] = None
+    processing_center_url: Optional[HttpUrl] = None
 
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
@@ -36,18 +67,18 @@ class Settings(BaseSettings):
     model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
-    def get_db_link(self) -> str:
-        return (
-            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
-            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
-        )
+    def redis_url(self) -> str:
+        return self.redis.get_url(self.prod)
 
     @property
-    def redis_url(self) -> str:
-        """Redis connection URL."""
-        password_part = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
-        scheme = "rediss" if self.PROD else "redis"
-        return f"{scheme}://{password_part}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+    def postgres_url(self) -> str:
+        return self.postgres.get_db_link(self.prod)
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_nested_max_split=ENV_NESTED_MAX_SPLIT,
+        env_nested_delimiter="_",
+    )
 
 
-settings = Settings()  # type: ignore[call-arg]
+settings = AppSettings()  # type: ignore[call-arg]
