@@ -135,7 +135,7 @@ def test_validate_birth_date_invalid_characters(raw):
     messages = [e.message for e in errors]
 
     assert ErrorReason.DIGITS in reasons
-    assert any("invalid" or "only digits" in msg for msg in messages)
+    assert any("invalid" in msg or "only digits" in msg for msg in messages)
 
 @pytest.mark.parametrize(
     "raw",
