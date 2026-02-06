@@ -6,7 +6,6 @@ from app.profile.helpers.contact_info_validators import validate_phone
 
 
 class ContactInfoRequest(ContactInfoBase):
-
     @field_validator("email")
     def validate_email(cls, v: str) -> str:
         return validate_email(v)

@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Optional
 
+
 class PersonalInfoBase(BaseModel):
     first_name: str = Field(...)
     last_name: str = Field(...)

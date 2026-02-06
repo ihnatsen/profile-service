@@ -7,6 +7,7 @@ from app.profile.helpers.personal_info_validators import (
 )
 from app.profile.schemas.personal_info.base import PersonalInfoBase
 
+
 class PersonalInfoRequest(PersonalInfoBase):
     """Payload for US-1.1.1 Input personal data."""
 

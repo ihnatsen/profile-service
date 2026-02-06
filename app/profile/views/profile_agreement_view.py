@@ -11,6 +11,7 @@ from app.profile.services.profile_create_service import profile_service
 
 router = APIRouter()
 
+
 @router.post("/profile-agreement", response_model=CreateProfileResponse)
 async def create_profile(
     data: CreateProfileRequest,
@@ -40,4 +41,3 @@ async def create_profile(
         profile_data=data,
         db=db,
     )
-
