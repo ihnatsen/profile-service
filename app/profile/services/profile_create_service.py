@@ -66,8 +66,10 @@ class ProfileService:
             raise ConflictException(details=details)
 >>>>>>> 5f24c21 (PRETTY2-603/refactoring)
 
-        # Generate temporary password (domain logic)
+        # Generate temporary password locally (US 1.1.5 triggers generation)
+        # Do NOT implement email sending here per US 1.1.5.
         temp_pass = generate_password()
+        # Hash the temporary password for storage
         temp_hash = await hash_password(temp_pass)
         expires_at = datetime.utcnow() + timedelta(
             hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
