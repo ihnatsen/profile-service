@@ -51,6 +51,7 @@ class ProfileService:
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
 <<<<<<< HEAD
+<<<<<<< HEAD
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
 =======
             details = {
@@ -65,6 +66,11 @@ class ProfileService:
             }
             raise ConflictException(details=details)
 >>>>>>> 5f24c21 (PRETTY2-603/refactoring)
+=======
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "Email already registered"
+            )
+>>>>>>> 76e6fb7 (PRETTY02-603/changes_in_model)
 
         # Generate temporary password locally (US 1.1.5 triggers generation)
         # Do NOT implement email sending here per US 1.1.5.
@@ -100,8 +106,13 @@ class ProfileService:
 
         return CreateProfileResponse(
 <<<<<<< HEAD
+<<<<<<< HEAD
             user_id=int(user.id),  # type: ignore[arg-type]
             email=str(user.email),  # type: ignore[arg-type]
+=======
+            user_id=str(user.id),
+            email=str(user.email),
+>>>>>>> 76e6fb7 (PRETTY02-603/changes_in_model)
             message="Temporary password has been sent to your email",
 =======
             user_id=str(user.id),

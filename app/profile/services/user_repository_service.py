@@ -12,6 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
 from sqlalchemy.exc import SQLAlchemyError
+<<<<<<< HEAD
+=======
+import logging
+>>>>>>> 76e6fb7 (PRETTY02-603/changes_in_model)
 
 
 class UserRepository:
@@ -63,12 +67,6 @@ class UserRepository:
             This method handles transaction management internally.
         """
         try:
-            # Use an explicit transaction boundary. If a transaction is already
-            # active on the session (for example an implicit BEGIN from a
-            # previous SELECT), use a nested transaction (savepoint). In that
-            # case we must explicitly commit the outer transaction afterwards
-            # otherwise the outer implicit transaction will be rolled back on
-            # session close and our nested work will not be persisted.
             had_outer_tx = db.in_transaction()
             tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 

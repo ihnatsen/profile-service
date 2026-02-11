@@ -12,8 +12,10 @@ Why BaseModel is needed:
 """
 
 from datetime import datetime
+from uuid import uuid4
 
-from sqlalchemy import Column, Integer, DateTime
+from sqlalchemy import Column, DateTime
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -27,14 +29,14 @@ class BaseModel(Base):
     """Abstract base model with common fields for all tables.
 
     All models inherit from this to automatically get:
-    - id: Primary key
+    - id: Primary key (UUID)
     - created_at: Timestamp when record was created
     - updated_at: Timestamp when record was last modified
     """
 
     __abstract__ = True
 
-    id = Column(Integer, primary_key=True)
+    id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
