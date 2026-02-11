@@ -11,12 +11,12 @@ from app.core.exceptions.custom_exceptions import ConflictException
 from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 
 
-router = APIRouter(prefix= "/registration", tags=["Registration"])
+router = APIRouter()
 
 @router.post(
     "/personal-info",
     response_model=PersonalInfoResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
 async def input_personal_info(
     payload: PersonalInfoRequest,

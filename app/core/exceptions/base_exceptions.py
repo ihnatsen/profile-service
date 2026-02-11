@@ -4,6 +4,7 @@ from typing import Dict, Optional, List
 from app.core.enums.errors import ErrorCode, ErrorMessage, ErrorReason
 from app.core.error_handling.error_model import ErrorDetail, ErrorResponse
 
+
 class FieldValidationError(ValueError):
     """
     Must be used in validators to ensure proper error structure

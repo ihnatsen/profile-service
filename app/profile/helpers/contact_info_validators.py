@@ -18,13 +18,11 @@ def validate_email(email: str) -> str:
     email = str(email).strip()
 
     if not (EMAIL_MIN_LENGTH <= len(email) <= EMAIL_MAX_LENGTH):
-        collector.add_error(reason=ErrorReason.FORMAT,
-                            message="Email wrong format")
+        collector.add_error(reason=ErrorReason.FORMAT, message="Email wrong format")
 
     if "@" not in email:
         collector.add_error(
-            reason=ErrorReason.AT,
-            message="Email wrong format. Try adding a '@' symbol"
+            reason=ErrorReason.AT, message="Email wrong format. Try adding a '@' symbol"
         )
 
     else:
@@ -36,9 +34,7 @@ def validate_email(email: str) -> str:
             )
 
     if not EMAIL_REGEX.fullmatch(email):
-        collector.add_error(
-            reason=ErrorReason.FORMAT,
-            message="Email wrong format")
+        collector.add_error(reason=ErrorReason.FORMAT, message="Email wrong format")
 
     collector.raise_if_errors()
 
@@ -53,8 +49,7 @@ def validate_phone(value: Any) -> str:
 
     if not digits_only.isdigit():
         collector.add_error(
-            reason=ErrorReason.DIGITS,
-            message="Phone number must contain only digits"
+            reason=ErrorReason.DIGITS, message="Phone number must contain only digits"
         )
 
     if len(digits_only) < PHONE_MIN_LENGTH:
@@ -65,8 +60,7 @@ def validate_phone(value: Any) -> str:
 
     if not re.fullmatch(PHONE_REGEX, value):
         collector.add_error(
-            reason=ErrorReason.FORMAT,
-            message="Phone number wrong format"
+            reason=ErrorReason.FORMAT, message="Phone number wrong format"
         )
 
     collector.raise_if_errors()

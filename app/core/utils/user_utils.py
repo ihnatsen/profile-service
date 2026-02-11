@@ -1,10 +1,3 @@
-"""
-User utility functions.
-
-Contains password generation and hashing utilities.
-Copied from api-gateway US-1.1.6 implementation.
-"""
-
 import asyncio
 import secrets
 import string
@@ -56,7 +49,8 @@ Copied from api-gateway US-1.1.6 implementation.
 # Password context for bcrypt hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-#TODO:check after 1.1.6 completion
+
+# TODO:check after 1.1.6 completion
 def generate_password():
     """
     Generate a secure random password.

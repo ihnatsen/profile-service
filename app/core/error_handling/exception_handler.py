@@ -14,7 +14,9 @@ def register_exception_handlers(app: FastAPI):
         return exc.to_response()
 
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+    async def validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ):
         """
         Convert FastAPI/Pydantic validation errors to our custom format.
         Note: This handler should primarily catch errors from custom validators.
@@ -46,7 +48,9 @@ def register_exception_handlers(app: FastAPI):
             # Check if this is our custom FieldValidationError with multiple errors
             ctx_error = error.get("ctx", {}).get("error")
 
-            if isinstance(ctx_error, FieldValidationError) and hasattr(ctx_error, 'errors'):
+            if isinstance(ctx_error, FieldValidationError) and hasattr(
+                ctx_error, "errors"
+            ):
                 # Handle multiple errors from the same field
                 try:
                     error_field = ErrorField(field)
@@ -59,7 +63,7 @@ def register_exception_handlers(app: FastAPI):
                             ErrorCategory.VALIDATION,
                             error_field,
                             validation_error.reason,
-                            validation_error.message
+                            validation_error.message,
                         )
                     )
             else:
@@ -79,10 +83,7 @@ def register_exception_handlers(app: FastAPI):
 
                 details[field].append(
                     ErrorDetailBuilder.create(
-                        ErrorCategory.VALIDATION,
-                        error_field,
-                        reason,
-                        error_msg
+                        ErrorCategory.VALIDATION, error_field, reason, error_msg
                     )
                 )
 

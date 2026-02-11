@@ -1,10 +1,10 @@
 import re
 
-#length validations
+# length validations
 NAME_MAX_LENGTH = 30
 NAME_MIN_LENGTH = 2
 
-#used strings
+# used strings
 POLISH_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 ALLOWED_SEPARATORS = [" ", "-", "'"]
 
