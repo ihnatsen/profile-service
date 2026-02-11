@@ -23,19 +23,25 @@ def register_exception_handlers(app: FastAPI):
         details: dict = {}
 
         for error in exc.errors():
-            loc = error['loc']
-            field = 'unknown'
+            loc = error["loc"]
+            field = "unknown"
 
             for item in reversed(loc):
-                if isinstance(item, str) and item not in ('body', 'query', 'path', 'header', 'cookie'):
+                if isinstance(item, str) and item not in (
+                    "body",
+                    "query",
+                    "path",
+                    "header",
+                    "cookie",
+                ):
                     field = item
                     break
 
             if field not in details:
                 details[field] = []
 
-            error_type = error['type']
-            error_msg = error['msg'].removeprefix("Value error, ")
+            error_type = error["type"]
+            error_msg = error["msg"].removeprefix("Value error, ")
 
             # Check if this is our custom FieldValidationError with multiple errors
             ctx_error = error.get("ctx", {}).get("error")
@@ -63,7 +69,7 @@ def register_exception_handlers(app: FastAPI):
                 except AttributeError:
                     reason = ErrorReason.INVALID
 
-                if 'json_invalid' in error_type:
+                if "json_invalid" in error_type:
                     reason = ErrorReason.REQUIRED
 
                 try:

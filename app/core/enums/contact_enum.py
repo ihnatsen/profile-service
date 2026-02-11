@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class ErrorCode(StrEnum):
     ROW_ALREADY_EXISTS = "ROW_ALREADY_EXISTS"
     INVALID_EMAIL = "INVALID_EMAIL"

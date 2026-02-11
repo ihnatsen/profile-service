@@ -1,13 +1,16 @@
 from fastapi import FastAPI
 
-from .api.api import api
-from .core.error_handling.exception_handler import register_exception_handlers
-from .profile.api_router import router as registration_router
-
+from app.api.api import api
+from app.core.error_handling.exception_handler import register_exception_handlers
+from app.profile.api_router import router as registration_router
+from app.api.routers.auth_router import router as auth_router
+from app.api.endpoints.health import router as health_router
 
 app = FastAPI()
 
 register_exception_handlers(app)
 
+app.include_router(auth_router)
+app.include_router(health_router)
 app.include_router(api)
 app.include_router(registration_router)

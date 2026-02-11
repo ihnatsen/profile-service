@@ -11,21 +11,20 @@ from app.core.utils.contact_info_constants import (
 from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.enums.errors import ErrorReason
 
+
 def validate_email(email: str) -> str:
     collector = ValidationErrorCollector()
 
     email = str(email).strip()
 
     if not (EMAIL_MIN_LENGTH <= len(email) <= EMAIL_MAX_LENGTH):
-        collector.add_error(
-            reason= ErrorReason.FORMAT,
-            message= "Email wrong format"
-        )
+        collector.add_error(reason=ErrorReason.FORMAT,
+                            message="Email wrong format")
 
     if "@" not in email:
         collector.add_error(
-            reason= ErrorReason.AT,
-            message= "Email wrong format. Try adding a '@' symbol"
+            reason=ErrorReason.AT,
+            message="Email wrong format. Try adding a '@' symbol"
         )
 
     else:
@@ -33,14 +32,13 @@ def validate_email(email: str) -> str:
         if "." not in domain_part:
             collector.add_error(
                 reason=ErrorReason.DOT,
-                message="Email wrong format. Try adding a '.' symbol"
+                message="Email wrong format. Try adding a '.' symbol",
             )
 
     if not EMAIL_REGEX.fullmatch(email):
         collector.add_error(
             reason=ErrorReason.FORMAT,
-            message="Email wrong format"
-        )
+            message="Email wrong format")
 
     collector.raise_if_errors()
 
@@ -62,7 +60,7 @@ def validate_phone(value: Any) -> str:
     if len(digits_only) < PHONE_MIN_LENGTH:
         collector.add_error(
             reason=ErrorReason.MIN_LENGTH,
-            message=f"Phone number should be at least {PHONE_MIN_LENGTH} symbols"
+            message=f"Phone number should be at least {PHONE_MIN_LENGTH} symbols",
         )
 
     if not re.fullmatch(PHONE_REGEX, value):
@@ -74,4 +72,3 @@ def validate_phone(value: Any) -> str:
     collector.raise_if_errors()
 
     return "+" + digits_only if value.startswith("+") else digits_only
-
