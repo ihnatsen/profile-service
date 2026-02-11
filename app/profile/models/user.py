@@ -3,6 +3,11 @@ User model for profile service.
 """
 
 from sqlalchemy import Column, String, Date, Enum
+<<<<<<< HEAD
+=======
+# UUID default is provided by BaseModel in app.core.db.base
+# (no need to import PG_UUID or uuid4 here)
+>>>>>>> 85e7c40 (fixed failing pipeline)
 from sqlalchemy.orm import relationship
 
 from app.core.enums.profile_enums import ProfileType
@@ -14,6 +19,16 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
+<<<<<<< HEAD
+=======
+    # Ensure id default if creating directly (inherits BaseModel default)
+    #
+    # Example (inherited from BaseModel):
+    # id = Column(
+    #     PG_UUID(as_uuid=True), primary_key=True, default=uuid4
+    # )  # inherited
+
+>>>>>>> 85e7c40 (fixed failing pipeline)
     profile_type: ProfileType = Column(  # type: ignore[assignment]
         Enum(ProfileType, name="profile_type_enum"),
         nullable=False,
