@@ -9,7 +9,7 @@ from app.profile.schemas.profile_agreement import (
 from app.profile.services.profile_create_service import profile_service
 
 
-router = APIRouter()
+router = APIRouter(prefix= "/registration", tags=["Registration"])
 
 @router.post("/profile-agreement", response_model=CreateProfileResponse)
 async def create_profile(
@@ -40,4 +40,3 @@ async def create_profile(
         profile_data=data,
         db=db,
     )
-
