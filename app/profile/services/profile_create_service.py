@@ -8,9 +8,7 @@ Database operations delegated to Repository layer.
 
 from datetime import datetime, timedelta
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette import status
 
 from app.core.config import settings
 from app.profile.models import ProfileType
@@ -20,6 +18,9 @@ from app.profile.schemas.profile_agreement import (
 )
 from app.profile.services.user_repository_service import user_repository
 from app.core.utils.user_utils import generate_password, hash_password
+from app.core.exceptions.custom_exceptions import ConflictException
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
 
 
 class ProfileService:
@@ -49,7 +50,21 @@ class ProfileService:
         # Check existing user (through Repository)
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
+<<<<<<< HEAD
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
+=======
+            details = {
+                "email": [
+                    ErrorDetailBuilder.create(
+                        ErrorCategory.CONFLICT,
+                        ErrorField.EMAIL,
+                        ErrorReason.ALREADY_EXISTS,
+                        "Email already registered",
+                    )
+                ]
+            }
+            raise ConflictException(details=details)
+>>>>>>> 5f24c21 (PRETTY2-603/refactoring)
 
         # Generate temporary password (domain logic)
         temp_pass = generate_password()
@@ -58,11 +73,17 @@ class ProfileService:
             hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
         )
 
-        # Prepare consents data
-        consents = [
-            (consent.consent_type.value, datetime.utcnow())
-            for consent in profile_data.consents
-        ]
+        # Prepare consents data (consent.consent_type may be Enum or raw str)
+        consents = []
+        for consent in profile_data.consents:
+            ct = consent.consent_type
+            # If Pydantic returned enum instances, take .value;
+            # if str, use as-is
+            try:
+                value = ct.value  # type: ignore[attr-defined]
+            except Exception:
+                value = str(ct)
+            consents.append((value, datetime.utcnow()))
 
         # Create user (through Repository - hides DB details)
         user = await user_repository.create_user_with_credentials(
@@ -76,9 +97,17 @@ class ProfileService:
         )
 
         return CreateProfileResponse(
+<<<<<<< HEAD
             user_id=int(user.id),  # type: ignore[arg-type]
             email=str(user.email),  # type: ignore[arg-type]
             message="Temporary password has been sent to your email",
+=======
+            user_id=str(user.id),
+            email=str(user.email),
+            message=(
+                "Temporary password has been generated "
+            ),
+>>>>>>> 5f24c21 (PRETTY2-603/refactoring)
             expires_at=expires_at,
         )
 

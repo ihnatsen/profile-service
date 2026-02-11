@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
+from sqlalchemy.exc import SQLAlchemyError
 
 
 class UserRepository:
@@ -61,36 +62,63 @@ class UserRepository:
         Note:
             This method handles transaction management internally.
         """
-        # Create user
-        user = User(
-            email=email,
-            phone=phone,
-            profile_type=profile_type,
-        )
-        db.add(user)
-        await db.flush()
+        try:
+            # Use an explicit transaction boundary. If a transaction is already
+            # active on the session (for example an implicit BEGIN from a
+            # previous SELECT), use a nested transaction (savepoint). In that
+            # case we must explicitly commit the outer transaction afterwards
+            # otherwise the outer implicit transaction will be rolled back on
+            # session close and our nested work will not be persisted.
+            had_outer_tx = db.in_transaction()
+            tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 
-        # Create credentials
-        cred = AuthCredential(
-            user_id=user.id,
-            temporary_password_hash=temp_password_hash,
-            temporary_expires_at=temp_expires_at,
-        )
-        db.add(cred)
+            async with tx_ctx:
+                # Create user row
+                user = User(
+                    email=email,
+                    phone=phone,
+                    profile_type=profile_type,
+                )
+                db.add(user)
+                await db.flush()
+                # Create credentials
+                cred = AuthCredential(
+                    user_id=user.id,
+                    temporary_password_hash=temp_password_hash,
+                    temporary_expires_at=temp_expires_at,
+                )
+                db.add(cred)
+                # Create consents
+                for consent_type, accepted_at in consents:
+                    consent_record = Consent(
+                        user_id=user.id,
+                        consent_type=consent_type,
+                        accepted_at=accepted_at,
+                    )
+                    db.add(consent_record)
 
-        # Create consents
-        for consent_type, accepted_at in consents:
-            consent_record = Consent(
-                user_id=user.id,
-                consent_type=consent_type,
-                accepted_at=accepted_at,
-            )
-            db.add(consent_record)
+            # If we used a nested transaction because an outer transaction
+            # already existed (often started implicitly by a SELECT), commit
+            # the outer transaction now so the nested changes are persisted.
+            if had_outer_tx:
+                await db.commit()
 
-        await db.commit()
-        await db.refresh(user)
+            # Refresh the user with committed state
+            await db.refresh(user)
+            return user
+        except SQLAlchemyError:
+            # If we started the transaction, rollback; otherwise, propagate
+            try:
+                await db.rollback()
+            except Exception:
+                # If rollback itself fails, log to root
+                import logging as _logging
 
-        return user
+                _logging.exception("Rollback failed")
+            import logging as _logging
+
+            _logging.exception("Failed to create user with credentials")
+            raise
 
 
 # Singleton instance
