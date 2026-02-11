@@ -12,11 +12,4 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
-/.idea/workspace.xml
-/.idea/misc.xml
-/.idea/inspectionProfiles/profiles_settings.xml
-/.idea/profile-service.iml
-/.idea/shelf/Uncommitted_changes_before_Update_at_04-Feb-26_13_09_[Changes]/shelved.patch
-/.idea/shelf/Uncommitted_changes_before_Update_at_04-Feb-26_13_09__Changes_.xml
-/.idea/shelf/Uncommitted_changes_before_Update_at_04-Feb-26_13_09_[Changes]/shelved.patch
-/.idea/vcs.xml
+/.idea
