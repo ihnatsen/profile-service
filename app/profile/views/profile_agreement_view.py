@@ -9,7 +9,7 @@ from app.profile.schemas.profile_agreement import (
 from app.profile.services.profile_create_service import profile_service
 
 
-router = APIRouter()
+router = APIRouter(prefix="/registration")
 
 
 @router.post("/profile-agreement", response_model=CreateProfileResponse)
