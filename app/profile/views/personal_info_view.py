@@ -13,6 +13,7 @@ from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 
 router = APIRouter(prefix="/registration")
 
+
 @router.post(
     "/personal-info",
     response_model=PersonalInfoResponse,
