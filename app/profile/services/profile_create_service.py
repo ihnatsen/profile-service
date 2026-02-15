@@ -1,8 +1,8 @@
 """
 Profile Service Layer.
 
-Encapsulates business logic for profile creation and management.
-Separates view layer (routes) from business logic (domain operations).
+Handles profile creation and management.
+Separates view layer from business logic.
 Database operations delegated to Repository layer.
 """
 
@@ -29,34 +29,27 @@ class ProfileService:
         db: AsyncSession,
     ) -> CreateProfileResponse:
         """
-        Create temporary user profile with a 24-hour temporary password.
+        Create a temporary user profile with a 24-hour password.
 
-        Args:
-            profile_data: Profile creation request data
-            db: Database session
-
-        Returns:
-            CreateProfileResponse with user_id, email, message, expires_at
-
-        Raises:
-            HTTPException 400: Email already registered
+        Raises HTTPException 400 if email is already registered.
         """
+        # Check if user exists
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered"
+                detail="Email already registered",
             )
 
+        # Generate temporary password
         temp_pass = generate_password()
         temp_hash = await hash_password(temp_pass)
         expires_at = datetime.utcnow() + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
 
-        consents = [
-            (consent.consent_type.value, datetime.utcnow())
-            for consent in profile_data.consents
-        ]
+        # Prepare consents data
+        consents = [(consent.consent_type.value, datetime.utcnow()) for consent in profile_data.consents]
 
+        # Create user
         user = await user_repository.create_user_with_credentials(
             db=db,
             email=profile_data.email,
@@ -74,17 +67,16 @@ class ProfileService:
             expires_at=expires_at,
         )
 
-    async def get_user_by_email(self, email: str, db: Optional[AsyncSession] = None) -> Optional[Dict[str, Any]]:
+    async def get_user_by_email(
+            self, email: str, db: Optional[AsyncSession] = None
+    ) -> Optional[Dict[str, Any]]:
         """
         Fetch user profile by email.
 
-        Args:
-            email: Email to look up
-            db: Optional database session
-
-        Returns:
-            User dict with minimal info, or None if not found
+        Returns a dictionary with minimal info or None if not found.
         """
+        assert db is not None, "Database session is required"
+
         user = await user_repository.find_by_email(db, email)
         if not user:
             return None

@@ -41,6 +41,7 @@ class ErrorReason(str, Enum):
     FORMAT = "format"
     REQUIRED = "required"
     INVALID = "invalid"
+    BLOCKED = "blocked"
 
     # Conflict reasons
     ALREADY_EXISTS = "already_exists"

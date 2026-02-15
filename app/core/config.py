@@ -73,13 +73,13 @@ class AppSettings(BaseSettings):
     def postgres_url(self) -> str:
         return self.postgres.get_db_link(self.prod)
 
-    @computed_field
     @property
+    @computed_field
     def issuer(self) -> str:
         return f"https://cognito-idp.{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
 
-    @computed_field
     @property
+    @computed_field
     def jwks_url(self) -> str:
         return f"{self.issuer}/.well-known/jwks.json"
 

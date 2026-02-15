@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
 
 from app.auth.helpers.dependencies import get_cognito_service, get_profile_service
 from app.core.db.deps import get_db
@@ -20,17 +21,15 @@ async def forgot_password(
     request: ForgotPasswordSchema,
     cognito: CognitoService = Depends(get_cognito_service),
     profile_service: ProfileService = Depends(get_profile_service),
-    db: AsyncSession = Depends(get_db),  # Inject DB session
-):
+    db: AsyncSession = Depends(get_db),
+) -> Any:
     collector = ValidationErrorCollector()
     service = ForgotPasswordService(cognito, profile_service)
 
     try:
-        # Pass DB session to service
         await service.request_reset(request.email, db)
     except ValidationException as exc:
-        for err in exc.errors:
-            collector.add_error(err.reason, err.message)
+        collector.add_error(ErrorReason.INVALID, str(exc))
     except Exception as exc:
         collector.add_error(ErrorReason.INVALID, str(exc))
 
@@ -43,14 +42,13 @@ async def forgot_password(
 async def confirm_forgot_password(
     request: ConfirmPasswordSchema,
     cognito: CognitoService = Depends(get_cognito_service),
-):
+) -> Any:
     collector = ValidationErrorCollector()
 
     try:
         validate_password(request.new_password)
     except ValidationException as exc:
-        for err in exc.errors:
-            collector.add_error(err.reason, err.message)
+        collector.add_error(ErrorReason.FORMAT, str(exc))
     except Exception as exc:
         collector.add_error(ErrorReason.FORMAT, str(exc))
 
