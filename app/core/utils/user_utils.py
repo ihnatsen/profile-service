@@ -8,6 +8,8 @@ from app.core.constants import MAX_PASSWORD_ADDITIONAL_LENGTH, MIN_PASSWORD_LENG
 import hmac
 import hashlib
 import base64
+from datetime import date
+import logging
 
 
 async def generate_auth_password() -> str:
@@ -47,14 +49,26 @@ Contains password generation and hashing utilities.
 Copied from api-gateway US-1.1.6 implementation.
 """
 # Password context for bcrypt hashing
-# Prefer a KDF that doesn't rely on the bcrypt C backend to avoid
-# platform-specific issues during local development. Keep bcrypt as a
-# fallback to remain compatible with existing hashes.
-pwd_context = CryptContext(
-    schemes=["pbkdf2_sha256", "bcrypt_sha256", "bcrypt"], deprecated="auto"
-)
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Logger for this module
+_logger = logging.getLogger(__name__)
 
 
+def calculate_age(birth_date: date, on_date: date | None = None) -> int:
+    """Calculate age in years given a birth date.
+    """
+    if on_date is None:
+        on_date = date.today()
+
+    return (
+        on_date.year
+        - birth_date.year
+        - ((on_date.month, on_date.day) < (birth_date.month, birth_date.day))
+    )
+
+
+# TODO:check after 1.1.6 completion
 def generate_password():
     """
     Generate a secure random password.
@@ -87,19 +101,5 @@ async def hash_password(password: str) -> str:
 
     Returns:
         Bcrypt hashed password string
-
-    Note:
-        Uses asyncio.to_thread() for non-blocking execution.
     """
-    try:
-        return await asyncio.to_thread(pwd_context.hash, password)
-    except ValueError as exc:
-        # Some bcrypt implementations raise on passwords longer than 72 bytes.
-        # As a safe fallback, truncate to 72 bytes and re-hash. We do this
-        # only for hashing (not verification) to ensure we can proceed in
-        # development environments where bcrypt behaves differently.
-        msg = str(exc)
-        if "cannot be longer than 72 bytes" in msg:
-            truncated = password.encode("utf-8")[:72].decode("utf-8", "ignore")
-            return await asyncio.to_thread(pwd_context.hash, truncated)
-        raise
+    return await asyncio.to_thread(pwd_context.hash, password)
