@@ -68,7 +68,6 @@ def calculate_age(birth_date: date, on_date: date | None = None) -> int:
     )
 
 
-# TODO:check after 1.1.6 completion
 def generate_password():
     """
     Generate a secure random password.
