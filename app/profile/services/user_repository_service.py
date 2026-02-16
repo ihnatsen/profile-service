@@ -12,10 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
 from sqlalchemy.exc import SQLAlchemyError
-<<<<<<< HEAD
-=======
-import logging
->>>>>>> 76e6fb7 (PRETTY02-603/changes_in_model)
 
 
 class UserRepository:

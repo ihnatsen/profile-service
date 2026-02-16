@@ -7,6 +7,7 @@ from app.profile.schemas.profile_agreement import (
     CreateProfileResponse,
 )
 from app.profile.services.profile_create_service import profile_service
+import logging
 
 
 router = APIRouter()
@@ -40,6 +41,10 @@ async def create_profile(
         HTTPException 400: Email already registered
         HTTPException 422: Missing required consents (Pydantic validation)
     """
+    logger = logging.getLogger(__name__)
+    # Log parsed request at DEBUG level (safe in dev). Do not log raw body here.
+    logger.debug("create_profile parsed data: %s", data.model_dump())
+
     # Delegate to service (Pydantic handles validation and conversion)
     result = await profile_service.create_temporary_profile(
         profile_data=data,
