@@ -23,23 +23,26 @@ async def create_profile(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Create temporary user profile with 24-hour password.
+    Create a temporary user profile and persist temporary credentials.
 
-    Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
-    Delegates business logic to ProfileService.
+    Implements US 1.1.5 (Scenario 2) — visitor accepts the banking agreement.
+    The endpoint delegates business logic to the ProfileService. It generates and stores a temporary password and
+    the provided consents, then returns a 201 Created response with a
+    Location header pointing to the created resource.
 
-    REST endpoint: POST /profiles (RESTful naming: use nouns, not verbs)
+    Endpoint: POST /profile-agreement
 
     Args:
-        data: Profile creation request with email, phone, and 3 consents
-        db: Database session
+        data: CreateProfileRequest (email, phone, consents)
+        db: AsyncSession database session
 
     Returns:
-        Profile creation response with temporary password
+        CreateProfileResponse with information about the created temporary
+        profile (no email is sent by this service).
 
     Raises:
-        HTTPException 400: Email already registered
-        HTTPException 422: Missing required consents (Pydantic validation)
+        ConflictException: if a user with the same email already exists.
+        ValidationException: if required consents are missing or invalid.
     """
     # Delegate to service (Pydantic handles validation and conversion)
     result = await profile_service.create_temporary_profile(
