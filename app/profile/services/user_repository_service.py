@@ -6,6 +6,8 @@ Isolates SQLAlchemy details from business logic (ProfileService).
 """
 
 from datetime import datetime
+from uuid import UUID
+from typing import cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,29 +69,17 @@ class UserRepository:
             tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 
             async with tx_ctx:
-                # Create user row
-                user = User(
-                    email=email,
-                    phone=phone,
-                    profile_type=profile_type,
+                # Create user row and persist it
+                user = await self._persist_user(db, email, phone, profile_type)
+
+                # Create credentials and consents for the user
+                await self._add_credentials(
+                    db,
+                    cast(UUID, user.id),
+                    temp_password_hash,
+                    temp_expires_at,
                 )
-                db.add(user)
-                await db.flush()
-                # Create credentials
-                cred = AuthCredential(
-                    user_id=user.id,
-                    temporary_password_hash=temp_password_hash,
-                    temporary_expires_at=temp_expires_at,
-                )
-                db.add(cred)
-                # Create consents
-                for consent_type, accepted_at in consents:
-                    consent_record = Consent(
-                        user_id=user.id,
-                        consent_type=consent_type,
-                        accepted_at=accepted_at,
-                    )
-                    db.add(consent_record)
+                await self._add_consents(db, cast(UUID, user.id), consents)
 
             # If we used a nested transaction because an outer transaction
             # already existed (often started implicitly by a SELECT), commit
@@ -113,6 +103,52 @@ class UserRepository:
 
             _logging.exception("Failed to create user with credentials")
             raise
+
+    async def _persist_user(
+        self,
+        db: AsyncSession,
+        email: str,
+        phone: str,
+        profile_type: str,
+    ) -> User:
+        """Create and flush a User row, returning the user instance.
+        """
+        user = User(email=email, phone=phone, profile_type=profile_type)
+        db.add(user)
+        await db.flush()
+        return user
+
+    async def _add_credentials(
+        self,
+        db: AsyncSession,
+        user_id: UUID | str,
+        temp_password_hash: str,
+        temp_expires_at: datetime,
+    ) -> None:
+        """Add an AuthCredential row for the given user id.
+        """
+        cred = AuthCredential(
+            user_id=user_id,
+            temporary_password_hash=temp_password_hash,
+            temporary_expires_at=temp_expires_at,
+        )
+        db.add(cred)
+
+    async def _add_consents(
+        self,
+        db: AsyncSession,
+        user_id: UUID | str,
+        consents: list[tuple[str, datetime]],
+    ) -> None:
+        """Persist consent records for the created user.
+        """
+        for consent_type, accepted_at in consents:
+            consent_record = Consent(
+                user_id=user_id,
+                consent_type=consent_type,
+                accepted_at=accepted_at,
+            )
+            db.add(consent_record)
 
 
 # Singleton instance

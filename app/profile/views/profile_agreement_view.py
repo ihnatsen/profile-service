@@ -1,3 +1,4 @@
+from starlette import status
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,7 +8,6 @@ from app.profile.schemas.profile_agreement import (
     CreateProfileResponse,
 )
 from app.profile.services.profile_create_service import profile_service
-import logging
 
 
 router = APIRouter()
@@ -16,7 +16,7 @@ router = APIRouter()
 @router.post(
     "/profile-agreement",
     response_model=CreateProfileResponse,
-    status_code=201,
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_profile(
     data: CreateProfileRequest,
@@ -41,10 +41,6 @@ async def create_profile(
         HTTPException 400: Email already registered
         HTTPException 422: Missing required consents (Pydantic validation)
     """
-    logger = logging.getLogger(__name__)
-    # Log parsed request at DEBUG level (safe in dev). Do not log raw body here.
-    logger.debug("create_profile parsed data: %s", data.model_dump())
-
     # Delegate to service (Pydantic handles validation and conversion)
     result = await profile_service.create_temporary_profile(
         profile_data=data,
@@ -54,7 +50,7 @@ async def create_profile(
     headers = {"Location": f"/profiles/{result.user_id}"}
     return Response(
         content=result.json(),
-        status_code=201,
+        status_code=status.HTTP_201_CREATED,
         headers=headers,
         media_type="application/json",
     )
