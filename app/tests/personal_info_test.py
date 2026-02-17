@@ -8,14 +8,13 @@ from app.core.exceptions.custom_exceptions import ConflictException
 from app.core.enums.errors import ErrorCategory, ErrorReason, ErrorField
 from app.core.error_handling.error_builder import ErrorDetailBuilder
 
+
 @pytest.mark.asyncio
 async def test_input_personal_info_success(monkeypatch):
     session = AsyncMock()
 
     passport_exists_mock = AsyncMock(return_value=False)
-    monkeypatch.setattr(
-        personal_info_view, "passport_exists", passport_exists_mock
-    )
+    monkeypatch.setattr(personal_info_view, "passport_exists", passport_exists_mock)
 
     payload = {
         "first_name": "alice",
@@ -44,9 +43,7 @@ async def test_input_personal_info_passport_conflict(monkeypatch):
     session = AsyncMock()
 
     passport_exists_mock = AsyncMock(return_value=True)
-    monkeypatch.setattr(
-        personal_info_view, "passport_exists", passport_exists_mock
-    )
+    monkeypatch.setattr(personal_info_view, "passport_exists", passport_exists_mock)
 
     payload = {
         "first_name": "Alice",
@@ -67,16 +64,18 @@ async def test_input_personal_info_passport_conflict(monkeypatch):
 
     passport_exists_mock.assert_awaited_once()
 
-    expected_exc = ConflictException(details={
-            ErrorField.PASSPORT_ID:[
+    expected_exc = ConflictException(
+        details={
+            ErrorField.PASSPORT_ID: [
                 ErrorDetailBuilder.create(
                     ErrorCategory.CONFLICT,
                     ErrorField.PASSPORT_ID,
                     ErrorReason.ALREADY_EXISTS,
-                    "User account with this passport ID already exists. Enter another passport ID or log in."
+                    "User account with this passport ID already exists. Enter another passport ID or log in.",
                 )
             ]
-        })
+        }
+    )
 
     # ---- act ----
     with pytest.raises(ConflictException) as exc_info:
@@ -91,4 +90,3 @@ async def test_input_personal_info_passport_conflict(monkeypatch):
     assert actual_exc.code == expected_exc.code
     assert actual_exc.message == expected_exc.message
     assert actual_exc.details == expected_exc.details
-

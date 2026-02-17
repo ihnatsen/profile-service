@@ -11,7 +11,7 @@ from app.core.utils.db_validators import email_exists, phone_exists
 from app.core.db.deps import get_db
 
 
-router = APIRouter()
+router = APIRouter(prefix="/registration")
 
 
 @router.post(

@@ -1,6 +1,7 @@
 import pytest
 from app.core.exceptions.base_exceptions import FieldValidationError
 
+
 def collect_field_errors(func, value):
     """
     Run validator and return the *list* of FieldValidationError objects

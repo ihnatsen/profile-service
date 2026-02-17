@@ -16,6 +16,13 @@ from app.api.user.validators import (
     validation,
     PasswordValidationError,
 )
+from app.core.exceptions.custom_exceptions import (
+    UnauthorizedException,
+    NotFoundException,
+    ValidationException,
+)
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 
 
 class AuthService:
@@ -80,9 +87,32 @@ class AuthService:
         except ClientError as e:
             code = e.response["Error"]["Code"]
             if code == UserErrorCode.USER_NOT_AUTHORIZED:
-                raise PermissionError("Email or password is incorrect")
+                raise UnauthorizedException(
+                    details={
+                        ErrorField.CREDENTIALS: [
+                            ErrorDetailBuilder.create(
+                                ErrorCategory.UNAUTHORIZED,
+                                ErrorField.CREDENTIALS,
+                                ErrorReason.INVALID_CREDENTIALS,
+                                "Email or password is incorrect",
+                            ),
+                        ]
+                    }
+                )
             elif code == UserErrorCode.USER_NOT_FOUND:
-                raise LookupError("User not found")
+                raise UnauthorizedException(
+                    details={
+                        ErrorField.CREDENTIALS: [
+                            ErrorDetailBuilder.create(
+                                ErrorCategory.UNAUTHORIZED,
+                                ErrorField.CREDENTIALS,
+                                ErrorReason.INVALID_CREDENTIALS,
+                                "Email or password is incorrect",
+                            ),
+                        ]
+                    }
+                )
+
             logger.exception(f"Cognito auth error for {email}: {e}")
             raise RuntimeError("Authentication failed")
 
@@ -91,8 +121,19 @@ class AuthService:
         # Validate the password
         try:
             await validate_password(new_password, validation)
-        except PasswordValidationError as e:
-            raise ValueError({"message": "Password is invalid", "errors": e.errors})
+        except PasswordValidationError:
+            raise ValidationException(
+                details={
+                    ErrorField.PASSWORD: [
+                        ErrorDetailBuilder.create(
+                            ErrorCategory.VALIDATION,
+                            ErrorField.PASSWORD,
+                            ErrorReason.INVALID,
+                            "Password is invalid",
+                        ),
+                    ]
+                }
+            )
 
         # Switch temporary to permanent password
         try:
@@ -105,8 +146,30 @@ class AuthService:
         except ClientError as e:
             code = e.response["Error"]["Code"]
             if code == UserErrorCode.USER_NOT_AUTHORIZED:
-                raise PermissionError("Email or password is incorrect")
+                raise UnauthorizedException(
+                    details={
+                        ErrorField.CREDENTIALS: [
+                            ErrorDetailBuilder.create(
+                                ErrorCategory.UNAUTHORIZED,
+                                ErrorField.CREDENTIALS,
+                                ErrorReason.INVALID_CREDENTIALS,
+                                "Unauthorized",
+                            ),
+                        ]
+                    }
+                )
             elif code == UserErrorCode.USER_NOT_FOUND:
-                raise LookupError("User not found")
+                raise NotFoundException(
+                    details={
+                        ErrorField.CREDENTIALS: [
+                            ErrorDetailBuilder.create(
+                                ErrorCategory.NOT_FOUND,
+                                ErrorField.CREDENTIALS,
+                                ErrorReason.NOT_FOUND,
+                                "Email or password is incorrect",
+                            ),
+                        ]
+                    }
+                )
             logger.exception(f"Cognito error while setting password for {email}: {e}")
             raise RuntimeError("Failed to set password")
