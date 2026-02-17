@@ -8,6 +8,8 @@ from app.core.constants import MAX_PASSWORD_ADDITIONAL_LENGTH, MIN_PASSWORD_LENG
 import hmac
 import hashlib
 import base64
+from datetime import date
+import logging
 
 
 async def generate_auth_password() -> str:
@@ -49,8 +51,23 @@ Copied from api-gateway US-1.1.6 implementation.
 # Password context for bcrypt hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+# Logger for this module
+_logger = logging.getLogger(__name__)
 
-# TODO:check after 1.1.6 completion
+
+def calculate_age(birth_date: date, on_date: date | None = None) -> int:
+    """Calculate age in years given a birth date.
+    """
+    if on_date is None:
+        on_date = date.today()
+
+    return (
+        on_date.year
+        - birth_date.year
+        - ((on_date.month, on_date.day) < (birth_date.month, birth_date.day))
+    )
+
+
 def generate_password():
     """
     Generate a secure random password.
@@ -83,8 +100,5 @@ async def hash_password(password: str) -> str:
 
     Returns:
         Bcrypt hashed password string
-
-    Note:
-        Uses asyncio.to_thread() for non-blocking execution.
     """
     return await asyncio.to_thread(pwd_context.hash, password)
