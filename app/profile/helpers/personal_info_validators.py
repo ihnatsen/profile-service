@@ -66,7 +66,7 @@ def validate_name(value: str, field_name: str = "Name") -> str:
 
 
 def validate_passport(value: str) -> str:
-    value = value.strip().upper()
+    value = value.strip()
     collector = ValidationErrorCollector()
 
     if not PASSPORT_REGEX.match(value):
