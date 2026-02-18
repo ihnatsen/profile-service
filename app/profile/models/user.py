@@ -14,6 +14,13 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
+    # Ensure id default if creating directly (inherits BaseModel default)
+    #
+    # Example (inherited from BaseModel):
+    # id = Column(
+    #     PG_UUID(as_uuid=True), primary_key=True, default=uuid4
+    # )  # inherited
+
     profile_type: ProfileType = Column(  # type: ignore[assignment]
         Enum(ProfileType, name="profile_type_enum"),
         nullable=False,

@@ -25,7 +25,9 @@ class ErrorField(str, Enum):
     USERNAME = "username"
     PASSWORD = "password"
     BODY = "body"
+    NOT_FOUND = "not_found"
     # Add more fields as needed
+    CREDENTIALS = "credentials"
 
 
 class ErrorReason(str, Enum):
@@ -55,6 +57,7 @@ class ErrorReason(str, Enum):
     DOT = "dot"
 
     # Add more reasons as needed
+    INVALID_CREDENTIALS = "invalid_credentials"
 
 
 class ErrorCode(str, Enum):
@@ -67,6 +70,10 @@ class ErrorCode(str, Enum):
     FORBIDDEN = "FORBIDDEN"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
+    USERNAME_EXISTS = "USERNAME_ALREADY_EXISTS"
+    USER_NOT_AUTHORIZED = "NOT_AUTHORIZED"
+    USER_NOT_FOUND = "USER_NOT_FOUND"
+
 
 class ErrorMessage(str, Enum):
     """Error messages for the response"""
@@ -76,3 +83,5 @@ class ErrorMessage(str, Enum):
 
     RESOURCE_ALREADY_EXISTS = "Resource Already Exists"
     RESOURCE_NOT_FOUND = "Resource Not Found"
+
+    EMAIL_OR_PASSWORD_INCORRECT = "Email or password is incorrect"

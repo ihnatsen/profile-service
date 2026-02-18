@@ -6,12 +6,12 @@ from datetime import datetime
 
 from sqlalchemy import (
     Column,
-    Integer,
     DateTime,
     ForeignKey,
     Enum,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
 
 from app.core.enums.profile_enums import ConsentType
@@ -24,7 +24,7 @@ class Consent(BaseModel):
     __tablename__ = "consents"
     __table_args__ = (UniqueConstraint("user_id", "consent_type"),)
 
-    user_id = Column(Integer, ForeignKey("users.id"))
+    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"))
     consent_type: ConsentType = Column(  # type: ignore[assignment]
         Enum(ConsentType, name="consent_type_enum")
     )
