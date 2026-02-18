@@ -1,11 +1,12 @@
 from fastapi import HTTPException
+from starlette import status
 from app.core.utils.password_constants import PASSWORD_REGEX
 
 
 def validate_password(password: str) -> None:
     if not PASSWORD_REGEX.match(password):
         raise HTTPException(
-            status_code=400,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "code": "VALIDATION_ERROR",
                 "message": "Validation failed",

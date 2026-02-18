@@ -15,16 +15,30 @@ class ForgotPasswordService:
 
     async def request_reset(self, email: EmailStr, db: AsyncSession) -> None:
         """
-        Validate email, check profile, and send Cognito reset code.
+        Validate input and send reset code.
         """
-        # Validate email
+        email_str = self._validate_email(email)
+        await self._validate_profile(email_str, db)
+
         try:
-            email_str = validate_email(str(email))
+            await self.cognito.send_reset_code(email_str)
+        except CognitoError:
+            pass
+
+    def _validate_email(self, email: EmailStr) -> str:
+        """
+        Validates email format.
+        """
+        try:
+            return validate_email(str(email))
         except ValidationException as exc:
             raise exc
 
-        # Check user profile
-        profile = await self.profile_service.get_user_by_email(email_str, db)
+    async def _validate_profile(self, email: str, db: AsyncSession) -> None:
+        """
+        Validates user profile for password reset eligibility.
+        """
+        profile = await self.profile_service.get_user_by_email(email, db)
         collector = ValidationErrorCollector()
 
         if profile and (profile.type == "temporary" or profile.is_blocked):
@@ -32,13 +46,5 @@ class ForgotPasswordService:
                 reason=ErrorReason.BLOCKED,
                 message="Password recovery is not available. Please contact support."
             )
-            collector.raise_if_errors()
 
-        # Send reset code via Cognito
-        try:
-            await self.cognito.send_reset_code(email_str)
-        except CognitoError:
-            # Do not leak email existence
-            pass
-
-        return None
+        collector.raise_if_errors()

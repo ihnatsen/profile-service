@@ -7,7 +7,7 @@ Database operations delegated to Repository layer.
 """
 
 from datetime import datetime, timedelta
-from typing import Optional, Dict, Any
+from typing import Optional
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from starlette import status
 from app.core.config import settings
 from app.profile.models import ProfileType
 from app.profile.schemas.profile_agreement import CreateProfileRequest, CreateProfileResponse
+from app.auth.schemas.base import UserProfileInfo
 from app.profile.services.user_repository_service import user_repository
 from app.core.utils.user_utils import generate_password, hash_password
 
@@ -68,12 +69,12 @@ class ProfileService:
         )
 
     async def get_user_by_email(
-            self, email: str, db: Optional[AsyncSession] = None
-    ) -> Optional[Dict[str, Any]]:
+        self, email: str, db: Optional[AsyncSession] = None
+    ) -> Optional[UserProfileInfo]:
         """
         Fetch user profile by email.
 
-        Returns a dictionary with minimal info or None if not found.
+        Returns UserProfileInfo schema or None if not found.
         """
         assert db is not None, "Database session is required"
 
@@ -81,11 +82,11 @@ class ProfileService:
         if not user:
             return None
 
-        return {
-            "email": user.email,
-            "type": getattr(user.profile_type, "value", "unknown"),
-            "is_blocked": getattr(user, "is_blocked", False),
-        }
+        return UserProfileInfo(
+            email=user.email,
+            type=getattr(user.profile_type, "value", "unknown"),
+            is_blocked=getattr(user, "is_blocked", False),
+        )
 
 
 # Singleton instance
