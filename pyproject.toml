@@ -23,14 +23,11 @@ dependencies = [
     "passlib[bcrypt] (>=1.7.4,<2.0.0)",
     "types-passlib (>=1.7.7.20240819,<2.0.0)",
     "gunicorn (>=21.2.0,<22.0.0)",
-<<<<<<< HEAD
     "aioboto3 (>=15.5.0,<16.0.0)"
-=======
     "boto3 (>=1.42.44,<2.0.0)",
     "pytest (>=9.0.2,<10.0.0)",
     "phonenumbers (>=9.0.23,<10.0.0)",
     "bcrypt (<5)"
->>>>>>> ca588beae543c1e4fd91ac76f11fecb8c959a8ae
 ]
 
 [tool.poetry]
