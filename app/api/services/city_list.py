@@ -1,7 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException, status
-from app.db.database import async_session_local
+from app.core.db.database import async_session_local
 
 
 async def get_cities_by_prefix(prefix: str) -> list[str]:

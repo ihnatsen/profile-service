@@ -19,7 +19,7 @@ from alembic import context
 config = context.config
 config.set_main_option(
     "sqlalchemy.url",
-    settings.get_db_link
+    settings.postgres_url
 )
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

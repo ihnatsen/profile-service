@@ -6,14 +6,14 @@ from sqlalchemy import text
 from app.core.redis import redis_client
 from app.api.schemas.user_address_schema import AddressInfo
 from app.core.config import settings
-from app.db.database import async_session_local
+from app.core.db.database import async_session_local
 from app.core.mappers.error import ERROR_MESSAGES
 
 
 async def save_temp_address(session_id: str, data: AddressInfo) -> None:
     key = f"registration:{session_id}:address"
     await redis_client.set(
-        key, data.model_dump_json(), ex=settings.SESSION_EXPIRE_SECONDS
+        key, data.model_dump_json(), ex=settings.session_expire_seconds
     )
 
 

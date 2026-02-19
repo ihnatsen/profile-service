@@ -10,11 +10,11 @@ from app.api.services.user_address_service import (
     validate_and_save_address,
 )
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(prefix="/registration")
 
 
 @router.get(
-    "/registration/address",
+    "/address",
     response_model=AddressResponse,
     status_code=status.HTTP_200_OK,
 )
@@ -26,7 +26,7 @@ async def load_address(
 
 
 @router.post(
-    "/registration/address",
+    "/address",
     response_model=AddressSubmitResponse,
     status_code=status.HTTP_200_OK,
 )
