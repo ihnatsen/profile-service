@@ -5,7 +5,6 @@ from app.auth.services.cognito_service import CognitoService, CognitoError
 from app.profile.helpers.contact_info_validators import validate_email
 from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.enums.errors import ErrorReason
-from app.core.exceptions.custom_exceptions import ValidationException
 
 
 class ForgotPasswordService:
@@ -15,28 +14,27 @@ class ForgotPasswordService:
 
     async def request_reset(self, email: EmailStr, db: AsyncSession) -> None:
         """
-        Validate input and send reset code.
+        Validates email and profile, then sends reset code.
         """
         email_str = self._validate_email(email)
         await self._validate_profile(email_str, db)
 
+        # Attempt to send reset code but do not expose existence of email
         try:
             await self.cognito.send_reset_code(email_str)
         except CognitoError:
+            # Swallow Cognito errors to avoid leaking email info
             pass
 
     def _validate_email(self, email: EmailStr) -> str:
         """
         Validates email format.
         """
-        try:
-            return validate_email(str(email))
-        except ValidationException as exc:
-            raise exc
+        return validate_email(str(email))
 
     async def _validate_profile(self, email: str, db: AsyncSession) -> None:
         """
-        Validates user profile for password reset eligibility.
+        Ensures the user profile is eligible for password reset.
         """
         profile = await self.profile_service.get_user_by_email(email, db)
         collector = ValidationErrorCollector()

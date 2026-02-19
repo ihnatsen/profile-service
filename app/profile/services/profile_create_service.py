@@ -101,7 +101,7 @@ class ProfileService:
             return None
 
         return UserProfileInfo(
-            email=user.email,
+            email=str(user.email),
             type=getattr(user.profile_type, "value", "unknown"),
             is_blocked=getattr(user, "is_blocked", False),
         )
