@@ -1,24 +1,22 @@
 """
 Profile Service Layer.
 
-Handles profile creation and management.
-Separates view layer from business logic.
+Encapsulates business logic for profile creation and management.
+Separates view layer (routes) from business logic (domain operations).
 Database operations delegated to Repository layer.
 """
 
 from datetime import datetime, timedelta
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette import status
 
 from app.core.config import settings
 from app.profile.models import ProfileType
 from app.profile.schemas.profile_agreement import CreateProfileRequest, CreateProfileResponse
 from app.auth.schemas.base import UserProfileInfo
 from app.profile.services.user_repository_service import user_repository
-from app.core.utils.user_utils import generate_password, hash_password
-from app.core.exceptions.custom_exceptions import ConflictException
-from app.core.error_handling.error_builder import ErrorDetailBuilder
-from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
+from app.core.utils.user_utils import generate_auth_password, hash_password
 
 
 class ProfileService:
@@ -30,43 +28,41 @@ class ProfileService:
         db: AsyncSession,
     ) -> CreateProfileResponse:
         """
-        Create a temporary user profile with a 24-hour password.
+        Create temporary user profile with 24-hour password.
 
-        Raises HTTPException 400 if email is already registered.
+        Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
+
+        Args:
+            profile_data: Profile creation request data
+            db: Database session
+
+        Returns:
+            CreateProfileResponse with user_id, email, message,
+            expires_at
+
+        Raises:
+            HTTPException 400: Email already registered
         """
-        # Check if user exists
+        # Check existing user (through Repository)
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
-            details = {
-                "email": [
-                    ErrorDetailBuilder.create(
-                        ErrorCategory.CONFLICT,
-                        ErrorField.EMAIL,
-                        ErrorReason.ALREADY_EXISTS,
-                        "Email already registered",
-                    )
-                ]
-            }
-            raise ConflictException(details=details)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already registered"
+            )
 
-        # Generate temporary password
-        temp_pass = generate_password()
+        # Generate temporary password and hash it
+        temp_pass = await generate_auth_password()
         temp_hash = await hash_password(temp_pass)
         expires_at = datetime.utcnow() + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
 
-        # Prepare consents data (consent.consent_type may be Enum or raw str)
-        consents = []
-        for consent in profile_data.consents:
-            ct = consent.consent_type
-            # If Pydantic returned enum instances, take .value;
-            # if str, use as-is
-            try:
-                value = ct.value  # type: ignore[attr-defined]
-            except Exception:
-                value = str(ct)
-            consents.append((value, datetime.utcnow()))
+        # Prepare consents data
+        consents = [
+            (consent.consent_type.value, datetime.utcnow())
+            for consent in profile_data.consents
+        ]
 
-        # Create user
+        # Create user via repository (abstracts DB logic)
         user = await user_repository.create_user_with_credentials(
             db=db,
             email=profile_data.email,
@@ -80,9 +76,7 @@ class ProfileService:
         return CreateProfileResponse(
             user_id=str(user.id),
             email=str(user.email),
-            message=(
-                "Temporary password has been generated "
-            ),
+            message="Temporary password has been sent to your email",
             expires_at=expires_at,
         )
 
