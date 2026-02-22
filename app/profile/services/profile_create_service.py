@@ -7,17 +7,14 @@ Database operations delegated to Repository layer.
 """
 
 from datetime import datetime, timedelta
-
-from fastapi import HTTPException
+from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from app.core.config import settings
 from app.profile.models import ProfileType
-from app.profile.schemas.profile_agreement import (
-    CreateProfileRequest,
-    CreateProfileResponse,
-)
+from app.profile.schemas.profile_agreement import CreateProfileRequest, CreateProfileResponse
+from app.auth.schemas.base import UserProfileInfo
 from app.profile.services.user_repository_service import user_repository
 from app.core.utils.user_utils import generate_auth_password, hash_password
 
@@ -40,12 +37,13 @@ class ProfileService:
             db: Database session
 
         Returns:
-            CreateProfileResponse with user_id, email, message, expires_at
+            CreateProfileResponse with user_id, email, message,
+            expires_at
 
         Raises:
             HTTPException 400: Email already registered
         """
-        # Check if user already exists
+        # Check existing user (through Repository)
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
             raise HTTPException(
@@ -56,11 +54,7 @@ class ProfileService:
         # Generate temporary password and hash it
         temp_pass = await generate_auth_password()
         temp_hash = await hash_password(temp_pass)
-
-        # Set expiration timestamp
-        expires_at = datetime.utcnow() + timedelta(
-            hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
-        )
+        expires_at = datetime.utcnow() + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
 
         # Prepare consents data
         consents = [
@@ -80,10 +74,30 @@ class ProfileService:
         )
 
         return CreateProfileResponse(
-            user_id=int(user.id),  # type: ignore[arg-type]
-            email=str(user.email),  # type: ignore[arg-type]
+            user_id=str(user.id),
+            email=str(user.email),
             message="Temporary password has been sent to your email",
             expires_at=expires_at,
+        )
+
+    async def get_user_by_email(
+        self, email: str, db: Optional[AsyncSession] = None
+    ) -> Optional[UserProfileInfo]:
+        """
+        Fetch user profile by email.
+
+        Returns UserProfileInfo schema or None if not found.
+        """
+        assert db is not None, "Database session is required"
+
+        user = await user_repository.find_by_email(db, email)
+        if not user:
+            return None
+
+        return UserProfileInfo(
+            email=str(user.email),
+            type=getattr(user.profile_type, "value", "unknown"),
+            is_blocked=getattr(user, "is_blocked", False),
         )
 
 

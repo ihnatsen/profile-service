@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, BaseModel
+from pydantic import HttpUrl, BaseModel, computed_field
 from typing import Optional
 from dotenv import load_dotenv
 from app.core.constants import ENV_NESTED_MAX_SPLIT
@@ -64,7 +64,6 @@ class AppSettings(BaseSettings):
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
     def redis_url(self) -> str:
@@ -74,10 +73,21 @@ class AppSettings(BaseSettings):
     def postgres_url(self) -> str:
         return self.postgres.get_db_link()
 
+    @property
+    @computed_field
+    def issuer(self) -> str:
+        return f"https://cognito-idp.{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+
+    @property
+    @computed_field
+    def jwks_url(self) -> str:
+        return f"{self.issuer}/.well-known/jwks.json"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_nested_max_split=ENV_NESTED_MAX_SPLIT,
         env_nested_delimiter="_",
+        extra="ignore",
     )
 
 
