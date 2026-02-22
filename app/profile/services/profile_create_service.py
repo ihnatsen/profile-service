@@ -8,6 +8,8 @@ Database operations delegated to Repository layer.
 
 from datetime import datetime, timedelta
 from typing import Optional
+
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
