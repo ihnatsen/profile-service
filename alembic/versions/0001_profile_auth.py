@@ -1,16 +1,17 @@
 """create users, auth_credentials and consents tables
 
-Revision ID: 0001_create_profile_and_auth_tables
+Revision ID: 0001_profile_auth
 Revises:
 Create Date: 2025-12-31 00:00:00.000000
 """
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
-revision = "0001_create_profile_and_auth_tables"
+revision = "0001_profile_auth"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -18,6 +19,7 @@ depends_on = None
 
 def upgrade() -> None:
     # --- ENUMS ---
+    # Create enums using raw SQL with IF NOT EXISTS
     op.execute(
         """
         DO $$
@@ -52,6 +54,22 @@ def upgrade() -> None:
         """
     )
 
+    # Create reusable ENUM types that won't auto-create
+    profile_type_enum = postgresql.ENUM(
+        'temporary',
+        'permanent',
+        name='profile_type_enum',
+        create_type=False
+    )
+
+    consent_type_enum = postgresql.ENUM(
+        'BANKING_AGREEMENT',
+        'PRIVACY_POLICY',
+        'TERMS_AND_CONDITIONS',
+        name='consent_type_enum',
+        create_type=False
+    )
+
     # --- USERS (PROFILE) ---
     conn = op.get_bind()
     insp = inspect(conn)
@@ -68,12 +86,7 @@ def upgrade() -> None:
             sa.Column("phone", sa.String(length=32), nullable=False),
             sa.Column(
                 "profile_type",
-                sa.Enum(
-                    "temporary",
-                    "permanent",
-                    name="profile_type_enum",
-                    create_type=False,
-                ),
+                profile_type_enum,
                 nullable=False,
                 server_default=sa.text("'temporary'::profile_type_enum"),
             ),
@@ -127,13 +140,7 @@ def upgrade() -> None:
             ),
             sa.Column(
                 "consent_type",
-                sa.Enum(
-                    "BANKING_AGREEMENT",
-                    "PRIVACY_POLICY",
-                    "TERMS_AND_CONDITIONS",
-                    name="consent_type_enum",
-                    create_type=False,
-                ),
+                consent_type_enum,
                 nullable=False,
             ),
             sa.Column(

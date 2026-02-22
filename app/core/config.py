@@ -59,6 +59,7 @@ class AppSettings(BaseSettings):
     accounts_url: Optional[HttpUrl] = None
     cards_url: Optional[HttpUrl] = None
     processing_center_url: Optional[HttpUrl] = None
+    profile_service_url: Optional[HttpUrl] = None
 
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
