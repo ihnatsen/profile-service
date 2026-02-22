@@ -31,6 +31,10 @@ class AuthService:
     async def create_user_with_temporary_password(email: EmailStr) -> str:
         try:
             password = await generate_auth_password()
+            validate_password(password)  # ✅ ensure generated password matches policy
+        except PasswordValidationError as e:
+            logger.exception(f"Generated password does not meet policy: {e.errors}")
+            raise RuntimeError("Generated temporary password is invalid")
         except Exception as e:
             logger.exception(f"Failed to generate password: {e}")
             raise RuntimeError("Failed to generate temporary password")
@@ -40,7 +44,18 @@ class AuthService:
         except ClientError as e:
             if e.response["Error"]["Code"] == UserErrorCode.USERNAME_EXISTS:
                 logger.warning(f"User already exists: {email}")
-                raise ValueError("User already exists")
+                raise ValidationException(
+                    details={
+                        ErrorField.EMAIL: [
+                            ErrorDetailBuilder.create(
+                                ErrorCategory.VALIDATION,
+                                ErrorField.EMAIL,
+                                ErrorReason.ALREADY_EXISTS,
+                                "User already exists",
+                            )
+                        ]
+                    }
+                )
 
             logger.exception(f"Cognito error: {e}")
             raise RuntimeError("Failed to create user in Cognito")
@@ -105,11 +120,10 @@ class AuthService:
 
     @staticmethod
     async def set_new_password(email: EmailStr, new_password: str, session: str):
-        # ✅ Sync validation now
         try:
             validate_password(new_password)
 
-        except PasswordValidationError:
+        except PasswordValidationError as e:
             raise ValidationException(
                 details={
                     ErrorField.PASSWORD: [
@@ -117,8 +131,9 @@ class AuthService:
                             ErrorCategory.VALIDATION,
                             ErrorField.PASSWORD,
                             ErrorReason.INVALID,
-                            "Password is invalid",
+                            error,
                         )
+                        for error in e.errors
                     ]
                 }
             )
