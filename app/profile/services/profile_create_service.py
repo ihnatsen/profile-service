@@ -19,7 +19,7 @@ from app.profile.schemas.profile_agreement import (
     CreateProfileResponse,
 )
 from app.profile.services.user_repository_service import user_repository
-from app.core.utils.user_utils import generate_password, hash_password
+from app.core.utils.user_utils import generate_auth_password, hash_password
 
 
 class ProfileService:
@@ -40,20 +40,24 @@ class ProfileService:
             db: Database session
 
         Returns:
-            CreateProfileResponse with user_id, email, message,
-            expires_at
+            CreateProfileResponse with user_id, email, message, expires_at
 
         Raises:
             HTTPException 400: Email already registered
         """
-        # Check existing user (through Repository)
+        # Check if user already exists
         existing = await user_repository.find_by_email(db, profile_data.email)
         if existing:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already registered"
+            )
 
-        # Generate temporary password (domain logic)
-        temp_pass = generate_password()
+        # Generate temporary password and hash it
+        temp_pass = await generate_auth_password()
         temp_hash = await hash_password(temp_pass)
+
+        # Set expiration timestamp
         expires_at = datetime.utcnow() + timedelta(
             hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
         )
@@ -64,7 +68,7 @@ class ProfileService:
             for consent in profile_data.consents
         ]
 
-        # Create user (through Repository - hides DB details)
+        # Create user via repository (abstracts DB logic)
         user = await user_repository.create_user_with_credentials(
             db=db,
             email=profile_data.email,

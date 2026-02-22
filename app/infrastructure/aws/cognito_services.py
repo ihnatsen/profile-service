@@ -63,6 +63,7 @@ def initiate_auth(
         },
         ClientId=clientId,
     )
+
     if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED:
         return InitiateAuthResponse(
             ChallengeName=response["ChallengeName"], Session=response["Session"]

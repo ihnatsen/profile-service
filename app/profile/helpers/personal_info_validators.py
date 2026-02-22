@@ -47,18 +47,18 @@ def validate_name(value: str, field_name: str = "Name") -> str:
             reason=ErrorReason.LENGTH,
             message="Must be between 2 and 30 characters long.",
         )
+    else:
+        if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
+            collector.add_error(
+                reason=ErrorReason.CHARACTER_ORDER,
+                message="Special characters cannot be the first or last character.",
+            )
 
-    if formatted[0] in ALLOWED_SEPARATORS or formatted[-1] in ALLOWED_SEPARATORS:
-        collector.add_error(
-            reason=ErrorReason.CHARACTER_ORDER,
-            message="Special characters cannot be the first or last character.",
-        )
-
-    if not NAME_REGEX.search(formatted):
-        collector.add_error(
-            reason=ErrorReason.CHARACTER,
-            message=f"{field_name} must contain letters from the Latin alphabet or Polish national characters.",
-        )
+        if not NAME_REGEX.search(formatted):
+            collector.add_error(
+                reason=ErrorReason.CHARACTER,
+                message=f"{field_name} must contain letters from the Latin alphabet or Polish national characters.",
+            )
 
     collector.raise_if_errors()
 
@@ -66,7 +66,7 @@ def validate_name(value: str, field_name: str = "Name") -> str:
 
 
 def validate_passport(value: str) -> str:
-    value = value.strip().upper()
+    value = value.strip()
     collector = ValidationErrorCollector()
 
     if not PASSPORT_REGEX.match(value):

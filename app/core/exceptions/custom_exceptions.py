@@ -52,3 +52,19 @@ class NotFoundException(AppException):
             status_code=status.HTTP_404_NOT_FOUND,
             details=details,
         )
+
+
+class UnauthorizedException(AppException):
+    """Exception for unauthorized errors"""
+
+    def __init__(
+        self,
+        details: Optional[Dict[str, List[ErrorDetail]]] = None,
+        message: ErrorMessage = ErrorMessage.EMAIL_OR_PASSWORD_INCORRECT,
+    ):
+        super().__init__(
+            code=ErrorCode.USER_NOT_AUTHORIZED,
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
+        )

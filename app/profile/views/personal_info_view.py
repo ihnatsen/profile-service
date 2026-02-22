@@ -11,7 +11,7 @@ from app.core.exceptions.custom_exceptions import ConflictException
 from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
 
 
-router = APIRouter()
+router = APIRouter(prefix="/registration")
 
 
 @router.post(

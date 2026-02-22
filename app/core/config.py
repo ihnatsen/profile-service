@@ -33,9 +33,8 @@ class PostgresSettings(BaseModel):
     password: str = "postgres"
     db: str = "postgres"
 
-    def get_db_link(self, prod) -> str:
-        ssl_part = "?sslmode=require" if prod else ""
-        return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}{ssl_part}"
+    def get_db_link(self) -> str:
+        return f"postgresql+asyncpg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}"
 
 
 # AWS settings from env
@@ -72,7 +71,7 @@ class AppSettings(BaseSettings):
 
     @property
     def postgres_url(self) -> str:
-        return self.postgres.get_db_link(self.prod)
+        return self.postgres.get_db_link()
 
     model_config = SettingsConfigDict(
         env_file=".env",
