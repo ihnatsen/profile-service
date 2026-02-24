@@ -4,8 +4,9 @@ Request schemas for profile module.
 Contains all Pydantic models for profile-related API requests.
 """
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import EmailStr, field_validator
 
+from app.auth.schemas.base import CamelModel
 from app.core.enums.profile_enums import ConsentType
 from app.profile.schemas.profile_agreement.base import ConsentBase
 
@@ -16,7 +17,7 @@ class ConsentRequest(ConsentBase):
     pass
 
 
-class CreateProfileRequest(BaseModel):
+class CreateProfileRequest(CamelModel):
     """Request to create temporary user profile."""
 
     email: EmailStr

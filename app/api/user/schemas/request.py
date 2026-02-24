@@ -1,7 +1,10 @@
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import EmailStr, field_validator
+
+from app.auth.schemas.base import CamelModel
 from app.profile.helpers.contact_info_validators import validate_email
 
-class SendTemporaryPasswordRequest(BaseModel):
+
+class SendTemporaryPasswordRequest(CamelModel):
     email: EmailStr
 
     @field_validator("email")
@@ -9,7 +12,7 @@ class SendTemporaryPasswordRequest(BaseModel):
         return validate_email(v)
 
 
-class InitiateAuthRequest(BaseModel):
+class InitiateAuthRequest(CamelModel):
     email: EmailStr
     temporary_password: str
 
@@ -18,7 +21,7 @@ class InitiateAuthRequest(BaseModel):
         return validate_email(v)
 
 
-class SetPasswordRequest(BaseModel):
+class SetPasswordRequest(CamelModel):
     email: EmailStr
     new_password: str
     session: str

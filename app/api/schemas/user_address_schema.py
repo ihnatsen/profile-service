@@ -1,4 +1,6 @@
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import field_validator, model_validator
+
+from app.auth.schemas.base import CamelModel
 from app.core.validators.address_validators import (
     validate_city,
     validate_street,
@@ -14,7 +16,7 @@ class ValidationError(Exception):
         super().__init__("Validation failed")
 
 
-class Address(BaseModel):
+class Address(CamelModel):
     street: str
     house_number: str
     apartment: str | None = None
@@ -48,7 +50,7 @@ class Address(BaseModel):
         return validate_city(value)
 
 
-class AddressInfo(BaseModel):
+class AddressInfo(CamelModel):
     registration: Address
     billing: Address | None = None
     billing_same_as_registration: bool = False

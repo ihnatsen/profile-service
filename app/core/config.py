@@ -1,8 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, BaseModel, computed_field
+from pydantic import HttpUrl, computed_field
 from typing import Optional
 from dotenv import load_dotenv
+
+from app.auth.schemas.base import CamelModel
 from app.core.constants import ENV_NESTED_MAX_SPLIT
 
 load_dotenv()
@@ -13,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
 # Redis settings from env
-class RedisSettings(BaseModel):
+class RedisSettings(CamelModel):
     host: str = "redis"
     port: int = 6379
     db: int = 0
@@ -26,7 +28,7 @@ class RedisSettings(BaseModel):
 
 
 # Postgres settings from env
-class PostgresSettings(BaseModel):
+class PostgresSettings(CamelModel):
     host: str = "localhost"
     port: int = 5432
     user: str = "postgres"
@@ -38,7 +40,7 @@ class PostgresSettings(BaseModel):
 
 
 # AWS settings from env
-class AwsSettings(BaseModel):
+class AwsSettings(CamelModel):
     region: str
     user_pool_id: str
     user_pool_client_id: str
