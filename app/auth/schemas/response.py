@@ -1,21 +1,23 @@
-from pydantic import BaseModel, field_validator
+from pydantic import field_validator
 from typing import List, Optional
 
+from app.auth.schemas.base import CamelModel
 
-class SuccessMessageResponse(BaseModel):
+
+class SuccessMessageResponse(CamelModel):
     message: str
 
-class FieldError(BaseModel):
+class FieldError(CamelModel):
     key: str
     message: str
 
 
-class FieldErrorsGroup(BaseModel):
+class FieldErrorsGroup(CamelModel):
     field_name: str
     errors: List[FieldError]
 
 
-class ErrorResponse(BaseModel):
+class ErrorResponse(CamelModel):
     code: str
     message: str
     details: Optional[List[FieldErrorsGroup]] = None

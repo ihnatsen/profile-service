@@ -1,15 +1,17 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from typing import Optional
 
+from app.auth.schemas.base import CamelModel
 
-class SendTemporaryPasswordResponse(BaseModel):
+
+class SendTemporaryPasswordResponse(CamelModel):
     message: str
 
 
-class SetPasswordResponse(BaseModel):
+class SetPasswordResponse(CamelModel):
     message: str
 
 
-class InitiateAuthResponse(BaseModel):
+class InitiateAuthResponse(CamelModel):
     challenge_name: Optional[str] = Field(alias="ChallengeName")
     Session: Optional[str] = None

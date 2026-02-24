@@ -1,10 +1,10 @@
-from pydantic import BaseModel
 from app.api.schemas.user_address_schema import AddressInfo
+from app.auth.schemas.base import CamelModel
 
 
-class AddressResponse(BaseModel):
+class AddressResponse(CamelModel):
     address: AddressInfo | None
 
 
-class AddressSubmitResponse(BaseModel):
+class AddressSubmitResponse(CamelModel):
     status: str

@@ -4,6 +4,7 @@ Request schemas for profile module.
 Contains all Pydantic models for profile-related API requests.
 """
 
+
 from datetime import date
 
 from pydantic import (
@@ -14,6 +15,8 @@ from pydantic import (
     model_validator,
 )
 
+
+from app.auth.schemas.base import CamelModel
 from app.core.enums.profile_enums import ConsentType
 from app.profile.schemas.profile_agreement.base import ConsentBase
 
@@ -41,7 +44,7 @@ class Address(BaseModel):
     city: str
 
 
-class CreateProfileRequest(BaseModel):
+class CreateProfileRequest(CamelModel):
     """Request to create temporary user profile."""
 
     personal_info: PersonalInfo = Field(..., alias="personalInfo")
