@@ -22,9 +22,14 @@ class ForgotPasswordService:
         # Attempt to send reset code but do not expose existence of email
         try:
             await self.cognito.send_reset_code(email_str)
-        except CognitoError:
-            # Swallow Cognito errors to avoid leaking email info
-            pass
+        except CognitoError as e:
+            # Handle the specific unverified email/phone case silently
+            if "no registered/verified email or phone_number" in str(e):
+                # Optionally log it for debugging, but do NOT expose to the user
+                print(f"COGNITO WARNING: User {email_str} cannot reset password: no verified contact")
+                return
+            # Re-raise other Cognito errors
+            raise
 
     def _validate_email(self, email: EmailStr) -> str:
         """
