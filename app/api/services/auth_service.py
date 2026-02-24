@@ -31,7 +31,9 @@ class AuthService:
     async def create_user_with_temporary_password(email: EmailStr) -> str:
         try:
             password = await generate_auth_password()
+            logger.info(f"Generated password: {password}")  # <-- LOG HERE
             validate_password(password)  # ✅ ensure generated password matches policy
+            logger.info(f"Password validated: {password}")  # <-- LOG HERE
         except PasswordValidationError as e:
             logger.exception(f"Generated password does not meet policy: {e.errors}")
             raise RuntimeError("Generated temporary password is invalid")
@@ -65,6 +67,7 @@ class AuthService:
 
     @staticmethod
     async def send_temporary_password_email(email: EmailStr, password: str):
+        logger.info(f"Sending password to email {email}: {password}")  # <-- LOG HERE
         expires_at = (
             datetime.now(timezone.utc) + timedelta(hours=24)
         ).strftime("%Y-%m-%d %H:%M UTC")

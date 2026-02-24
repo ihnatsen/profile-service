@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 
 def to_camel(string: str) -> str:
@@ -13,8 +13,19 @@ class CamelModel(BaseModel):
     )
 
 
-class ForgotPasswordSchema(CamelModel):
+class ForgotPasswordSchema(BaseModel):
     email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def validate_tld_length(cls, value: str) -> str:
+        domain = value.split("@")[-1]
+        tld = domain.split(".")[-1]
+
+        if len(tld) < 2:
+            raise ValueError("Top-level domain must be at least 2 characters")
+
+        return value
 
 class ConfirmPasswordSchema(CamelModel):
     email: EmailStr

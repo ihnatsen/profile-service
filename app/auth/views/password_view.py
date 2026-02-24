@@ -1,10 +1,9 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.helpers.dependencies import get_cognito_service, get_profile_service
-from app.core.db.deps import get_db
 from app.auth.schemas.base import ForgotPasswordSchema, ConfirmPasswordSchema
 from app.auth.schemas.response import SuccessMessageResponse
+from app.core.db.database import async_session_local
 from app.auth.services.cognito_service import CognitoService
 from app.auth.services.forgot_password_service import ForgotPasswordService
 from app.profile.services.profile_create_service import ProfileService
@@ -21,10 +20,11 @@ async def forgot_password(
     request: ForgotPasswordSchema,
     cognito: CognitoService = Depends(get_cognito_service),
     profile_service: ProfileService = Depends(get_profile_service),
-    db: AsyncSession = Depends(get_db),
 ) -> SuccessMessageResponse:
-    service = ForgotPasswordService(cognito, profile_service)
-    await service.request_reset(request.email, db)
+
+    async with async_session_local() as db:
+        service = ForgotPasswordService(cognito, profile_service)
+        await service.request_reset(request.email, db)
 
     return SuccessMessageResponse(
         message="If the email exists, a reset code was sent"
