@@ -44,6 +44,28 @@ class Address(BaseModel):
     city: str
 
 
+class RawAddress(BaseModel):
+    """Frontend address shape (keeps both camelCase and snake_case keys)."""
+    type: str | None = None
+    street: str | None = None
+    houseNumber: str | None = None
+    house_number: str | None = None
+    apartment: str | None = None
+    country: str | None = None
+    postalCode: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+
+
+class RawAgreement(BaseModel):
+    type: str | None = None
+
+
+class RawContact(BaseModel):
+    email: str | None = None
+    phone: str | None = None
+
+
 class CreateProfileRequest(CamelModel):
     """Request to create temporary user profile."""
 
@@ -55,9 +77,9 @@ class CreateProfileRequest(CamelModel):
     consents: list[ConsentRequest]
 
     # Raw frontend shapes (camelCase) — optional, will be normalized
-    raw_addresses: list[dict] | None = Field(None, alias="addresses")
-    raw_agreements: list[dict] | None = Field(None, alias="agreements")
-    raw_contact: dict | None = Field(None, alias="contact")
+    raw_addresses: list[RawAddress] | None = Field(None, alias="addresses")
+    raw_agreements: list[RawAgreement] | None = Field(None, alias="agreements")
+    raw_contact: RawContact | None = Field(None, alias="contact")
 
     model_config = {"populate_by_name": True}
 
@@ -124,7 +146,7 @@ class CreateProfileRequest(CamelModel):
                     "city": reg.get("city"),
                 }
 
-            if bill is not None and "billing_address" not in values:
+            if bill is not None and "billingAddress" not in values:
                 values["billingAddress"] = {
                     "street": bill.get("street"),
                     "houseNumber": bill.get("houseNumber")

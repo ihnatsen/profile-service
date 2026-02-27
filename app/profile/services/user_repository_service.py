@@ -13,9 +13,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from fastapi import HTTPException
 
 from app.profile.models.address import Address as AddressModel
+from app.core.enums.profile_enums import AddressType
 
 
 class UserRepository:
@@ -118,6 +120,50 @@ class UserRepository:
 
             await db.refresh(user)
             return user
+        except IntegrityError as exc:
+            # Map DB unique constraint violations to 409 Conflict with a
+            # structured detail object expected by the API clients.
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+
+            text = str(exc.orig) if getattr(exc, "orig", None) else str(exc)
+            if "email" in text.lower():
+                details = {
+                    "email": [
+                        {
+                            "key": "validation.body.duplicate",
+                            "message": (
+                                "User account with this email already "
+                                "exists."
+                            ),
+                        }
+                    ]
+                }
+            elif "passport" in text.lower() or "passport_id" in text.lower():
+                details = {
+                    "passportID": [
+                        {
+                            "key": "validation.body.duplicate",
+                            "message": (
+                                "User account with this passport ID "
+                                "already exists."
+                            ),
+                        }
+                    ]
+                }
+            else:
+                details = {"_": [{"key": "db.integrity", "message": text}]}
+
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "VALIDATION_ERROR",
+                    "message": "Validation Error",
+                    "details": details,
+                },
+            )
         except SQLAlchemyError:
             # If we started the transaction, rollback; otherwise, propagate
             try:
@@ -207,18 +253,24 @@ class UserRepository:
         """
 
         for addr in addresses:
-            # address_type may be an AddressType enum or a string.
-            # Coerce to a lower-case string (DB enum literal) in all cases.
-            at = addr.get("address_type")
-            db_value = None
-            if at is not None:
-                # If it's an enum with .value, use that; otherwise use str()
-                raw = getattr(at, "value", None) or str(at)
-                try:
-                    db_value = raw.lower()
-                except Exception:
-                    # Fallback to string conversion
-                    db_value = str(raw)
+            # address_type may be provided as an AddressType enum, a name
+            # (e.g., 'REGISTRATION') or a value (e.g., 'registration').
+            # Try to coerce to AddressType member; fall back to raw string
+            # if not possible.
+            raw_at = addr.get("address_type") or addr.get("type")
+            db_value: AddressType | str | None = None
+            if raw_at is not None:
+                if isinstance(raw_at, AddressType):
+                    db_value = raw_at
+                elif isinstance(raw_at, str):
+                    # try by value then by name
+                    try:
+                        db_value = AddressType(raw_at)
+                    except ValueError:
+                        try:
+                            db_value = AddressType[raw_at]
+                        except Exception:
+                            db_value = raw_at
 
             addr_record = AddressModel(
                 user_id=user_id,

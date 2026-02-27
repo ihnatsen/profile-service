@@ -4,7 +4,8 @@ Address model for profile-service.
 Stores registration and billing addresses linked to a User.
 """
 
-from sqlalchemy import Column, String, ForeignKey, Enum
+from sqlalchemy import String, ForeignKey
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from uuid import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
@@ -16,22 +17,21 @@ from app.core.enums.profile_enums import AddressType
 class Address(BaseModel):
     __tablename__ = "addresses"
 
-    address_type: Mapped[str] = mapped_column(
-        Enum(
-            AddressType,
-            name="address_type_enum",
-            # use enum member values as the database literals
-            values_callable=lambda enum: [e.value for e in enum],
-        ),
+    # Use Postgres ENUM type mapped to AddressType. SQLAlchemy will
+    # automatically map DB values to AddressType members.
+    address_type: Mapped[AddressType] = mapped_column(
+        SAEnum(AddressType, name="address_type_enum"),
         nullable=False,
     )
 
-    street = Column(String(255), nullable=False)
-    house_number = Column(String(50), nullable=False)
-    apartment = Column(String(50))
-    country = Column(String(64), nullable=False, default="Poland")
-    postal_code = Column(String(20), nullable=False)
-    city = Column(String(100), nullable=False)
+    street: Mapped[str] = mapped_column(String(255), nullable=False)
+    house_number: Mapped[str] = mapped_column(String(50), nullable=False)
+    apartment: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    country: Mapped[str] = mapped_column(
+        String(64), nullable=False, server_default="Poland"
+    )
+    postal_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    city: Mapped[str] = mapped_column(String(100), nullable=False)
 
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),

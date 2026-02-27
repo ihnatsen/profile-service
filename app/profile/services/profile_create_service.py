@@ -45,6 +45,92 @@ from app.core.utils.db_validators import passport_exists, phone_exists
 class ProfileService:
     """Service for handling profile business logic."""
 
+    def _prepare_consents(
+        self, profile_data: CreateProfileRequest
+    ) -> list[tuple[str, datetime]]:
+        """Normalize consents from the request into
+        (consent_type_value, created_at).
+
+        Returns a list of tuples suitable for repository insertion.
+        """
+        consents: list[tuple[str, datetime]] = []
+        for consent in profile_data.consents:
+            ct = getattr(consent.consent_type, "value", None)
+            if ct is None:
+                # fallback to string representation
+                ct = str(consent.consent_type)
+            consents.append((ct, datetime.utcnow()))
+
+        return consents
+
+    async def _prepare_addresses(
+        self, profile_data: CreateProfileRequest
+    ) -> list[dict]:
+        """Prepare address dicts for DB persistence and
+        run postal->city checks.
+
+        If AddressType enum isn't available, returns an empty list.
+        Raises HTTPException(400) when postal/city validation fails.
+        """
+        addresses_for_db: list[dict] = []
+        try:
+            from app.core.enums.profile_enums import AddressType
+
+            reg_addr = getattr(profile_data, "registration_address", None)
+            if reg_addr:
+                addresses_for_db.append(
+                    {
+                        "address_type": AddressType.REGISTRATION,
+                        "street": reg_addr.street,
+                        "house_number": reg_addr.house_number,
+                        "apartment": reg_addr.apartment,
+                        "country": reg_addr.country,
+                        "postal_code": reg_addr.postal_code,
+                        "city": reg_addr.city,
+                    }
+                )
+
+                # validate postal code matches city for registration
+                try:
+                    await validate_postal_matches_city(
+                        "Registration", reg_addr.postal_code, reg_addr.city
+                    )
+                except Exception as e:
+                    # convert validation exception to HTTP 400
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=str(getattr(e, "detail", str(e)))
+                    )
+
+            bill_addr = getattr(profile_data, "billing_address", None)
+            if bill_addr:
+                addresses_for_db.append(
+                    {
+                        "address_type": AddressType.BILLING,
+                        "street": bill_addr.street,
+                        "house_number": bill_addr.house_number,
+                        "apartment": bill_addr.apartment,
+                        "country": bill_addr.country,
+                        "postal_code": bill_addr.postal_code,
+                        "city": bill_addr.city,
+                    }
+                )
+                # validate postal code matches city for billing
+                try:
+                    await validate_postal_matches_city(
+                        "Billing", bill_addr.postal_code, bill_addr.city
+                    )
+                except Exception as e:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=str(getattr(e, "detail", str(e)))
+                    )
+        except Exception:
+            # If AddressType isn't available, skip address persistence
+            addresses_for_db = []
+
+        return addresses_for_db
+
     async def create_temporary_profile(
         self,
         profile_data: CreateProfileRequest,
@@ -93,74 +179,9 @@ class ProfileService:
             datetime.utcnow()
             + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
         )
-
-        # Prepare consents data
-        consents = []
-        for consent in profile_data.consents:
-            ct = getattr(consent.consent_type, "value", None)
-            if ct is None:
-                # fallback to string representation
-                ct = str(consent.consent_type)
-            consents.append((ct, datetime.utcnow()))
-
-        # Prepare addresses for persistence if present on the request
-        addresses_for_db: list[dict] = []
-        try:
-            from app.core.enums.profile_enums import AddressType
-
-            reg_addr = getattr(profile_data, "registration_address", None)
-            if reg_addr:
-                addresses_for_db.append(
-                    {
-                        "address_type": AddressType.REGISTRATION,
-                        "street": reg_addr.street,
-                        "house_number": reg_addr.house_number,
-                        "apartment": reg_addr.apartment,
-                        "country": reg_addr.country,
-                        "postal_code": reg_addr.postal_code,
-                        "city": reg_addr.city,
-                    }
-                )
-
-                # validate postal code matches city for registration
-                try:
-                    await validate_postal_matches_city(
-                        "Registration", reg_addr.postal_code, reg_addr.city
-                    )
-                except Exception as e:
-                    # convert validation exception to HTTP 400
-                    # for this endpoint
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=str(getattr(e, "detail", str(e)))
-                    )
-
-            bill_addr = getattr(profile_data, "billing_address", None)
-            if bill_addr:
-                addresses_for_db.append(
-                    {
-                        "address_type": AddressType.BILLING,
-                        "street": bill_addr.street,
-                        "house_number": bill_addr.house_number,
-                        "apartment": bill_addr.apartment,
-                        "country": bill_addr.country,
-                        "postal_code": bill_addr.postal_code,
-                        "city": bill_addr.city,
-                    }
-                )
-                # validate postal code matches city for billing
-                try:
-                    await validate_postal_matches_city(
-                        "Billing", bill_addr.postal_code, bill_addr.city
-                    )
-                except Exception as e:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=str(getattr(e, "detail", str(e)))
-                    )
-        except Exception:
-            # If AddressType isn't available, skip address persistence
-            addresses_for_db = []
+        # Prepare consents and addresses
+        consents = self._prepare_consents(profile_data)
+        addresses_for_db = await self._prepare_addresses(profile_data)
 
         # Create user via repository
         # Extract personal info from the validated request model
