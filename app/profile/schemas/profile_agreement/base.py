@@ -4,12 +4,11 @@ Base schemas for profile module.
 Contains shared base models used across request/response schemas.
 """
 
-from pydantic import BaseModel
-
+from app.auth.schemas.base import CamelModel
 from app.core.enums.profile_enums import ConsentType
 
 
-class ConsentBase(BaseModel):
+class ConsentBase(CamelModel):
     """Base model for user consent."""
 
     consent_type: ConsentType

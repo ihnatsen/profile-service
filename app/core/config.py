@@ -1,8 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, BaseModel
+from pydantic import HttpUrl, computed_field
 from typing import Optional
 from dotenv import load_dotenv
+
+from app.auth.schemas.base import CamelModel
 from app.core.constants import ENV_NESTED_MAX_SPLIT
 
 load_dotenv()
@@ -13,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
 # Redis settings from env
-class RedisSettings(BaseModel):
+class RedisSettings(CamelModel):
     host: str = "redis"
     port: int = 6379
     db: int = 0
@@ -26,7 +28,7 @@ class RedisSettings(BaseModel):
 
 
 # Postgres settings from env
-class PostgresSettings(BaseModel):
+class PostgresSettings(CamelModel):
     host: str = "localhost"
     port: int = 5432
     user: str = "postgres"
@@ -38,7 +40,7 @@ class PostgresSettings(BaseModel):
 
 
 # AWS settings from env
-class AwsSettings(BaseModel):
+class AwsSettings(CamelModel):
     region: str
     user_pool_id: str
     user_pool_client_id: str
@@ -59,11 +61,11 @@ class AppSettings(BaseSettings):
     accounts_url: Optional[HttpUrl] = None
     cards_url: Optional[HttpUrl] = None
     processing_center_url: Optional[HttpUrl] = None
+    profile_service_url: Optional[HttpUrl] = None
 
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
 
     @property
     def redis_url(self) -> str:
@@ -73,10 +75,21 @@ class AppSettings(BaseSettings):
     def postgres_url(self) -> str:
         return self.postgres.get_db_link()
 
+    @property
+    @computed_field
+    def issuer(self) -> str:
+        return f"https://cognito-idp.{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+
+    @property
+    @computed_field
+    def jwks_url(self) -> str:
+        return f"{self.issuer}/.well-known/jwks.json"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_nested_max_split=ENV_NESTED_MAX_SPLIT,
         env_nested_delimiter="_",
+        extra="ignore",
     )
 
 

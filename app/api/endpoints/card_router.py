@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/cards", tags=["cards"])
+router = APIRouter(tags=["profiles"])
 
 
 @router.get("/")
-async def get_cards():
-    return {"message": "cards placeholder"}
+async def get_profiles():
+    return {"message": "profiles placeholder"}

@@ -1,8 +1,10 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from typing import Optional
 
+from app.auth.schemas.base import CamelModel
 
-class PersonalInfoBase(BaseModel):
+
+class PersonalInfoBase(CamelModel):
     first_name: str = Field(...)
     last_name: str = Field(...)
     middle_name: Optional[str] = Field(None)

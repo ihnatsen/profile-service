@@ -1,6 +1,8 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.auth.schemas.base import CamelModel
 
 
-class ContactInfoBase(BaseModel):
+class ContactInfoBase(CamelModel):
     email: str = Field(...)
     phone: str = Field(...)
