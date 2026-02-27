@@ -40,3 +40,4 @@ class User(BaseModel):
 
     auth_credential = relationship("AuthCredential", back_populates="user")
     consents = relationship("Consent", back_populates="user")
+    addresses = relationship("Address", back_populates="user")

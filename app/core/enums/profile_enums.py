@@ -20,3 +20,10 @@ class ConsentType(StrEnum):
     BANKING_AGREEMENT = "BANKING_AGREEMENT"
     PRIVACY_POLICY = "PRIVACY_POLICY"
     TERMS_AND_CONDITIONS = "TERMS_AND_CONDITIONS"
+
+
+class AddressType(StrEnum):
+    """Address roles used for storing addresses."""
+
+    REGISTRATION = "registration"
+    BILLING = "billing"
