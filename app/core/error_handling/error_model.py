@@ -1,17 +1,17 @@
 from typing import Dict, Optional, List
-from pydantic import BaseModel
 
+from app.auth.schemas.base import CamelModel
 from app.core.enums.errors import ErrorCode
 
 
-class ErrorDetail(BaseModel):
+class ErrorDetail(CamelModel):
     """Individual error detail with key and message"""
 
     key: str
     message: str
 
 
-class ErrorResponse(BaseModel):
+class ErrorResponse(CamelModel):
     """Complete error response structure"""
 
     code: ErrorCode

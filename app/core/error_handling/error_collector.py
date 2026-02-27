@@ -6,11 +6,11 @@ from app.core.enums.errors import ErrorReason
 class ValidationErrorCollector:
     """Collects validation errors without immediately raising them"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.errors: List[FieldValidationError] = []
         self._seen: Set[Tuple[ErrorReason, str]] = set()  # Track unique errors
 
-    def add_error(self, reason: ErrorReason, message: str):
+    def add_error(self, reason: ErrorReason, message: str) -> None:
         """Add a validation error to the collection (only if not duplicate)"""
         error_signature = (reason, message)
 
@@ -27,7 +27,7 @@ class ValidationErrorCollector:
         """Get all collected errors"""
         return self.errors
 
-    def raise_if_errors(self):
+    def raise_if_errors(self) -> None:
         """Raise an exception containing all collected errors"""
         if self.has_errors():
             # Create a single exception that holds all errors

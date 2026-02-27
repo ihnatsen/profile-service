@@ -1,5 +1,5 @@
-from pydantic import BaseModel
+from app.auth.schemas.base import CamelModel
 
 
-class ContactInfoResponse(BaseModel):
+class ContactInfoResponse(CamelModel):
     valid: bool

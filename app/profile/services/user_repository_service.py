@@ -5,7 +5,7 @@ Encapsulates database operations for User and related entities.
 Isolates SQLAlchemy details from business logic (ProfileService).
 """
 
-from datetime import datetime
+from datetime import datetime, date
 from uuid import UUID
 from typing import cast
 
@@ -13,7 +13,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from fastapi import HTTPException
+
+from app.profile.models.address import Address as AddressModel
+from app.core.enums.profile_enums import AddressType
 
 
 class UserRepository:
@@ -42,6 +46,12 @@ class UserRepository:
         temp_password_hash: str,
         temp_expires_at: datetime,
         consents: list[tuple[str, datetime]],
+        first_name: str | None = None,
+        addresses: list[dict] | None = None,
+        last_name: str | None = None,
+        middle_name: str | None = None,
+        passport_id: str | None = None,
+        birth_date: date | None = None,
     ) -> User:
         """
         Create user with authentication credentials and consents.
@@ -57,20 +67,28 @@ class UserRepository:
             temp_password_hash: Hashed temporary password
             temp_expires_at: Password expiration timestamp
             consents: List of (consent_type, accepted_at) tuples
+            addresses: List of address dictionaries (optional)
 
         Returns:
             Created User instance with relationships loaded
-
-        Note:
-            This method handles transaction management internally.
         """
         try:
             had_outer_tx = db.in_transaction()
             tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 
             async with tx_ctx:
-                # Create user row and persist it
-                user = await self._persist_user(db, email, phone, profile_type)
+                # Create and persist user row (with optional personal info)
+                user = await self._persist_user(
+                    db,
+                    email,
+                    phone,
+                    profile_type,
+                    first_name=first_name,
+                    last_name=last_name,
+                    middle_name=middle_name,
+                    passport_id=passport_id,
+                    birth_date=birth_date,
+                )
 
                 # Create credentials and consents for the user
                 await self._add_credentials(
@@ -80,16 +98,72 @@ class UserRepository:
                     temp_expires_at,
                 )
                 await self._add_consents(db, cast(UUID, user.id), consents)
+                # Persist addresses if provided
+                if addresses:
+                    await self._add_addresses(
+                        db, cast(UUID, user.id), addresses
+                    )
 
-            # If we used a nested transaction because an outer transaction
-            # already existed (often started implicitly by a SELECT), commit
-            # the outer transaction now so the nested changes are persisted.
-            if had_outer_tx:
+            # Refresh the user with committed state. Ensure we commit the
+            # session so the created entities are persisted when callers do not
+            # manage transactions themselves.
+            try:
                 await db.commit()
+            except Exception:
+                # If commit fails, attempt rollback and re-raise to let the
+                # upper layer handle the error.
+                try:
+                    await db.rollback()
+                except Exception:
+                    pass
+                raise
 
-            # Refresh the user with committed state
             await db.refresh(user)
             return user
+        except IntegrityError as exc:
+            # Map DB unique constraint violations to 409 Conflict with a
+            # structured detail object expected by the API clients.
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+
+            text = str(exc.orig) if getattr(exc, "orig", None) else str(exc)
+            if "email" in text.lower():
+                details = {
+                    "email": [
+                        {
+                            "key": "validation.body.duplicate",
+                            "message": (
+                                "User account with this email already "
+                                "exists."
+                            ),
+                        }
+                    ]
+                }
+            elif "passport" in text.lower() or "passport_id" in text.lower():
+                details = {
+                    "passportID": [
+                        {
+                            "key": "validation.body.duplicate",
+                            "message": (
+                                "User account with this passport ID "
+                                "already exists."
+                            ),
+                        }
+                    ]
+                }
+            else:
+                details = {"_": [{"key": "db.integrity", "message": text}]}
+
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "VALIDATION_ERROR",
+                    "message": "Validation Error",
+                    "details": details,
+                },
+            )
         except SQLAlchemyError:
             # If we started the transaction, rollback; otherwise, propagate
             try:
@@ -110,10 +184,26 @@ class UserRepository:
         email: str,
         phone: str,
         profile_type: str,
+        first_name: str | None = None,
+        last_name: str | None = None,
+        middle_name: str | None = None,
+        passport_id: str | None = None,
+        birth_date: date | None = None,
     ) -> User:
         """Create and flush a User row, returning the user instance.
+
+        Accepts optional personal info fields and populates the User row.
         """
-        user = User(email=email, phone=phone, profile_type=profile_type)
+        user = User(
+            email=email,
+            phone=phone,
+            profile_type=profile_type,
+            first_name=first_name,
+            last_name=last_name,
+            middle_name=middle_name,
+            passport_id=passport_id,
+            birth_date=birth_date,
+        )
         db.add(user)
         await db.flush()
         return user
@@ -149,6 +239,54 @@ class UserRepository:
                 accepted_at=accepted_at,
             )
             db.add(consent_record)
+
+    async def _add_addresses(
+        self,
+        db: AsyncSession,
+        user_id: UUID | str,
+        addresses: list[dict],
+    ) -> None:
+        """Persist address records for the created user.
+
+        Expects a list of dicts containing keys matching Address model fields,
+        including 'address_type' which should be the AddressType enum value.
+        """
+
+        for addr in addresses:
+            # address_type may be provided as an AddressType enum, a name
+            # (e.g., 'REGISTRATION') or a value (e.g., 'registration').
+            # Try to coerce to AddressType member; fall back to raw string
+            # if not possible.
+            raw_at = addr.get("address_type") or addr.get("type")
+            db_value: AddressType | str | None = None
+            if raw_at is not None:
+                if isinstance(raw_at, AddressType):
+                    db_value = raw_at
+                elif isinstance(raw_at, str):
+                    # try by value then by name
+                    try:
+                        db_value = AddressType(raw_at)
+                    except ValueError:
+                        try:
+                            db_value = AddressType[raw_at]
+                        except Exception:
+                            db_value = raw_at
+
+            addr_record = AddressModel(
+                user_id=user_id,
+                address_type=db_value,
+                street=addr.get("street"),
+                house_number=(
+                    addr.get("house_number") or addr.get("houseNumber")
+                ),
+                apartment=addr.get("apartment"),
+                country=addr.get("country", "Poland"),
+                postal_code=(
+                    addr.get("postal_code") or addr.get("postalCode")
+                ),
+                city=addr.get("city"),
+            )
+            db.add(addr_record)
 
 
 # Singleton instance

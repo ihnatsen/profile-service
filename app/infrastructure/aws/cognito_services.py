@@ -29,11 +29,18 @@ def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordRe
         MessageAction=MessageAction.SUPPRESS,
         UserPoolId=user_pool_id,
         Username=email,
-        UserAttributes=[
-            {"Name": "email", "Value": email},
-            {"Name": "email_verified", "Value": "False"},
-        ],
+        UserAttributes=[{"Name": "email", "Value": email}],
         TemporaryPassword=password,
+    )
+
+    # Wait a tiny bit (optional, but ensures Cognito propagates attributes)
+    import time
+    time.sleep(0.5)
+
+    client.admin_update_user_attributes(
+        UserPoolId=user_pool_id,
+        Username=email,
+        UserAttributes=[{"Name": "email_verified", "Value": "true"}]
     )
 
     return response
