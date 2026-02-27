@@ -68,3 +68,35 @@ class UnauthorizedException(AppException):
             status_code=status.HTTP_401_UNAUTHORIZED,
             details=details,
         )
+
+
+class TooManyRequestsError(AppException):
+    """Exception for rate limiting"""
+
+    def __init__(
+        self,
+        details: Optional[Dict[str, List[ErrorDetail]]] = None,
+        message: ErrorMessage = ErrorMessage.TOO_MANY_REQUESTS,
+    ):
+        super().__init__(
+            code=ErrorCode.TOO_MANY_REQUESTS,
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details,
+        )
+
+
+class InternalServerError(AppException):
+    """Exception for internal server errors"""
+
+    def __init__(
+        self,
+        details: Optional[Dict[str, List[ErrorDetail]]] = None,
+        message: ErrorMessage = ErrorMessage.INTERNAL_ERROR,
+    ):
+        super().__init__(
+            code=ErrorCode.INTERNAL_ERROR,
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details,
+        )

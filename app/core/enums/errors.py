@@ -74,6 +74,9 @@ class ErrorCode(str, Enum):
     USER_NOT_AUTHORIZED = "NOT_AUTHORIZED"
     USER_NOT_FOUND = "USER_NOT_FOUND"
 
+    TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS"
+
+
 
 class ErrorMessage(str, Enum):
     """Error messages for the response"""
@@ -85,3 +88,9 @@ class ErrorMessage(str, Enum):
     RESOURCE_NOT_FOUND = "Resource Not Found"
 
     EMAIL_OR_PASSWORD_INCORRECT = "Email or password is incorrect"
+
+    TOO_MANY_REQUESTS = "Too many attempts. Please try again later."
+
+    INTERNAL_ERROR = "An internal error occurred. Please try again later."
+
+    EMAIL_SERVICE_UNAVAILABLE = "Email service is currently unavailable. Please try again later."
