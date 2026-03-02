@@ -43,11 +43,11 @@ async def send_temporary_password(request: SendTemporaryPasswordRequest):
     return await send_temporary_password_view(request)
 
 
-@router.post("/login", response_model=Union[AuthResult, InitiateAuthResponse])
+@router.post("/sign-in", response_model=Union[AuthResult, InitiateAuthResponse])
 async def login(request: InitiateAuthRequest, response: Response):
     return await user_log_in_view(request=request, response=response)
 
 
-@router.post("/user-set-password", response_model=SetPasswordResponse)
+@router.post("/password/permanent", response_model=SetPasswordResponse)
 async def user_set_password(request: SetPasswordRequest):
     return await set_password_view(request=request)
