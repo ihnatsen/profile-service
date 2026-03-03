@@ -95,7 +95,7 @@ async def validate_and_save_address(
     # If there are validation errors, return them
     if validation_errors:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "VALIDATION_ERROR",
                 "message": "Validation failed",
