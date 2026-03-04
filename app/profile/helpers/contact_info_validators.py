@@ -1,4 +1,5 @@
 import phonenumbers
+import logging
 import re
 from phonenumbers.phonenumberutil import NumberParseException
 from phonenumbers import is_possible_number
@@ -88,14 +89,21 @@ def validate_phone(value: Any) -> str:
     if region not in ALLOWED_REGIONS:
         collector.add_error(
             reason=ErrorReason.FORMAT,
-            message="Phone number wrong format",
+            message=f"Phone number region '{region}' is not allowed",
         )
 
-    # Accept numbers that are either fully valid or at least possible according to libphonenumber.
-    # Some national-number patterns (e.g., certain landline/mobile ranges) may be
-    # considered "possible" but not strictly "valid" by the library; we allow those
-    # while still enforcing country/region membership and digit length rules.
-    if not phonenumbers.is_valid_number(num) and not is_possible_number(num):
+    # Distinguish between 'possible but not valid' and 'impossible' numbers so
+    # logs and analytics can show precise reasons.
+    if phonenumbers.is_valid_number(num):
+        # fully valid -> ok
+        pass
+    elif is_possible_number(num):
+        # Structurally possible but not strictly valid per numbering plans.
+        logging.getLogger(__name__).debug(
+            "Phone number marked possible but not strictly valid: %s", raw
+        )
+    else:
+        # Neither valid nor possible -> definite format error
         collector.add_error(
             reason=ErrorReason.FORMAT,
             message="Phone number wrong format",
