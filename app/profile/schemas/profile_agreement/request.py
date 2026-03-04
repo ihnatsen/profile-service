@@ -133,7 +133,7 @@ class CreateProfileRequest(CamelModel):
                 elif a.get("type") == "billing":
                     bill = a
 
-            if reg is not None and "registrationAddress" not in values:
+            if reg is not None:
                 # Use camelCase alias keys so nested Address model accepts them
                 values["registrationAddress"] = {
                     "street": reg.get("street"),
@@ -158,10 +158,7 @@ class CreateProfileRequest(CamelModel):
                     "city": bill.get("city"),
                 }
 
-            # Remove the raw addresses key so it doesn't remain duplicated
-            values.pop("addresses", None)
-
-    # Agreements -> consents (map to ConsentType)
+        # Agreements -> consents (map to ConsentType)
         raw_agreements = values.get("agreements")
         if isinstance(raw_agreements, list) and "consents" not in values:
             cons = []
@@ -184,10 +181,5 @@ class CreateProfileRequest(CamelModel):
                 cons.append({"consent_type": ct})
 
             values["consents"] = cons
-            # Remove the raw agreements key to avoid duplication
-            values.pop("agreements", None)
-    # If contact was present, we've copied its pieces into email/phone;
-    # remove it so the raw shape doesn't duplicate the normalized fields.
-    values.pop("contact", None)
 
-    return values
+        return values

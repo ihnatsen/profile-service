@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from app.auth.schemas.base import CamelModel
 
 
-class ResendTemporaryPasswordResponse(BaseModel):
+class ResendTemporaryPasswordResponse(CamelModel):
     """Response model for resend temporary password endpoint."""
 
     message: str

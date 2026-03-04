@@ -1,5 +1,6 @@
-from pydantic import EmailStr, BaseModel
+from pydantic import EmailStr
+from app.auth.schemas.base import CamelModel
 
 
-class ResendTemporaryPasswordRequest(BaseModel):
+class ResendTemporaryPasswordRequest(CamelModel):
     email: EmailStr
