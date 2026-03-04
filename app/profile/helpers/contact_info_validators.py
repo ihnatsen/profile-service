@@ -1,6 +1,7 @@
 import phonenumbers
 import re
 from phonenumbers.phonenumberutil import NumberParseException
+from phonenumbers import is_possible_number
 from typing import Any
 
 from app.core.utils.contact_info_constants import (
@@ -90,7 +91,11 @@ def validate_phone(value: Any) -> str:
             message="Phone number wrong format",
         )
 
-    if not phonenumbers.is_valid_number(num):
+    # Accept numbers that are either fully valid or at least possible according to libphonenumber.
+    # Some national-number patterns (e.g., certain landline/mobile ranges) may be
+    # considered "possible" but not strictly "valid" by the library; we allow those
+    # while still enforcing country/region membership and digit length rules.
+    if not phonenumbers.is_valid_number(num) and not is_possible_number(num):
         collector.add_error(
             reason=ErrorReason.FORMAT,
             message="Phone number wrong format",
