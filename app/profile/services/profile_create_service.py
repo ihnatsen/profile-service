@@ -96,9 +96,9 @@ class ProfileService:
                         "Registration", reg_addr.postal_code, reg_addr.city
                     )
                 except Exception as e:
-                    # convert validation exception to HTTP 400
+                    # convert validation exception to HTTP 422 (validation)
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                         detail=str(getattr(e, "detail", str(e)))
                     )
 
@@ -122,7 +122,7 @@ class ProfileService:
                     )
                 except Exception as e:
                     raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                         detail=str(getattr(e, "detail", str(e)))
                     )
         except Exception:
@@ -338,9 +338,9 @@ class ProfileService:
                 })
 
         if errors:
-            # return structured validation error
+            # return structured validation error (422 Unprocessable Entity)
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail={
                     "code": "VALIDATION_ERROR",
                     "message": "Validation Error",
