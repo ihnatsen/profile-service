@@ -6,10 +6,9 @@ from app.core.config import settings
 
 
 def get_captcha_service() -> CaptchaService:
-    secret = settings.CAPTCHA_SECRET
-    if not secret:
+    if not settings.CAPTCHA_SECRET:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="CAPTCHA service not configured",
         )
-    return CaptchaService(secret_key=secret)
+    return CaptchaService(secret_key=settings.CAPTCHA_SECRET)
