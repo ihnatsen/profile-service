@@ -41,6 +41,7 @@ class ErrorReason(str, Enum):
     MAX_LENGTH = "max_length"
     DIGITS = "digits"
     FORMAT = "format"
+    POSSIBLE_NUMBER = "possible_number"
     REQUIRED = "required"
     INVALID = "invalid"
     BLOCKED = "blocked"
