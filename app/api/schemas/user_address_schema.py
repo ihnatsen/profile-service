@@ -26,8 +26,8 @@ class Address(CamelModel):
 
     @field_validator("street")
     @classmethod
-    async def validate_street_field(cls, value: str) -> str:
-        return await validate_street(value)
+    def validate_street_field(cls, value: str) -> str:
+        return validate_street(value)
 
     @field_validator("house_number")
     @classmethod
