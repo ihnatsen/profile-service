@@ -135,4 +135,8 @@ async def validate_and_save_address(
             },
         )
 
-    await save_temp_address(session_id, body)
+    # Only persist temporary address to Redis when a valid session_id is
+    # provided by the client. Server-side flows (where session_id may be
+    # an empty string) should not attempt to connect to Redis.
+    if session_id:
+        await save_temp_address(session_id, body)
