@@ -1,4 +1,5 @@
 import json
+import unicodedata
 from fastapi import HTTPException
 from starlette import status
 from sqlalchemy import text
@@ -33,21 +34,50 @@ async def clear_temp_address(session_id: str) -> None:
 async def validate_postal_matches_city(
     address_type: str, postal: str, city: str
 ) -> None:
-    query = text("""
-        SELECT COUNT(*) 
+    if not postal or not city:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="validation.postalCode.mismatch",
+        )
+
+    postal_norm = (postal or "").strip()
+    city_input = (city or "").strip()
+
+    def _normalize(s: str) -> str:
+        s = (s or "").strip().lower()
+        s = unicodedata.normalize("NFKD", s)
+        return "".join(ch for ch in s if not unicodedata.combining(ch))
+
+    city_norm = _normalize(city_input)
+
+    # Fetch all distinct cities for this postal code and compare locally.
+    query = text(
+        """
+        SELECT DISTINCT "City"
         FROM "postal_codes"
-        WHERE "Postal_Code" = :postal
-          AND "City" = :city
-    """)
+        WHERE LOWER("Postal_Code") = LOWER(:postal)
+    """
+    )
 
     async with async_session_local() as session:
-        result = await session.execute(query, {"postal": postal, "city": city})
-        count = result.scalar()
+        result = await session.execute(query, {"postal": postal_norm})
+        rows = result.scalars().all()
 
-    if count == 0:
+    # If postal code doesn't exist at all, treat as mismatch
+    if not rows:
         raise HTTPException(
-            status_code=status.HTTP_200_OK,
-            detail=f"Postal code '{postal}' for {address_type} address does not match city '{city}'"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="validation.postalCode.mismatch",
+        )
+
+    # Normalize DB city names and check exact membership. This enforces
+    # strict DB-only matching: English exonyms (e.g. 'Warsaw') will not
+    # be accepted unless the DB contains the same string (e.g. 'Warszawa').
+    db_cities_norm = {_normalize(r) for r in rows}
+    if city_norm not in db_cities_norm:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="validation.postalCode.mismatch",
         )
 
 
@@ -74,17 +104,19 @@ async def validate_and_save_address(
 
     # Validate billing address if needed
     if not body.billing_same_as_registration:
-        if body.billing is None:
-            validation_errors["billingAddress"] = {
-                "key": "validation.billing.missing",
-                "message": "Billing address is missing"
-            }
-        else:
+        bill = getattr(body, "billing", None)
+        # Only validate billing when user provided billing fields; if billing
+        # is omitted entirely, that's acceptable (user may choose not to
+        # supply a separate billing address).
+        if bill is not None and (
+            (getattr(bill, "postal_code", None) or "").strip()
+            or (getattr(bill, "city", None) or "").strip()
+        ):
             try:
                 await validate_postal_matches_city(
                     "Billing",
-                    body.billing.postal_code,
-                    body.billing.city,
+                    bill.postal_code,
+                    bill.city,
                 )
             except HTTPException:
                 validation_errors["billingAddress.postalCode"] = {
@@ -95,12 +127,12 @@ async def validate_and_save_address(
     # If there are validation errors, return them
     if validation_errors:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
                 "code": "VALIDATION_ERROR",
                 "message": "Validation failed",
-                "details": validation_errors
-            }
+                "details": validation_errors,
+            },
         )
 
     await save_temp_address(session_id, body)

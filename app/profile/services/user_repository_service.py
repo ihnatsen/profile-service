@@ -18,6 +18,7 @@ from fastapi import HTTPException
 
 from app.profile.models.address import Address as AddressModel
 from app.core.enums.profile_enums import AddressType
+from app.core.enums.profile_enums import ConsentType
 
 
 class UserRepository:
@@ -45,7 +46,7 @@ class UserRepository:
         profile_type: str,
         temp_password_hash: str,
         temp_expires_at: datetime,
-        consents: list[tuple[str, datetime]],
+    consents: list[tuple[ConsentType, datetime]],
         first_name: str | None = None,
         addresses: list[dict] | None = None,
         last_name: str | None = None,
@@ -228,11 +229,16 @@ class UserRepository:
         self,
         db: AsyncSession,
         user_id: UUID | str,
-        consents: list[tuple[str, datetime]],
+        consents: list[tuple[ConsentType, datetime]],
     ) -> None:
         """Persist consent records for the created user.
+
+        The repository expects `consents` as a list of (ConsentType, datetime)
+        tuples. ConsentType enum values are assigned to the model to match
+        the DB enum type.
         """
         for consent_type, accepted_at in consents:
+            # consent_type is a ConsentType enum; pass its value to the model
             consent_record = Consent(
                 user_id=user_id,
                 consent_type=consent_type,
@@ -271,6 +277,12 @@ class UserRepository:
                             db_value = AddressType[raw_at]
                         except Exception:
                             db_value = raw_at
+
+            if isinstance(db_value, AddressType):
+                db_value = db_value.value
+            elif isinstance(db_value, str):
+
+                db_value = db_value.lower()
 
             addr_record = AddressModel(
                 user_id=user_id,

@@ -28,6 +28,10 @@ def validate_city(value: str) -> str:
 
 
 def validate_street(value: str) -> str:
+    # Do not silently accept leading/trailing spaces: reject if present
+    if value != value.strip():
+        # Make the error message consistent with name validator
+        raise ValueError("Leading or trailing spaces are not allowed.")
     value = value.strip()
     if not (STREET_MIN_LENGTH <= len(value) <= STREET_MAX_LENGTH):
         raise ValueError("validation.street")

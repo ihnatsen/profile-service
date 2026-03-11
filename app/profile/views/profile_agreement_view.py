@@ -1,5 +1,5 @@
 from starlette import status
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.deps import get_db
@@ -10,11 +10,11 @@ from app.profile.schemas.profile_agreement import (
 from app.profile.services.profile_create_service import profile_service
 
 
-router = APIRouter(prefix="/registration")
+router = APIRouter(prefix="/auth")
 
 
 @router.post(
-    "/profile-agreement",
+    "/sign-up",
     response_model=CreateProfileResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -49,11 +49,6 @@ async def create_profile(
         profile_data=data,
         db=db,
     )
-    # Set Location header for RESTful resource
-    headers = {"Location": f"/profiles/{result.user_id}"}
-    return Response(
-        content=result.json(),
-        status_code=status.HTTP_201_CREATED,
-        headers=headers,
-        media_type="application/json",
-    )
+
+    # Return the Pydantic response model directly (minimal response).
+    return result
