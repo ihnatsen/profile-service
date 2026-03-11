@@ -75,9 +75,12 @@ async def validate_postal_matches_city(
     # be accepted unless the DB contains the same string (e.g. 'Warszawa').
     db_cities_norm = {_normalize(r) for r in rows}
     if city_norm not in db_cities_norm:
+        # If the provided city isn't present in the DB list for this
+        # postal code, report an invalid city name so the frontend shows
+        # the 'Invalid city name' message.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="validation.postalCode.mismatch",
+            detail="validation.city",
         )
 
 
@@ -96,11 +99,23 @@ async def validate_and_save_address(
             body.registration.postal_code,
             body.registration.city,
         )
-    except HTTPException:
-        validation_errors["registrationAddress.postalCode"] = {
-            "key": "validation.postalCode.mismatch",
-            "message": ERROR_MESSAGES["validation.postalCode.mismatch"]
-        }
+    except HTTPException as e:
+        # If the validator signalled that the city itself is invalid
+        # (detail == "validation.city"), attach the error to the
+        # registrationAddress.city field so the frontend shows
+        # "Invalid city name". Otherwise, use the postalCode mismatch
+        # error as before.
+        detail = getattr(e, "detail", None)
+        if detail == "validation.city":
+            validation_errors["registrationAddress.city"] = {
+                "key": "validation.city",
+                "message": ERROR_MESSAGES["validation.city"],
+            }
+        else:
+            validation_errors["registrationAddress.postalCode"] = {
+                "key": "validation.postalCode.mismatch",
+                "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
+            }
 
     # Validate billing address if needed
     if not body.billing_same_as_registration:
@@ -118,11 +133,18 @@ async def validate_and_save_address(
                     bill.postal_code,
                     bill.city,
                 )
-            except HTTPException:
-                validation_errors["billingAddress.postalCode"] = {
-                    "key": "validation.postalCode.mismatch",
-                    "message": ERROR_MESSAGES["validation.postalCode.mismatch"]
-                }
+            except HTTPException as e:
+                detail = getattr(e, "detail", None)
+                if detail == "validation.city":
+                    validation_errors["billingAddress.city"] = {
+                        "key": "validation.city",
+                        "message": ERROR_MESSAGES["validation.city"],
+                    }
+                else:
+                    validation_errors["billingAddress.postalCode"] = {
+                        "key": "validation.postalCode.mismatch",
+                        "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
+                    }
 
     # If there are validation errors, return them
     if validation_errors:
