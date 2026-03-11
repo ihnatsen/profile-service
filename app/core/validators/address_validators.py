@@ -27,7 +27,7 @@ def validate_city(value: str) -> str:
     return value
 
 
-def validate_street(value: str) -> str:
+async def validate_street(value: str) -> str:
     # Do not silently accept leading/trailing spaces: reject if present
     if value != value.strip():
         # Make the error message consistent with name validator

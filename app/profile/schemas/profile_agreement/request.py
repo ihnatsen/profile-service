@@ -97,8 +97,8 @@ class Address(BaseModel):
 
     @field_validator("street")
     @classmethod
-    def _v_street(cls, v: str) -> str:
-        validate_street(v)
+    async def _v_street(cls, v: str) -> str:
+        await validate_street(v)
         return v
 
     @field_validator("house_number")
@@ -140,8 +140,8 @@ class RawAddress(BaseModel):
 
     @field_validator("street")
     @classmethod
-    def _v_street(cls, v: str) -> str:
-        validate_street(v)
+    async def _v_street(cls, v: str) -> str:
+        await validate_street(v)
         return v
 
     @field_validator("house_number")
