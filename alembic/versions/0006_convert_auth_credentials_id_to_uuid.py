@@ -1,7 +1,7 @@
 """Convert auth_credentials.id from integer to UUID
 
 Revision ID: 0006_convert_auth_credentials_id_to_uuid
-Revises: add_timestamps_to_auth_credentials
+Revises: rev002
 Create Date: 2026-02-11 16:40:00.000000
 """
 
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = "0006_convert_auth_credentials_id_to_uuid"
-down_revision = "add_timestamps_to_auth_credentials"
+revision = "rev001"
+down_revision = "rev002"
 branch_labels = None
 depends_on = None
 
