@@ -120,12 +120,21 @@ def validate_birth_date(value: str) -> str:
             month = int(m.group(2))
             year = int(m.group(3))
 
-            # Check year range: no earlier than 100 years ago, not in the future
+            # Check year range: no earlier than MAX_BIRTHYEAR_RANGE_YEARS years ago,
+            # and not in the future.
+            from app.core.utils.personal_info_constants import (
+                MAX_BIRTHYEAR_RANGE_YEARS,
+            )
+
             today = date.today()
-            if not (today.year - 100 <= year <= today.year):
+            if not (
+                today.year - MAX_BIRTHYEAR_RANGE_YEARS <= year <= today.year
+            ):
                 collector.add_error(
                     reason=ErrorReason.INVALID,
-                    message="Year must be within the last 100 years.",
+                    message=(
+                        f"Year must be within the last {MAX_BIRTHYEAR_RANGE_YEARS} years."
+                    ),
                 )
             else:
                 # Validate day exists in month (this will raise ValueError for invalid dates)
