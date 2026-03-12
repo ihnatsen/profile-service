@@ -5,7 +5,7 @@ Contains all Pydantic models for profile-related API requests.
 """
 
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import (
     BaseModel,
@@ -78,12 +78,30 @@ class PersonalInfo(BaseModel):
         validate_passport(cleaned)
         return cleaned
 
-    @field_validator("birth_date")
+    @field_validator("birth_date", mode="before")
     @classmethod
-    def _v_birth_date(cls, v: date) -> date:
-        # validate_birth_date expects dd/MM/YYYY string
-        validate_birth_date(v.strftime("%d/%m/%Y"))
-        return v
+    def _v_birth_date_before(cls, v) -> date:
+        """Require the incoming birthDate to be a string in DD/MM/YYYY.
+
+        We run this as a before-validator to inspect the raw input. If it's
+        not a string in the expected format we reject the request. On
+        success we parse it into a datetime.date which is stored on the
+        model.
+        """
+        if not isinstance(v, str):
+            # Reject ISO/date objects to enforce the DD/MM/YYYY text format
+            raise ValueError("birthDate must be provided as DD/MM/YYYY string")
+
+        # validate_birth_date will check format, ranges and calendar validity
+        validate_birth_date(v)
+
+        # Convert to date for the model
+        try:
+            dt = datetime.strptime(v, "%d/%m/%Y")
+        except Exception:
+            raise ValueError("Invalid birthDate format; expected DD/MM/YYYY")
+
+        return dt.date()
 
 
 class Address(BaseModel):
