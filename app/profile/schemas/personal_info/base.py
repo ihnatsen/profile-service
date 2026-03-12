@@ -9,4 +9,4 @@ class PersonalInfoBase(CamelModel):
     last_name: str = Field(...)
     middle_name: Optional[str] = Field(None)
     passport_id: str = Field(...)
-    birth_date: str
+    birth_date: int
