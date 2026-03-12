@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = "add_timestamps_to_auth_credentials"
+revision = "rev002"
 down_revision = "0005_merge_heads"
 branch_labels = None
 depends_on = None
