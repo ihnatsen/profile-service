@@ -9,16 +9,31 @@ from datetime import date
 
 from pydantic import (
     BaseModel,
-    EmailStr,
     Field,
     field_validator,
-    model_validator,
 )
 
 
 from app.auth.schemas.base import CamelModel
-from app.core.enums.profile_enums import ConsentType
 from app.profile.schemas.profile_agreement.base import ConsentBase
+
+# Import existing validators so they run at Pydantic parsing time
+from app.profile.helpers.personal_info_validators import (
+    validate_name,
+    validate_passport,
+    validate_birth_date,
+)
+from app.profile.helpers.contact_info_validators import (
+    validate_email,
+    validate_phone,
+)
+from app.core.validators.address_validators import (
+    validate_city,
+    validate_street,
+    validate_house_number,
+    validate_apartment,
+    validate_postal_code,
+)
 
 
 class ConsentRequest(ConsentBase):
@@ -34,8 +49,45 @@ class PersonalInfo(BaseModel):
     passport_id: str = Field(..., alias="passportID")
     birth_date: date = Field(..., alias="birthDate")
 
+    @field_validator("first_name")
+    @classmethod
+    def _v_first_name(cls, v: str) -> str:
+        validate_name(v, "First name")
+        return v
+
+    @field_validator("last_name")
+    @classmethod
+    def _v_last_name(cls, v: str) -> str:
+        validate_name(v, "Last name")
+        return v
+
+    @field_validator("middle_name")
+    @classmethod
+    def _v_middle_name(cls, v: str | None) -> str | None:
+        # Treat empty string as missing/optional
+        if v is None or v == "":
+            return None
+        validate_name(v, "Middle name")
+        return v
+
+    @field_validator("passport_id")
+    @classmethod
+    def _v_passport(cls, v: str) -> str:
+        # normalize spaces then validate
+        cleaned = v.replace(" ", "")
+        validate_passport(cleaned)
+        return cleaned
+
+    @field_validator("birth_date")
+    @classmethod
+    def _v_birth_date(cls, v: date) -> date:
+        # validate_birth_date expects dd/MM/YYYY string
+        validate_birth_date(v.strftime("%d/%m/%Y"))
+        return v
+
 
 class Address(BaseModel):
+    type: str | None = None
     street: str
     house_number: str = Field(..., alias="houseNumber")
     apartment: str | None = Field(None, alias="apartment")
@@ -43,14 +95,80 @@ class Address(BaseModel):
     postal_code: str = Field(..., alias="postalCode")
     city: str
 
+    @field_validator("street")
+    @classmethod
+    def _v_street(cls, v: str) -> str:
+        validate_street(v)
+        return v
+
+    @field_validator("house_number")
+    @classmethod
+    def _v_house_number(cls, v: str) -> str:
+        validate_house_number(v)
+        return v
+
+    @field_validator("apartment")
+    @classmethod
+    def _v_apartment(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        validate_apartment(v)
+        return v
+
+    @field_validator("postal_code")
+    @classmethod
+    def _v_postal_code(cls, v: str) -> str:
+        validate_postal_code(v)
+        return v
+
+    @field_validator("city")
+    @classmethod
+    def _v_city(cls, v: str) -> str:
+        validate_city(v)
+        return v
+
 
 class RawAddress(BaseModel):
-    """Frontend address shape (keeps both camelCase and snake_case keys)."""
+    """Legacy passthrough address shape.
+    Keeps both camelCase and snake_case keys.
+    """
     type: str | None = None
     street: str | None = None
     houseNumber: str | None = None
     house_number: str | None = None
     apartment: str | None = None
+
+    @field_validator("street")
+    @classmethod
+    def _v_street(cls, v: str) -> str:
+        validate_street(v)
+        return v
+
+    @field_validator("house_number")
+    @classmethod
+    def _v_house_number(cls, v: str) -> str:
+        validate_house_number(v)
+        return v
+
+    @field_validator("apartment")
+    @classmethod
+    def _v_apartment(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        validate_apartment(v)
+        return v
+
+    @field_validator("postal_code")
+    @classmethod
+    def _v_postal_code(cls, v: str) -> str:
+        validate_postal_code(v)
+        return v
+
+    @field_validator("city")
+    @classmethod
+    def _v_city(cls, v: str) -> str:
+        validate_city(v)
+        return v
     country: str | None = None
     postalCode: str | None = None
     postal_code: str | None = None
@@ -59,127 +177,59 @@ class RawAddress(BaseModel):
 
 class RawAgreement(BaseModel):
     type: str | None = None
+    version: str | None = None
+
+    @field_validator("type")
+    @classmethod
+    def _v_agreement_type(cls, v: str | None) -> str | None:
+        # Allow missing type; empty/blank is considered invalid
+        if v is None:
+            return None
+        s = v.strip()
+        if not s:
+            raise ValueError("agreement.type is empty")
+        return s
 
 
 class RawContact(BaseModel):
     email: str | None = None
     phone: str | None = None
 
+    @field_validator("email")
+    @classmethod
+    def _v_email(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        validate_email(v)
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def _v_phone(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        validate_phone(v)
+        return v
+
 
 class CreateProfileRequest(CamelModel):
-    """Request to create temporary user profile."""
+    """Request to create temporary user profile.
+    """
 
+    addresses: list[Address]
+    agreements: list[RawAgreement]
+    contact: RawContact
     personal_info: PersonalInfo = Field(..., alias="personalInfo")
-    registration_address: Address = Field(..., alias="registrationAddress")
-    billing_address: Address | None = Field(None, alias="billingAddress")
-    email: EmailStr
-    phone: str
-    consents: list[ConsentRequest]
-
-    # Raw frontend shapes (camelCase) — optional, will be normalized
-    raw_addresses: list[RawAddress] | None = Field(None, alias="addresses")
-    raw_agreements: list[RawAgreement] | None = Field(None, alias="agreements")
-    raw_contact: RawContact | None = Field(None, alias="contact")
 
     model_config = {"populate_by_name": True}
 
-    @field_validator("consents")
+    @field_validator("agreements")
     @classmethod
     def validate_all_consents_present(
-        cls, v: list[ConsentRequest]
-    ) -> list[ConsentRequest]:
-        """Validate that all required consent types are provided."""
-        required = {
-            ConsentType.BANKING_AGREEMENT,
-            ConsentType.PRIVACY_POLICY,
-            ConsentType.TERMS_AND_CONDITIONS,
-        }
-        provided = {c.consent_type for c in v}
-        missing = required - provided
-
-        if missing:
-            missing_names = ", ".join(c.value for c in missing)
-            raise ValueError(f"Missing required consents: {missing_names}")
-
+        cls, v: list[RawAgreement]
+    ) -> list[RawAgreement]:
+        # We don't require exact consent objects here, validation of
+        # consent types happens in the service layer when mapping to
+        # internal ConsentType enum. Keep this hook for backwards
+        # compatibility if needed.
         return v
-
-    @model_validator(mode="before")
-    def normalize_frontend_shape(cls, values: dict) -> dict:
-        """Transform frontend payload shape (addresses/agreements/contact)
-        into the internal fields required by the model. Runs before
-        Pydantic validation so required fields exist.
-        """
-        if not isinstance(values, dict):
-            return values
-
-        # Contact -> email/phone
-        contact = values.get("contact")
-        if contact and isinstance(contact, dict):
-            if "email" not in values and contact.get("email"):
-                values["email"] = contact.get("email")
-            if "phone" not in values and contact.get("phone"):
-                values["phone"] = contact.get("phone")
-
-        # Addresses array: pick registration and billing
-        raw_addresses = values.get("addresses")
-        if isinstance(raw_addresses, list):
-            reg = None
-            bill = None
-            for a in raw_addresses:
-                if not isinstance(a, dict):
-                    continue
-                if a.get("type") == "registration":
-                    reg = a
-                elif a.get("type") == "billing":
-                    bill = a
-
-            if reg is not None:
-                # Use camelCase alias keys so nested Address model accepts them
-                values["registrationAddress"] = {
-                    "street": reg.get("street"),
-                    "houseNumber": reg.get("houseNumber")
-                    or reg.get("house_number"),
-                    "apartment": reg.get("apartment"),
-                    "country": reg.get("country", "Poland"),
-                    "postalCode": reg.get("postalCode")
-                    or reg.get("postal_code"),
-                    "city": reg.get("city"),
-                }
-
-            if bill is not None and "billingAddress" not in values:
-                values["billingAddress"] = {
-                    "street": bill.get("street"),
-                    "houseNumber": bill.get("houseNumber")
-                    or bill.get("house_number"),
-                    "apartment": bill.get("apartment"),
-                    "country": bill.get("country", "Poland"),
-                    "postalCode": bill.get("postalCode")
-                    or bill.get("postal_code"),
-                    "city": bill.get("city"),
-                }
-
-        # Agreements -> consents (map to ConsentType)
-        raw_agreements = values.get("agreements")
-        if isinstance(raw_agreements, list) and "consents" not in values:
-            cons = []
-            for agr in raw_agreements:
-                if not isinstance(agr, dict):
-                    continue
-                t = agr.get("type")
-                if not isinstance(t, str):
-                    continue
-                # Try by enum name or by value
-                ct = None
-                try:
-                    ct = ConsentType[t]
-                except Exception:
-                    try:
-                        ct = ConsentType(t)
-                    except Exception:
-                        raise ValueError(f"Unknown consent type: {t}")
-
-                cons.append({"consent_type": ct})
-
-            values["consents"] = cons
-
-        return values

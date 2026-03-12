@@ -39,6 +39,17 @@ def __format_name(value: str) -> str:
 
 # --- Validators ---
 def validate_name(value: str, field_name: str = "Name") -> str:
+    # Reject leading/trailing whitespace explicitly (frontend may send
+    # values with accidental leading spaces which should be considered
+    # invalid rather than silently trimmed).
+    if value != value.strip():
+        collector = ValidationErrorCollector()
+        collector.add_error(
+            reason=ErrorReason.CHARACTER_ORDER,
+            message="Leading or trailing spaces are not allowed.",
+        )
+        collector.raise_if_errors()
+
     formatted = __format_name(value)
     collector = ValidationErrorCollector()
 
