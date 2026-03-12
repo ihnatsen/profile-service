@@ -7,7 +7,7 @@ Isolates SQLAlchemy details from business logic (ProfileService).
 
 from datetime import datetime, date
 from uuid import UUID
-from typing import cast
+from typing import cast, Sequence, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,7 +46,7 @@ class UserRepository:
         profile_type: str,
         temp_password_hash: str,
         temp_expires_at: datetime,
-    consents: list[tuple[ConsentType, datetime]],
+        consents: Sequence[Tuple[ConsentType, datetime, str | None]],
         first_name: str | None = None,
         addresses: list[dict] | None = None,
         last_name: str | None = None,
@@ -229,7 +229,7 @@ class UserRepository:
         self,
         db: AsyncSession,
         user_id: UUID | str,
-        consents: list[tuple[ConsentType, datetime]],
+        consents: Sequence[Tuple[ConsentType, datetime, str | None]],
     ) -> None:
         """Persist consent records for the created user.
 
@@ -237,11 +237,12 @@ class UserRepository:
         tuples. ConsentType enum values are assigned to the model to match
         the DB enum type.
         """
-        for consent_type, accepted_at in consents:
+        for consent_type, accepted_at, consent_version in consents:
             # consent_type is a ConsentType enum; pass its value to the model
             consent_record = Consent(
                 user_id=user_id,
                 consent_type=consent_type,
+                consent_version=consent_version,
                 accepted_at=accepted_at,
             )
             db.add(consent_record)

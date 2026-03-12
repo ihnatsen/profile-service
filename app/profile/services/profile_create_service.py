@@ -38,9 +38,9 @@ class ProfileService:
 
     def _prepare_consents(
         self, profile_data: CreateProfileRequest
-    ) -> list[tuple["ConsentType", datetime]]:
+    ) -> list[tuple["ConsentType", datetime, str | None]]:
         """Normalize consents from the request into
-        (ConsentType, created_at).
+        (ConsentType, created_at, consent_version).
 
         Converts incoming agreement.type into the ConsentType enum. If a
         value is invalid an HTTP 422 is raised.
@@ -73,9 +73,26 @@ class ProfileService:
                     pass
             raise ValueError(f"Invalid consent type: {val}")
 
-        consents: list[tuple["ConsentType", datetime]] = []
+        consents: list[tuple["ConsentType", datetime, str | None]] = []
         for agreement in getattr(profile_data, "agreements", []) or []:
             at = getattr(agreement, "type", None)
+            raw = at
+            # Normalize the incoming token for flexible matching of combined
+            # forms like "PRIVACY_POLICY_AND_TERMS_OF_USE" or variants.
+            norm = re.sub(r"[^0-9A-Za-z]+", "_", str(raw or "")).upper()
+
+            # Detect combined form (privacy + terms) and add two consent
+            # records rather than trying to map it to a single enum value.
+            if (
+                "PRIVACY_POLICY" in norm
+                and ("TERM" in norm or "TERMS" in norm)
+            ):
+                created_at = datetime.utcnow()
+                version = getattr(agreement, "version", None)
+                consents.append((ConsentType.PRIVACY_POLICY, created_at, version))
+                consents.append((ConsentType.TERMS_AND_CONDITIONS, created_at, version))
+                continue
+
             try:
                 ct = to_consent_type(at)
             except Exception:
@@ -94,7 +111,9 @@ class ProfileService:
                         },
                     },
                 )
-            consents.append((ct, datetime.utcnow()))
+            # `consent_version` is optional and can be attached later when the
+            # API provides a source/version field.
+            consents.append((ct, datetime.utcnow(), getattr(agreement, "version", None)))
 
         # Ensure required consents are present. For temporary profile
         # creation the banking agreement must be accepted by the user.
@@ -102,7 +121,23 @@ class ProfileService:
         # want to require additional agreements, update the `required`
         # set accordingly.
         required = {ConsentType.BANKING_AGREEMENT}
-        present = {c for c, _ in consents}
+        present = {c for c, _, __ in consents}
+
+        # If PRIVACY_POLICY is present but TERMS_AND_CONDITIONS isn't, add
+        # a TERMS_AND_CONDITIONS entry for each PRIVACY_POLICY consent so
+        # the DB contains both records (privacy + terms).
+        if ConsentType.PRIVACY_POLICY in present and (
+            ConsentType.TERMS_AND_CONDITIONS not in present
+        ):
+            terms_to_add = []
+            for (c, created_at, version) in consents:
+                if c == ConsentType.PRIVACY_POLICY:
+                    terms_to_add.append(
+                        (ConsentType.TERMS_AND_CONDITIONS, created_at, version)
+                    )
+            if terms_to_add:
+                consents.extend(terms_to_add)
+                present = {c for c, _, __ in consents}
         missing = required - present
         if missing:
             missing_names = ", ".join(sorted([m.value for m in missing]))
