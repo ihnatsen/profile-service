@@ -1,7 +1,7 @@
 """add created_at and updated_at to consents
 
 Revision ID: add_timestamps_to_consents
-Revises: 0006_convert_auth_credentials_id_to_uuid
+Revises: rev001
 Create Date: 2026-02-11 16:50:00.000000
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = "add_timestamps_to_consents"
-down_revision = "0006_convert_auth_credentials_id_to_uuid"
+down_revision = "rev001"
 branch_labels = None
 depends_on = None
 
