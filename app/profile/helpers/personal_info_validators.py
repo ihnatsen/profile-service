@@ -92,26 +92,26 @@ def validate_passport(value: str) -> str:
 
 def validate_birth_date(value: str) -> str:
     collector = ValidationErrorCollector()
-    # Enforce strict separator '/' and DD/MM/YYYY format
-    if "/" not in value:
+    # Enforce strict separator '\' and DD\MM\YYYY format
+    if "\\" not in value:
         collector.add_error(
             reason=ErrorReason.INVALID,
-            message="Date must use '/' as separator and follow DD/MM/YYYY format.",
+            message="Date must use '\\' as separator and follow DD\\MM\\YYYY format.",
         )
 
-    # Reject any characters other than digits and '/'
-    if re.search(r"[^0-9/]", value):
+    # Reject any characters other than digits and backslash
+    if re.search(r"[^0-9\\]", value):
         collector.add_error(
             reason=ErrorReason.DIGITS,
-            message="Date of birth must contain only digits and '/'.",
+            message="Date of birth must contain only digits and backslashes.",
         )
 
-    # Validate basic DD/MM/YYYY structure using provided regex
+    # Validate basic DD\MM\YYYY structure using provided regex
     m = BIRTHDATE_REGEX.match(value)
     if not m:
         collector.add_error(
             reason=ErrorReason.INVALID,
-            message="Invalid date format. Expected DD/MM/YYYY.",
+            message="Invalid date format. Expected DD\\MM\\YYYY.",
         )
     else:
         # Extract numeric parts and validate the actual calendar date

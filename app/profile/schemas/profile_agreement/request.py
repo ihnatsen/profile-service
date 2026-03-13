@@ -89,17 +89,17 @@ class PersonalInfo(BaseModel):
         model.
         """
         if not isinstance(v, str):
-            # Reject ISO/date objects to enforce the DD/MM/YYYY text format
-            raise ValueError("birthDate must be provided as DD/MM/YYYY string")
+            # Reject ISO/date objects to enforce the DD\MM\YYYY text format
+            raise ValueError("birthDate must be provided as DD\\MM\\YYYY string")
 
         # validate_birth_date will check format, ranges and calendar validity
         validate_birth_date(v)
 
-        # Convert to date for the model
+        # Convert to date for the model (expect backslash separator)
         try:
-            dt = datetime.strptime(v, "%d/%m/%Y")
+            dt = datetime.strptime(v, "%d\\%m\\%Y")
         except Exception:
-            raise ValueError("Invalid birthDate format; expected DD/MM/YYYY")
+            raise ValueError("Invalid birthDate format; expected DD\\MM\\YYYY")
 
         return dt.date()
 
