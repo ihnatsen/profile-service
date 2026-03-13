@@ -108,7 +108,7 @@ class Address(BaseModel):
     type: str | None = None
     street: str
     house_number: str = Field(..., alias="houseNumber")
-    apartment: str | None = Field(None, alias="apartment")
+    apartment: str = Field(..., alias="apartment")
     country: str = Field("Poland")
     postal_code: str = Field(..., alias="postalCode")
     city: str
@@ -127,9 +127,8 @@ class Address(BaseModel):
 
     @field_validator("apartment")
     @classmethod
-    def _v_apartment(cls, v: str | None) -> str | None:
-        if v is None or v == "":
-            return None
+    def _v_apartment(cls, v: str) -> str:
+        # Apartment is required and must be validated
         validate_apartment(v)
         return v
 
@@ -171,6 +170,8 @@ class RawAddress(BaseModel):
     @field_validator("apartment")
     @classmethod
     def _v_apartment(cls, v: str | None) -> str | None:
+        # RawAddress keeps apartment optional for legacy payloads, but when
+        # provided it must meet the new stricter rules.
         if v is None or v == "":
             return None
         validate_apartment(v)
@@ -233,8 +234,10 @@ class RawContact(BaseModel):
 class CreateProfileRequest(CamelModel):
     """Request to create temporary user profile.
     """
-
     addresses: list[Address]
+    # Optional flag: when true client explicitly requests that billing
+    # address be treated as same as registration. Default False.
+    billing_same_as_registration: bool = Field(False, alias="billingSameAsRegistration")
     agreements: list[RawAgreement]
     contact: RawContact
     personal_info: PersonalInfo = Field(..., alias="personalInfo")

@@ -69,15 +69,17 @@ def validate_house_number(value: str) -> str:
     return value
 
 
-def validate_apartment(value: str | None) -> str | None:
+def validate_apartment(value: str) -> str:
+    # Apartment must be provided and non-empty
     if value is None or value == "":
-        return value
+        raise ValueError("validation.apartment")
 
     value = value.strip()
 
     if not (APARTMENT_MIN_LENGTH <= len(value) <= APARTMENT_MAX_LENGTH):
         raise ValueError("validation.apartment")
 
+    # Only letters and digits allowed (no spaces or special chars)
     if not re.match(r"^[A-Za-z0-9]+$", value):
         raise ValueError("validation.apartment")
 
