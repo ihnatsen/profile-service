@@ -34,7 +34,23 @@ async def clear_temp_address(session_id: str) -> None:
 async def validate_postal_matches_city(
     address_type: str, postal: str, city: str
 ) -> None:
+    """
+    Check that the given postal code belongs to the provided city.
+
+    This is a strict, DB-backed check: we query the `postal_codes`
+    table for all distinct city names associated with the provided
+    postal code, normalize both sides and require an exact match.
+
+    Errors raised:
+      - detail == "validation.postalCode.mismatch" when the postal
+        code is not present in the DB (or input is empty),
+      - detail == "validation.city" when the postal exists but the
+        provided city does not match any DB city for that postal code.
+    """
+
     if not postal or not city:
+        # Missing postal code OR city — treat as a postal-code mismatch
+        # so the caller can attach the error to the postalCode field.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.postalCode.mismatch",
@@ -44,13 +60,20 @@ async def validate_postal_matches_city(
     city_input = (city or "").strip()
 
     def _normalize(s: str) -> str:
+        """Normalize a string for comparison.
+
+        Steps: strip, lower-case, apply NFKD normalization and remove
+        combining (diacritic) characters. This makes comparisons like
+        "Łódź" -> "lodz" possible when matching against DB values.
+        """
+
         s = (s or "").strip().lower()
         s = unicodedata.normalize("NFKD", s)
         return "".join(ch for ch in s if not unicodedata.combining(ch))
 
     city_norm = _normalize(city_input)
 
-    # Fetch all distinct cities for this postal code and compare locally.
+    # Query DB for all distinct cities that match the given postal code.
     query = text(
         """
         SELECT DISTINCT "City"
@@ -63,21 +86,21 @@ async def validate_postal_matches_city(
         result = await session.execute(query, {"postal": postal_norm})
         rows = result.scalars().all()
 
-    # If postal code doesn't exist at all, treat as mismatch
+    # Postal code not found -> postalCode mismatch
     if not rows:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.postalCode.mismatch",
         )
 
-    # Normalize DB city names and check exact membership. This enforces
-    # strict DB-only matching: English exonyms (e.g. 'Warsaw') will not
-    # be accepted unless the DB contains the same string (e.g. 'Warszawa').
+    # Normalize DB city names and require an exact normalized match.
+    # This enforces strict DB-only matching: exonyms like 'Warsaw'
+    # will not match 'Warszawa' unless the DB contains 'Warsaw'.
     db_cities_norm = {_normalize(r) for r in rows}
     if city_norm not in db_cities_norm:
-        # If the provided city isn't present in the DB list for this
-        # postal code, report an invalid city name so the frontend shows
-        # the 'Invalid city name' message.
+        # City provided by user is not in the DB list for that postal
+        # code — report an invalid city so the frontend can mark the
+        # city field specifically.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.city",
