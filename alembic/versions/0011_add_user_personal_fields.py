@@ -19,27 +19,38 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Add personal info columns to users
-    op.add_column(
-        "users",
-        sa.Column("first_name", sa.String(length=30), nullable=True),
-    )
-    op.add_column(
-        "users",
-        sa.Column("last_name", sa.String(length=30), nullable=True),
-    )
-    op.add_column(
-        "users",
-        sa.Column("middle_name", sa.String(length=30), nullable=True),
-    )
-    op.add_column(
-        "users",
-        sa.Column("passport_id", sa.String(length=20), nullable=True),
-    )
-    op.add_column(
-        "users",
-        sa.Column("birth_date", sa.Date(), nullable=True),
-    )
+    # Add personal info columns to users if they don't already exist
+    try:
+        inspector = sa.inspect(op.get_bind())
+        existing_cols = {c["name"] for c in inspector.get_columns("users")}
+    except Exception:
+        existing_cols = set()
+
+    if "first_name" not in existing_cols:
+        op.add_column(
+            "users",
+            sa.Column("first_name", sa.String(length=30), nullable=True),
+        )
+    if "last_name" not in existing_cols:
+        op.add_column(
+            "users",
+            sa.Column("last_name", sa.String(length=30), nullable=True),
+        )
+    if "middle_name" not in existing_cols:
+        op.add_column(
+            "users",
+            sa.Column("middle_name", sa.String(length=30), nullable=True),
+        )
+    if "passport_id" not in existing_cols:
+        op.add_column(
+            "users",
+            sa.Column("passport_id", sa.String(length=20), nullable=True),
+        )
+    if "birth_date" not in existing_cols:
+        op.add_column(
+            "users",
+            sa.Column("birth_date", sa.Date(), nullable=True),
+        )
 
     # Add updated_at timestamp to users (if missing).
     try:

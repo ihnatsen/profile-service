@@ -28,6 +28,10 @@ def validate_city(value: str) -> str:
 
 
 def validate_street(value: str) -> str:
+    # Do not silently accept leading/trailing spaces: reject if present
+    if value != value.strip():
+        # Make the error message consistent with name validator
+        raise ValueError("Leading or trailing spaces are not allowed.")
     value = value.strip()
     if not (STREET_MIN_LENGTH <= len(value) <= STREET_MAX_LENGTH):
         raise ValueError("validation.street")
@@ -65,15 +69,17 @@ def validate_house_number(value: str) -> str:
     return value
 
 
-def validate_apartment(value: str | None) -> str | None:
+def validate_apartment(value: str) -> str:
+    # Apartment must be provided and non-empty
     if value is None or value == "":
-        return value
+        raise ValueError("validation.apartment")
 
     value = value.strip()
 
     if not (APARTMENT_MIN_LENGTH <= len(value) <= APARTMENT_MAX_LENGTH):
         raise ValueError("validation.apartment")
 
+    # Only letters and digits allowed (no spaces or special chars)
     if not re.match(r"^[A-Za-z0-9]+$", value):
         raise ValueError("validation.apartment")
 

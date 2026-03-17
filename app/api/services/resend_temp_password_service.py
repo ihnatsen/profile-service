@@ -4,7 +4,7 @@ from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.api.repository.user_repository import UserRepository
 from app.api.services.auth_service import AuthService
 from app.core.enums.errors import ErrorMessage
-from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY, COUNTDOWN_SECONDS
+from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY
 from app.core.exceptions.custom_exceptions import (
     TooManyRequestsError,
     InternalServerError,
