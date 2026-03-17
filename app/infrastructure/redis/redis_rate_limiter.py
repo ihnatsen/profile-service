@@ -1,6 +1,7 @@
 import time
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
+from app.core.constants import COUNTDOWN_SECONDS
 
 # Import Redis only for type checking to avoid static-import errors
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -47,29 +48,43 @@ class TemporaryUserCache:
 
         return attempts
 
+    async def get_cooldown(self, email: str) -> int:
+        """
+        Get remaining cooldown time in seconds for the given email.
+        Returns 0 if no cooldown is active or if Redis fails.
+        """
+        key = f"user:{email}:last_attempt"
+        ttl = await self.redis.ttl(key)
+        return max(ttl, 0)  # Ensure non-negative cooldown
+
     async def add_attempt(self, email: str):
-
-        # last attempt
-        try:
-            ok = await self.redis.set(
-                f"user:{email}:last_attempt", 1, ex=30, nx=True
-            )
-            if not ok:
-                return
-        except Exception:  # pragma: no cover - resilient fallback
-            return
-
+        # Always record the successful send in the sorted-sets so
+        # hour/day counters reflect actual sent emails (not clicks).
         now = int(time.time())
         member = f"{now}:{uuid4().hex}"
 
-        # day (24 hours for exceed, 10 attempts max)
+        # day (24 hours for exceed)
         try:
-            await self.redis.zadd(f"user:{email}:attempts:day", {member: now})
+            day_key = f"user:{email}:attempts:day"
+            await self.redis.zadd(day_key, {member: now})
+            # set an expiry slightly longer than the window to avoid leakage
+            await self.redis.expire(day_key, 86400 + 3600)
         except Exception:  # pragma: no cover - best-effort fallback
-            return
+            pass
 
-        # hour (1 hour for exceed, 5 attempts max)
+        # hour (1 hour for exceed)
         try:
-            await self.redis.zadd(f"user:{email}:attempts:hour", {member: now})
+            hour_key = f"user:{email}:attempts:hour"
+            await self.redis.zadd(hour_key, {member: now})
+            await self.redis.expire(hour_key, 3600 + 60)
         except Exception:  # pragma: no cover - best-effort fallback
-            return
+            pass
+
+        # Finally, set/update the cooldown key TTL. We don't use NX here
+        # because we want the TTL to start from the last successful send.
+        try:
+            await self.redis.set(
+                f"user:{email}:last_attempt", 1, ex=COUNTDOWN_SECONDS
+            )
+        except Exception:  # pragma: no cover - resilient fallback
+            pass

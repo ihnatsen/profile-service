@@ -100,3 +100,15 @@ class InternalServerError(AppException):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             details=details,
         )
+
+
+class CooldownError(TooManyRequestsError):
+    """Exception raised when cooldown period is active."""
+
+    def __init__(self, seconds: int):
+        self.seconds = seconds
+        detail = ErrorDetail(key="cooldown_seconds", message=str(seconds))
+        super().__init__(
+            details={"cooldown": [detail]},
+            message=ErrorMessage.TOO_MANY_REQUESTS,
+        )

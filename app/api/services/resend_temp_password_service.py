@@ -4,10 +4,11 @@ from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.api.repository.user_repository import UserRepository
 from app.api.services.auth_service import AuthService
 from app.core.enums.errors import ErrorMessage
-from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY
+from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY, COUNTDOWN_SECONDS
 from app.core.exceptions.custom_exceptions import (
     TooManyRequestsError,
     InternalServerError,
+    CooldownError,
 )
 from app.core.utils.user_utils import generate_auth_password, hash_password
 
@@ -30,6 +31,12 @@ class ResendTemporaryPasswordService:
         """
         Resend a temporary password to the user's email with rate limiting.
         """
+        # Check if user exists (security: don't reveal if user doesn't exist)
+        user = await self.user_repository.get_by_email(email)
+        if not user:
+            # Do not reveal account absence
+            return False
+
         # Get current attempts for the email
         attempts = await self.cache.attempts(email)
 
@@ -40,11 +47,12 @@ class ResendTemporaryPasswordService:
         if attempts["day"] >= self.MAX_DAY:
             raise TooManyRequestsError()
 
-        # Check if user exists (security: don't reveal if user doesn't exist)
-        user = await self.user_repository.get_by_email(email)
-        if not user:
-            # Do not reveal account absence
-            return False
+        # Check if cooldown is active for this email
+        cooldown = await self.cache.get_cooldown(email)
+
+        if cooldown > 0:
+            # Cooldown is active, inform user to wait before trying again
+            raise CooldownError(seconds=cooldown)
 
         # Generate a new temporary password (do not persist yet)
         new_password = await generate_auth_password()
