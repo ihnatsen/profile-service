@@ -40,7 +40,7 @@ class PostgresSettings(CamelModel):
 
 
 # AWS settings from env
-class AwsSettings(CamelModel):
+class AwsSettings(BaseSettings):
     region: str
     user_pool_id: str
     user_pool_client_id: str
@@ -50,7 +50,7 @@ class AwsSettings(CamelModel):
 class AppSettings(BaseSettings):
     redis: RedisSettings
     postgres: PostgresSettings
-    aws: AwsSettings
+    aws: AwsSettings = AwsSettings()
     secret_key: str
     session_expire_seconds: int
     default_email_from: str
@@ -93,4 +93,4 @@ class AppSettings(BaseSettings):
     )
 
 
-settings = AppSettings()  # type: ignore[call-arg]
+settings = AppSettings()
