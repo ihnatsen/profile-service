@@ -5,7 +5,7 @@ Contains all Pydantic models for profile-related API requests.
 """
 
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import (
     BaseModel,
@@ -78,19 +78,37 @@ class PersonalInfo(BaseModel):
         validate_passport(cleaned)
         return cleaned
 
-    @field_validator("birth_date")
+    @field_validator("birth_date", mode="before")
     @classmethod
-    def _v_birth_date(cls, v: date) -> date:
-        # validate_birth_date expects dd/MM/YYYY string
-        validate_birth_date(v.strftime("%d/%m/%Y"))
-        return v
+    def _v_birth_date_before(cls, v) -> date:
+        """Require the incoming birthDate to be a string in DD/MM/YYYY.
+
+        We run this as a before-validator to inspect the raw input. If it's
+        not a string in the expected format we reject the request. On
+        success we parse it into a datetime.date which is stored on the
+        model.
+        """
+        if not isinstance(v, str):
+            # Reject ISO/date objects to enforce the DD\MM\YYYY text format
+            raise ValueError("birthDate must be provided as DD\\MM\\YYYY string")
+
+        # validate_birth_date will check format, ranges and calendar validity
+        validate_birth_date(v)
+
+        # Convert to date for the model (expect backslash separator)
+        try:
+            dt = datetime.strptime(v, "%d\\%m\\%Y")
+        except Exception:
+            raise ValueError("Invalid birthDate format; expected DD\\MM\\YYYY")
+
+        return dt.date()
 
 
 class Address(BaseModel):
     type: str | None = None
     street: str
     house_number: str = Field(..., alias="houseNumber")
-    apartment: str | None = Field(None, alias="apartment")
+    apartment: str = Field(..., alias="apartment")
     country: str = Field("Poland")
     postal_code: str = Field(..., alias="postalCode")
     city: str
@@ -109,9 +127,8 @@ class Address(BaseModel):
 
     @field_validator("apartment")
     @classmethod
-    def _v_apartment(cls, v: str | None) -> str | None:
-        if v is None or v == "":
-            return None
+    def _v_apartment(cls, v: str) -> str:
+        # Apartment is required and must be validated
         validate_apartment(v)
         return v
 
@@ -153,6 +170,8 @@ class RawAddress(BaseModel):
     @field_validator("apartment")
     @classmethod
     def _v_apartment(cls, v: str | None) -> str | None:
+        # RawAddress keeps apartment optional for legacy payloads, but when
+        # provided it must meet the new stricter rules.
         if v is None or v == "":
             return None
         validate_apartment(v)
@@ -215,8 +234,10 @@ class RawContact(BaseModel):
 class CreateProfileRequest(CamelModel):
     """Request to create temporary user profile.
     """
-
     addresses: list[Address]
+    # Optional flag: when true client explicitly requests that billing
+    # address be treated as same as registration. Default False.
+    billing_same_as_registration: bool = Field(False, alias="billingSameAsRegistration")
     agreements: list[RawAgreement]
     contact: RawContact
     personal_info: PersonalInfo = Field(..., alias="personalInfo")

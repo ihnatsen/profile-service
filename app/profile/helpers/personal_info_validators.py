@@ -37,7 +37,6 @@ def __format_name(value: str) -> str:
     return "".join(formatted_parts)
 
 
-# --- Validators ---
 def validate_name(value: str, field_name: str = "Name") -> str:
     # Reject leading/trailing whitespace explicitly (frontend may send
     # values with accidental leading spaces which should be considered
@@ -93,24 +92,53 @@ def validate_passport(value: str) -> str:
 
 def validate_birth_date(value: str) -> str:
     collector = ValidationErrorCollector()
-
-    if re.search(r"[^0-9/]", value):
+    # Enforce strict separator '\' and DD\MM\YYYY format
+    if "\\" not in value:
         collector.add_error(
-            reason=ErrorReason.DIGITS, message="Date of birth must contain only digits."
+            reason=ErrorReason.INVALID,
+            message="Date must use '\\' as separator and follow DD\\MM\\YYYY format.",
         )
-    if not BIRTHDATE_REGEX.match(value):
-        collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
-    else:
-        # Only validate actual date if format is correct
-        try:
-            day_str, month_str, year_str = value.split("/")
-            day, month, year = int(day_str), int(month_str), int(year_str)
-            _ = date(year, month, day)
 
-            # Check year range
+    # Reject any characters other than digits and backslash
+    if re.search(r"[^0-9\\]", value):
+        collector.add_error(
+            reason=ErrorReason.DIGITS,
+            message="Date of birth must contain only digits and backslashes.",
+        )
+
+    # Validate basic DD\MM\YYYY structure using provided regex
+    m = BIRTHDATE_REGEX.match(value)
+    if not m:
+        collector.add_error(
+            reason=ErrorReason.INVALID,
+            message="Invalid date format. Expected DD\\MM\\YYYY.",
+        )
+    else:
+        # Extract numeric parts and validate the actual calendar date
+        try:
+            day = int(m.group(1))
+            month = int(m.group(2))
+            year = int(m.group(3))
+
+            # Check year range: no earlier than MAX_BIRTHYEAR_RANGE_YEARS years ago,
+            # and not in the future.
+            from app.core.utils.personal_info_constants import (
+                MAX_BIRTHYEAR_RANGE_YEARS,
+            )
+
             today = date.today()
-            if not (today.year - 100 <= year <= today.year):
-                collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
+            if not (
+                today.year - MAX_BIRTHYEAR_RANGE_YEARS <= year <= today.year
+            ):
+                collector.add_error(
+                    reason=ErrorReason.INVALID,
+                    message=(
+                        f"Year must be within the last {MAX_BIRTHYEAR_RANGE_YEARS} years."
+                    ),
+                )
+            else:
+                # Validate day exists in month (this will raise ValueError for invalid dates)
+                _ = date(year, month, day)
         except ValueError:
             collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
 
