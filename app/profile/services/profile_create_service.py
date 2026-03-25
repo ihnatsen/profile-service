@@ -6,7 +6,7 @@ Separates view layer (routes) from business logic (domain operations).
 Database operations delegated to Repository layer.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
@@ -172,18 +172,23 @@ class ProfileService:
         # Build API AddressInfo for centralized validation
         api_registration = None
         api_billing = None
+        # Read optional flag from request (defaults False)
+        billing_same_as_registration = getattr(profile_data, "billing_same_as_registration", False)
 
         for addr in getattr(profile_data, "addresses", []) or []:
             atype = getattr(addr, "type", None)
             if atype is None:
                 continue
             t = str(atype).lower()
-
+            # Only allow explicit address types. The API contract accepts
+            # just 'registration' and 'billing' — any other value is a
+            # client error and should be rejected with a structured
+            # validation response.
             if t == "registration":
                 api_registration = APIAddress(
                     street=str(addr.street or ""),
                     house_number=str(getattr(addr, "house_number", "")),
-                    apartment=(getattr(addr, "apartment", None) or None),
+                    apartment=str(getattr(addr, "apartment", "") or ""),
                     country=str(getattr(addr, "country", "Poland") or "Poland"),
                     postal_code=str(getattr(addr, "postal_code", "") or ""),
                     city=str(getattr(addr, "city", "") or ""),
@@ -201,7 +206,7 @@ class ProfileService:
                 api_billing = APIAddress(
                     street=str(addr.street or ""),
                     house_number=str(getattr(addr, "house_number", "")),
-                    apartment=(getattr(addr, "apartment", None) or None),
+                    apartment=str(getattr(addr, "apartment", "") or ""),
                     country=str(getattr(addr, "country", "Poland") or "Poland"),
                     postal_code=str(getattr(addr, "postal_code", "") or ""),
                     city=str(getattr(addr, "city", "") or ""),
@@ -215,16 +220,46 @@ class ProfileService:
                     "postal_code": getattr(addr, "postal_code", None),
                     "city": getattr(addr, "city", None),
                 })
+            else:
+                # Unknown address type -> validation error
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail={
+                        "code": "VALIDATION_ERROR",
+                        "message": "Validation Error",
+                        "details": {
+                            "addresses": [
+                                {
+                                    "key": "validation.body.invalid",
+                                    "message": (
+                                        f"Invalid address type: {atype}"
+                                    ),
+                                }
+                            ]
+                        },
+                    },
+                )
 
         # If we have at least registration (required by API AddressInfo)
         if api_registration is not None:
+            # Pass the explicit flag from the request into the AddressInfo
+            # so the lower-level address validator can behave accordingly.
             api_info = APIAddressInfo(
                 registration=api_registration,
                 billing=api_billing,
-                billing_same_as_registration=False,
+                billing_same_as_registration=bool(billing_same_as_registration),
             )
             # This will raise HTTPException if validation fails
             await validate_and_save_address("", api_info)
+
+            # If client asked to copy registration -> billing, append a
+            # billing copy to the list we will persist (only if a billing
+            # row isn't already present).
+            if billing_same_as_registration and api_billing is None:
+                reg = next((a for a in addresses_for_db if a.get("address_type") == AddressType.REGISTRATION), None)
+                if reg is not None and not any(a.get("address_type") == AddressType.BILLING for a in addresses_for_db):
+                    bill_copy = {**reg, "address_type": AddressType.BILLING}
+                    addresses_for_db.append(bill_copy)
 
         return addresses_for_db
 
@@ -246,7 +281,10 @@ class ProfileService:
             CreateProfileResponse with user_id, email, message,
             expires_at
         """
-    # Contact info is nested under `contact`
+        # Contact info is nested under `contact`
+        # Constants for repeated validation keys
+        VALIDATION_BODY_DUPLICATE = "validation.body.duplicate"
+
         contact = getattr(profile_data, "contact", None)
         contact_email = getattr(contact, "email", None) if contact else None
         contact_phone = getattr(contact, "phone", None) if contact else None
@@ -267,7 +305,7 @@ class ProfileService:
                     "details": {
                         "email": [
                             {
-                                "key": "validation.body.duplicate",
+                                "key": VALIDATION_BODY_DUPLICATE,
                                 "message": (
                                     "User account with this email already "
                                     "exists. Enter another email or log in."
@@ -282,7 +320,7 @@ class ProfileService:
         temp_pass = await generate_auth_password()
         temp_hash = await hash_password(temp_pass)
         expires_at = (
-            datetime.utcnow()
+            datetime.now(timezone.utc)
             + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
         )
         # Prepare consents and addresses
@@ -299,31 +337,32 @@ class ProfileService:
         # persistence/uniqueness checks here (passport/email/phone).
 
         # Check passport uniqueness (if provided)
-        if pi and getattr(pi, "passport_id", None):
-            clean_pass = getattr(pi, "passport_id").replace(" ", "")
-            if await passport_exists(db, clean_pass):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail={
-                        "code": "VALIDATION_ERROR",
-                        "message": "Validation Error",
-                        "details": {
-                            "passportID": [
-                                {
-                                    "key": "validation.body.duplicate",
-                                    "message": (
-                                        "User account with this passport ID "
-                                        "already exists."
-                                    ),
-                                }
-                            ]
+        # Move uniqueness checks into a small helper to keep the
+        # cognitive complexity of the parent function low.
+        async def _check_uniqueness():
+            if pi and getattr(pi, "passport_id", None):
+                clean_pass = getattr(pi, "passport_id").replace(" ", "")
+                if await passport_exists(db, clean_pass):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail={
+                            "code": "VALIDATION_ERROR",
+                            "message": "Validation Error",
+                            "details": {
+                                "passportID": [
+                                    {
+                                        "key": VALIDATION_BODY_DUPLICATE,
+                                        "message": (
+                                            "User account with this passport ID "
+                                            "already exists."
+                                        ),
+                                    }
+                                ]
+                            },
                         },
-                    },
-                )
+                    )
 
-        # Check phone uniqueness
-        if contact_phone:
-            if await phone_exists(db, contact_phone):
+            if contact_phone and await phone_exists(db, contact_phone):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
@@ -332,7 +371,7 @@ class ProfileService:
                         "details": {
                             "phone": [
                                 {
-                                    "key": "validation.body.duplicate",
+                                    "key": VALIDATION_BODY_DUPLICATE,
                                     "message": (
                                         "User profile with this phone number "
                                         "already exists."
@@ -342,6 +381,8 @@ class ProfileService:
                         },
                     },
                 )
+
+        await _check_uniqueness()
 
         result_user = await user_repository.create_user_with_credentials(
             db=db,
