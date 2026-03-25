@@ -107,15 +107,9 @@ async def validate_postal_matches_city(
         )
 
 
-async def validate_and_save_address(
-    session_id: str, body: AddressInfo
-) -> None:
-    """
-    Business logic for validating addresses and saving to Redis.
-    """
+async def validate_and_save_address(body: AddressInfo) -> None:
     validation_errors = {}
 
-    # Validate postal code matches city for registration address
     try:
         await validate_postal_matches_city(
             "Registration",
@@ -123,11 +117,6 @@ async def validate_and_save_address(
             body.registration.city,
         )
     except HTTPException as e:
-        # If the validator signalled that the city itself is invalid
-        # (detail == "validation.city"), attach the error to the
-        # registrationAddress.city field so the frontend shows
-        # "Invalid city name". Otherwise, use the postalCode mismatch
-        # error as before.
         detail = getattr(e, "detail", None)
         if detail == "validation.city":
             validation_errors["registrationAddress.city"] = {
@@ -140,12 +129,8 @@ async def validate_and_save_address(
                 "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
             }
 
-    # Validate billing address if needed
     if not body.billing_same_as_registration:
         bill = getattr(body, "billing", None)
-        # Only validate billing when user provided billing fields; if billing
-        # is omitted entirely, that's acceptable (user may choose not to
-        # supply a separate billing address).
         if bill is not None and (
             (getattr(bill, "postal_code", None) or "").strip()
             or (getattr(bill, "city", None) or "").strip()
@@ -169,7 +154,6 @@ async def validate_and_save_address(
                         "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
                     }
 
-    # If there are validation errors, return them
     if validation_errors:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -179,9 +163,3 @@ async def validate_and_save_address(
                 "details": validation_errors,
             },
         )
-
-    # Only persist temporary address to Redis when a valid session_id is
-    # provided by the client. Server-side flows (where session_id may be
-    # an empty string) should not attempt to connect to Redis.
-    if session_id:
-        await save_temp_address(session_id, body)

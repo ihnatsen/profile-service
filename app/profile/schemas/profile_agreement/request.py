@@ -6,13 +6,7 @@ Contains all Pydantic models for profile-related API requests.
 
 
 from datetime import date, datetime
-
-from pydantic import (
-    BaseModel,
-    Field,
-    field_validator,
-)
-
+from pydantic import BaseModel, Field, field_validator
 
 from app.auth.schemas.base import CamelModel
 from app.profile.schemas.profile_agreement.base import ConsentBase
@@ -105,7 +99,7 @@ class PersonalInfo(BaseModel):
 
 
 class Address(BaseModel):
-    type: str | None = None
+    type: str | None = None  # Added to match Go
     street: str
     house_number: str = Field(..., alias="houseNumber")
     apartment: str = Field(..., alias="apartment")
@@ -128,7 +122,6 @@ class Address(BaseModel):
     @field_validator("apartment")
     @classmethod
     def _v_apartment(cls, v: str) -> str:
-        # Apartment is required and must be validated
         validate_apartment(v)
         return v
 
