@@ -35,11 +35,11 @@ async def submit_address(
         "billingSameAsRegistration": True
     }),
 ) -> AddressSubmitResponse:
-    # Set type properly
-    body.registrationAddress.type = "registration"
-    if body.billingAddress:
-        body.billingAddress.type = (
-            "registration" if body.billingSameAsRegistration else "billing"
+
+    body.registration_address.type = "registration"
+    if body.billing_address:
+        body.billing_address.type = (
+            "registration" if body.billing_same_as_registration else "billing"
         )
 
     await validate_and_save_address(body)

@@ -55,31 +55,6 @@ class AddressInfo(CamelModel):
     billing_address: Address | None = Field(None, alias="billingAddress")
     billing_same_as_registration: bool = Field(False, alias="billingSameAsRegistration")
 
-    model_config = {
-        "json_schema_extra": {
-            "example": {
-                "billingAddress": {
-                    "apartment": "4B",
-                    "city": "Warszawa",
-                    "country": "Poland",
-                    "houseNumber": "10A",
-                    "postalCode": "00-001",
-                    "street": "Centralna",
-                    "type": "registration"
-                },
-                "billingSameAsRegistration": True,
-                "registrationAddress": {
-                    "apartment": "4B",
-                    "city": "Warszawa",
-                    "country": "Poland",
-                    "houseNumber": "10A",
-                    "postalCode": "00-001",
-                    "street": "Centralna",
-                    "type": "registration"
-                }
-            }
-        }
-    }
 
     @model_validator(mode="after")
     def copy_billing_if_needed(self):
