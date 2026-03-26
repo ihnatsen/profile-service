@@ -1,5 +1,4 @@
-from pydantic import field_validator, model_validator
-
+from pydantic import field_validator, model_validator, Field
 from app.auth.schemas.base import CamelModel
 from app.core.validators.address_validators import (
     validate_city,
@@ -17,11 +16,12 @@ class ValidationError(Exception):
 
 
 class Address(CamelModel):
+    type: str | None = None
     street: str
-    house_number: str
+    house_number: str = Field(..., alias="houseNumber")
     apartment: str
     country: str = "Poland"
-    postal_code: str
+    postal_code: str = Field(..., alias="postalCode")
     city: str
 
     @field_validator("street")
@@ -37,8 +37,6 @@ class Address(CamelModel):
     @field_validator("apartment")
     @classmethod
     def validate_apartment_field(cls, value: str) -> str:
-        # Address API requires apartment and validate_apartment will raise
-        # when missing or invalid.
         return validate_apartment(value)
 
     @field_validator("postal_code")
@@ -53,12 +51,13 @@ class Address(CamelModel):
 
 
 class AddressInfo(CamelModel):
-    registration: Address
-    billing: Address | None = None
-    billing_same_as_registration: bool = False
+    registration_address: Address = Field(..., alias="registrationAddress")
+    billing_address: Address | None = Field(None, alias="billingAddress")
+    billing_same_as_registration: bool = Field(False, alias="billingSameAsRegistration")
+
 
     @model_validator(mode="after")
     def copy_billing_if_needed(self):
         if self.billing_same_as_registration:
-            self.billing = self.registration
+            self.billing_address = self.registration_address
         return self
