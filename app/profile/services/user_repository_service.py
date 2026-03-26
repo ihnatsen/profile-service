@@ -144,7 +144,7 @@ class UserRepository:
                 }
             elif "passport" in text.lower() or "passport_id" in text.lower():
                 details = {
-                    "passportID": [
+                    "passportId": [
                         {
                             "key": "validation.body.duplicate",
                             "message": (

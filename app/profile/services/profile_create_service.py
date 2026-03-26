@@ -29,8 +29,9 @@ from app.api.schemas.user_address_schema import (
 )
 from app.auth.schemas.base import UserProfileInfo
 from app.profile.services.user_repository_service import user_repository
-from app.core.utils.user_utils import generate_auth_password, hash_password
+from app.core.utils.user_utils import hash_password
 from app.core.utils.db_validators import passport_exists, phone_exists
+from app.api.services.auth_service import AuthService
 
 
 class ProfileService:
@@ -316,8 +317,12 @@ class ProfileService:
                 },
             )
 
-        # Generate temporary password and hash it
-        temp_pass = await generate_auth_password()
+        # Create Cognito user and get generated temporary password,
+        # then hash it for local storage. Using AuthService centralizes
+        # Cognito interaction (already implemented elsewhere).
+        temp_pass = await AuthService.create_user_with_temporary_password(
+            contact_email_str
+        )
         temp_hash = await hash_password(temp_pass)
         expires_at = (
             datetime.now(timezone.utc)
@@ -349,7 +354,7 @@ class ProfileService:
                             "code": "VALIDATION_ERROR",
                             "message": "Validation Error",
                             "details": {
-                                "passportID": [
+                                "passportId": [
                                     {
                                         "key": VALIDATION_BODY_DUPLICATE,
                                         "message": (
@@ -399,6 +404,26 @@ class ProfileService:
             passport_id=getattr(pi, "passport_id", None) if pi else None,
             birth_date=getattr(pi, "birth_date", None) if pi else None,
         )
+
+        # Send temporary password email. If the email sending fails we
+        # propagate a 500 error to the client to indicate the operation
+        # didn't fully complete (user was created in Cognito and DB but
+        # notification failed).
+        try:
+            await AuthService.send_temporary_password_email(
+                contact_email_str, temp_pass
+            )
+        except Exception as e:
+            # Log and raise a 500 so caller knows notification failed.
+            from app.logger import logger
+
+            logger.exception(
+                f"Failed to send temporary password email: {e}"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=str(e),
+            )
 
         # Return minimal response (user id)
         return CreateProfileResponse(userId=str(result_user.id))

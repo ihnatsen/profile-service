@@ -46,7 +46,7 @@ class PersonalInfo(BaseModel):
     first_name: str = Field(..., alias="firstName")
     last_name: str = Field(..., alias="lastName")
     middle_name: str | None = Field(None, alias="middleName")
-    passport_id: str = Field(..., alias="passportID")
+    passport_id: str = Field(..., alias="passportId")
     birth_date: date = Field(..., alias="birthDate")
 
     @field_validator("first_name")
