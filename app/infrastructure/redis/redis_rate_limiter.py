@@ -1,4 +1,5 @@
 import time
+import logging
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 from app.core.constants import COUNTDOWN_SECONDS
@@ -13,6 +14,7 @@ else:
 class TemporaryUserCache:
     def __init__(self, redis: Redis):
         self.redis = redis
+        self.logger = logging.getLogger(__name__)
 
     async def _get_day_attempts(self, email: str, window: int = 86400) -> int:
         key = f"user:{email}:attempts:day"
@@ -22,6 +24,8 @@ class TemporaryUserCache:
             await self.redis.zremrangebyscore(key, 0, now - window)
             return await self.redis.zcard(key)
         except Exception:  # pragma: no cover - best-effort fallback
+            # Fail-open: if Redis errors occur, return 0 so we don't
+            # block users.
             return 0
 
     async def _get_hour_attempts(self, email: str, window: int = 3600) -> int:
@@ -54,8 +58,18 @@ class TemporaryUserCache:
         Returns 0 if no cooldown is active or if Redis fails.
         """
         key = f"user:{email}:last_attempt"
-        ttl = await self.redis.ttl(key)
-        return max(ttl, 0)  # Ensure non-negative cooldown
+        try:
+            ttl = await self.redis.ttl(key)
+        except Exception as exc:  # pragma: no cover - fail-open on Redis error
+            try:
+                self.logger.exception(
+                    "Redis error getting cooldown for %s: %s", email, exc
+                )
+            except Exception:
+                pass
+            # If Redis is unavailable, return 0 to avoid blocking users.
+            return 0
+        return max(ttl, 0)
 
     async def add_attempt(self, email: str):
         # Always record the successful send in the sorted-sets so
@@ -70,6 +84,7 @@ class TemporaryUserCache:
             # set an expiry slightly longer than the window to avoid leakage
             await self.redis.expire(day_key, 86400 + 3600)
         except Exception:  # pragma: no cover - best-effort fallback
+            # Best-effort: swallow Redis errors to keep flow resilient.
             pass
 
         # hour (1 hour for exceed)

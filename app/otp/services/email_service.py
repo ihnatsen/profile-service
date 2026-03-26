@@ -1,7 +1,7 @@
 from typing import Any
 
-import boto3
-from botocore.exceptions import ClientError
+import boto3  # type: ignore[import]
+from botocore.exceptions import ClientError  # type: ignore[import]
 
 from app.core.config import settings
 from app.logger import logger
@@ -30,7 +30,7 @@ class EmailService:
                 }
 
             response = self.client.send_email(
-                Source=settings.DEFAULT_EMAIL_FROM,
+                Source=settings.default_email_from,
                 Destination={"ToAddresses": [to]},
                 Message={
                     "Subject": {"Charset": "UTF-8", "Data": subject},

@@ -70,19 +70,69 @@ class UnauthorizedException(AppException):
         )
 
 
-class TooManyRequestsError(AppException):
-    """Exception for rate limiting"""
+
+class ResendRateLimitBase(AppException):
+    """Base class for resend password rate-limit related errors."""
 
     def __init__(
         self,
-        details: Optional[Dict[str, List[ErrorDetail]]] = None,
-        message: ErrorMessage = ErrorMessage.TOO_MANY_REQUESTS,
+        detail_key: str,
+        detail_message: str,
+        message: ErrorMessage = ErrorMessage.RATE_LIMIT,
     ):
+        detail = ErrorDetail(key=detail_key, message=detail_message)
+        # Provide a list with one ErrorDetail to satisfy the typed
+        # ErrorResponse (dict[str, List[ErrorDetail]]).
         super().__init__(
-            code=ErrorCode.TOO_MANY_REQUESTS,
+            code=ErrorCode.RATE_LIMIT_EXCEEDED,
             message=message,
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            details=details,
+            details={"resendPassword": [detail]},
+        )
+
+
+class ResendCooldownError(ResendRateLimitBase):
+    """Cooldown active: temporary UI disable with seconds info."""
+
+    def __init__(self, seconds: int):
+        message = (
+            "Resend button is temporarily disabled. "
+            f"Try again after {seconds} seconds"
+        )
+        # Use a stable key for frontend to interpret
+        super().__init__(
+            detail_key="resendPassword.resend_blocked",
+            detail_message=message,
+        )
+
+
+class ResendCaptchaRequiredError(ResendRateLimitBase):
+    """Captcha is required for this attempt."""
+
+    def __init__(self):
+        super().__init__(
+            detail_key="resendPassword.captcha",
+            detail_message="Captcha required.",
+        )
+
+
+class ResendSpamError(ResendRateLimitBase):
+    """Too many attempts overall (blocked)."""
+
+    def __init__(self):
+        super().__init__(
+            detail_key="resendPassword.spam",
+            detail_message="Too many attempts. Please try again later.",
+        )
+
+
+class ResendCaptchaInvalidError(ResendRateLimitBase):
+    """Captcha provided but validation failed."""
+
+    def __init__(self):
+        super().__init__(
+            detail_key="resendPassword.captcha_invalid",
+            detail_message="Captcha invalid.",
         )
 
 
@@ -99,16 +149,4 @@ class InternalServerError(AppException):
             message=message,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             details=details,
-        )
-
-
-class CooldownError(TooManyRequestsError):
-    """Exception raised when cooldown period is active."""
-
-    def __init__(self, seconds: int):
-        self.seconds = seconds
-        detail = ErrorDetail(key="cooldown_seconds", message=str(seconds))
-        super().__init__(
-            details={"cooldown": [detail]},
-            message=ErrorMessage.TOO_MANY_REQUESTS,
         )

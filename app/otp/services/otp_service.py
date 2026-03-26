@@ -1,4 +1,4 @@
-from app.core.logging import logger
+from app.logger import logger
 from app.otp.exceptions import OTPStorageError, OTPNotFoundError, OTPInvalidError
 from app.otp.helpers.generate_otp import generate_otp
 from app.otp.helpers.repo import OTPRepo

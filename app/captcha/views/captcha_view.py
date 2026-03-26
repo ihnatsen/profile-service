@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from httpx import HTTPError, TimeoutException
+from httpx import HTTPError, TimeoutException  # type: ignore[import]
 
 from app.captcha.exceptions import CaptchaServiceError
 from app.captcha.helpers.deps import get_captcha_service

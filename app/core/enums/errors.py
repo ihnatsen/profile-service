@@ -76,6 +76,7 @@ class ErrorCode(str, Enum):
     USER_NOT_FOUND = "USER_NOT_FOUND"
 
     TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS"
+    RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
 
 
 class ErrorMessage(str, Enum):
@@ -89,7 +90,12 @@ class ErrorMessage(str, Enum):
 
     EMAIL_OR_PASSWORD_INCORRECT = "Email or password is incorrect"
 
+    USER_NOT_FOUND = "User not found"
+
     TOO_MANY_REQUESTS = "Too many attempts. Please try again later."
+    RATE_LIMIT = "Rate limit"
     INTERNAL_ERROR = "An internal error occurred. Please try again later."
 
-    EMAIL_SERVICE_UNAVAILABLE = "Email service is currently unavailable. Please try again later."
+    EMAIL_SERVICE_UNAVAILABLE = (
+        "Email service is currently unavailable. Please try again later."
+    )
