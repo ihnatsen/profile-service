@@ -130,16 +130,25 @@ class ProfileService:
         return consents
 
     async def _prepare_addresses(
-        self, profile_data: CreateProfileRequest
+            self, profile_data: CreateProfileRequest
     ) -> list[dict]:
-        """Prepare addresses for DB persistence and validation."""
+        """
+        Prepare addresses for DB persistence and validation.
+
+        - Converts incoming request addresses into APIAddress/AddressInfo models
+          (with alias handling via populate_by_name).
+        - Runs postal->city validation via validate_and_save_address.
+        - Copies registration -> billing if requested.
+        """
         from app.core.enums.profile_enums import AddressType
 
         addresses_for_db: list[dict] = []
 
         api_registration: Optional[APIAddress] = None
         api_billing: Optional[APIAddress] = None
-        billing_same_as_registration: bool = getattr(profile_data, "billing_same_as_registration", False)
+        billing_same_as_registration: bool = getattr(
+            profile_data, "billing_same_as_registration", False
+        )
 
         for addr in getattr(profile_data, "addresses", []) or []:
             atype = getattr(addr, "type", None)
@@ -147,7 +156,8 @@ class ProfileService:
                 continue
             t = str(atype).lower()
 
-            api_addr = APIAddress(
+            # Construct APIAddress using Pythonic names (populate_by_name allows it)
+            api_addr = APIAddress.model_construct(
                 street=str(getattr(addr, "street", "") or ""),
                 house_number=str(getattr(addr, "house_number", "") or ""),
                 apartment=str(getattr(addr, "apartment", "") or ""),
@@ -196,16 +206,19 @@ class ProfileService:
                 )
 
         if api_registration:
-            api_info = APIAddressInfo(
+            api_info = APIAddressInfo.model_construct(
                 registration_address=api_registration,
                 billing_address=api_billing,
                 billing_same_as_registration=billing_same_as_registration,
             )
+
             await validate_and_save_address(api_info)
 
-            # Copy registration -> billing if requested
             if billing_same_as_registration and api_billing is None:
-                reg = next((a for a in addresses_for_db if a.get("address_type") == AddressType.REGISTRATION), None)
+                reg = next(
+                    (a for a in addresses_for_db if a.get("address_type") == AddressType.REGISTRATION),
+                    None,
+                )
                 if reg and not any(a.get("address_type") == AddressType.BILLING for a in addresses_for_db):
                     bill_copy = {**reg, "address_type": AddressType.BILLING}
                     addresses_for_db.append(bill_copy)
