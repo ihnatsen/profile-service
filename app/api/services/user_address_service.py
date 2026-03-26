@@ -113,8 +113,8 @@ async def validate_and_save_address(body: AddressInfo) -> None:
     try:
         await validate_postal_matches_city(
             "Registration",
-            body.registration.postal_code,
-            body.registration.city,
+            body.registration_address.postal_code,
+            body.registration_address.city,
         )
     except HTTPException as e:
         detail = getattr(e, "detail", None)

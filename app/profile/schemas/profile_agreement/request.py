@@ -8,6 +8,7 @@ Contains all Pydantic models for profile-related API requests.
 from datetime import date, datetime
 from pydantic import BaseModel, Field, field_validator
 
+from app.api.schemas.user_address_schema import Address
 from app.auth.schemas.base import CamelModel
 from app.profile.schemas.profile_agreement.base import ConsentBase
 
@@ -97,45 +98,6 @@ class PersonalInfo(BaseModel):
 
         return dt.date()
 
-
-class Address(BaseModel):
-    type: str | None = None  # Added to match Go
-    street: str
-    house_number: str = Field(..., alias="houseNumber")
-    apartment: str = Field(..., alias="apartment")
-    country: str = Field("Poland")
-    postal_code: str = Field(..., alias="postalCode")
-    city: str
-
-    @field_validator("street")
-    @classmethod
-    def _v_street(cls, v: str) -> str:
-        validate_street(v)
-        return v
-
-    @field_validator("house_number")
-    @classmethod
-    def _v_house_number(cls, v: str) -> str:
-        validate_house_number(v)
-        return v
-
-    @field_validator("apartment")
-    @classmethod
-    def _v_apartment(cls, v: str) -> str:
-        validate_apartment(v)
-        return v
-
-    @field_validator("postal_code")
-    @classmethod
-    def _v_postal_code(cls, v: str) -> str:
-        validate_postal_code(v)
-        return v
-
-    @field_validator("city")
-    @classmethod
-    def _v_city(cls, v: str) -> str:
-        validate_city(v)
-        return v
 
 
 class RawAddress(BaseModel):

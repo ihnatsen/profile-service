@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter
 from starlette import status
 from app.api.schemas.user_address_schema import AddressInfo
 from app.api.schemas.user_response_schema import (
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/registration")
     response_model=AddressSubmitResponse,
     status_code=status.HTTP_200_OK,
 )
-async def submit_address(body: AddressInfo = Body(...)) -> AddressSubmitResponse:
+async def submit_address(body: AddressInfo) -> AddressSubmitResponse:
     body.registration_address.type = "registration"
     if body.billing_address:
         body.billing_address.type = (
