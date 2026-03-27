@@ -20,6 +20,8 @@ class RedisSettings(CamelModel):
     port: int = 6379
     db: int = 0
     password: Optional[str] = None
+    socket_connect_timeout: int = 1
+    socket_timeout: int = 1
 
     def get_url(self, prod: bool) -> str:
         pwd = f":{self.password}@" if self.password else ""
@@ -71,6 +73,12 @@ class AppSettings(BaseSettings):
 
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
+    # OTP settings
+    OTP_TTL_SECONDS: int = 15 * 60
+    # reCAPTCHA verification URL (override for testing or alternate providers)
+    captcha_verify_url: str = "https://www.google.com/recaptcha/api/siteverify"
+    # reCAPTCHA verification timeout (seconds)
+    captcha_verify_timeout_seconds: float = 5.0
 
     @property
     def redis_url(self) -> str:

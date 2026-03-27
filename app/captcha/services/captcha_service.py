@@ -1,25 +1,23 @@
-import logging
-
 import httpx  # type: ignore[import]
 from datetime import datetime
 
 from app.captcha.exceptions import CaptchaTimeoutError, CaptchaNetworkError
 from app.captcha.schemas.response import CaptchaValidationResponse
 from app.core.config import settings
-
-logger = logging.getLogger(__name__)
+from app.logger import logger
 
 
 class CaptchaService:
     def __init__(
         self,
         secret_key: str,
-        verify_url: str = "https://www.google.com/recaptcha/api/siteverify",
-        timeout: float = 5.0,
+        verify_url: str | None = None,
+        timeout: float | None = None,
     ):
         self.secret_key = secret_key
-        self.verify_url = verify_url
-        self.timeout = timeout
+
+        self.verify_url = verify_url or settings.captcha_verify_url
+        self.timeout = timeout or settings.captcha_verify_timeout_seconds
 
     async def validate_captcha(
         self, response: str, remote_ip: str | None = None
@@ -47,7 +45,17 @@ class CaptchaService:
                 resp.raise_for_status()
                 data = resp.json()
 
-            return CaptchaValidationResponse(**data)
+            resp = CaptchaValidationResponse(**data)
+
+            # Move failure handling into the service: if provider explicitly
+            # reports the token is invalid/expired, raise a dedicated
+            # CaptchaInvalidError so callers can return 4xx responses.
+            if not resp.success:
+                from app.captcha.exceptions import CaptchaInvalidError
+
+                raise CaptchaInvalidError(error_codes=resp.error_codes)
+
+            return resp
 
         except httpx.TimeoutException as e:
             logger.warning("CAPTCHA service timeout: %s", e)

@@ -1,11 +1,8 @@
-import logging
-
+from app.logger import logger
 from redis.asyncio import Redis
 from redis import RedisError
 
 from app.otp.exceptions import OTPStorageError
-
-logger = logging.getLogger(__name__)
 
 
 class OTPRepo:
@@ -30,5 +27,7 @@ class OTPRepo:
         try:
             return await self.redis.delete(key)
         except RedisError as e:
-            logger.exception("Failed to delete OTP from Redis for key: %s", key)
+            logger.exception(
+                "Failed to delete OTP from Redis for key: %s", key
+            )
             raise OTPStorageError("Failed to delete OTP from Redis") from e

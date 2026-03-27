@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from httpx import HTTPError, TimeoutException  # type: ignore[import]
 
-from app.captcha.exceptions import CaptchaServiceError
+from app.captcha.exceptions import CaptchaServiceError, CaptchaInvalidError
 from app.captcha.helpers.deps import get_captcha_service
 from app.captcha.schemas.request import CaptchaValidationRequest
 from app.captcha.schemas.response import CaptchaValidationResponse
@@ -14,7 +14,9 @@ router = APIRouter(prefix="/captcha", tags=["CAPTCHA"])
 
 @router.post(
     "/validate",
-    description="Validate a CAPTCHA token from the client against the CAPTCHA provider",
+    description=(
+        "Validate a CAPTCHA token from the client against the CAPTCHA provider"
+    ),
     status_code=status.HTTP_200_OK,
 )
 async def validate_captcha(
@@ -25,17 +27,9 @@ async def validate_captcha(
     try:
         result = await service.validate_captcha(
             response=data.response,
-            remote_ip=data.remote_ip or (request.client.host if request.client else None),
+            remote_ip=(data.remote_ip
+                       or (request.client.host if request.client else None)),
         )
-
-        if not result.success:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "message": "CAPTCHA validation failed",
-                    "error_codes": result.error_codes,
-                },
-            )
 
         return result
 
@@ -49,6 +43,14 @@ async def validate_captcha(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Cannot reach CAPTCHA service",
+        ) from e
+    except CaptchaInvalidError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": "CAPTCHA validation failed",
+                "error_codes": e.error_codes,
+            },
         ) from e
 
     except CaptchaServiceError as e:

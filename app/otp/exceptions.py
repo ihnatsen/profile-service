@@ -12,3 +12,7 @@ class OTPNotFoundError(OTPError):
 
 class OTPInvalidError(OTPError):
     """Raised when the provided OTP is invalid."""
+
+
+class OTPEmailSendError(OTPError):
+    """Raised when sending OTP email fails."""
