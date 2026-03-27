@@ -40,17 +40,23 @@ class PostgresSettings(CamelModel):
 
 
 # AWS settings from env
-class AwsSettings(BaseSettings):
+class AwsSettings(CamelModel):
+    # Common Cognito fields
     region: str
     user_pool_id: str
     user_pool_client_id: str
     user_pool_client_secret: str
+    # Optional AWS credentials - some environments provide these as
+    # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. Keep them optional so
+    # they won't cause validation errors if present in the environment.
+    access_key_id: Optional[str] = None
+    secret_access_key: Optional[str] = None
 
 
 class AppSettings(BaseSettings):
     redis: RedisSettings
     postgres: PostgresSettings
-    aws: AwsSettings = AwsSettings()
+    aws: AwsSettings
     secret_key: str
     session_expire_seconds: int
     default_email_from: str
@@ -66,7 +72,6 @@ class AppSettings(BaseSettings):
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
 
-
     @property
     def redis_url(self) -> str:
         return self.redis.get_url(self.prod)
@@ -78,7 +83,10 @@ class AppSettings(BaseSettings):
     @property
     @computed_field
     def issuer(self) -> str:
-        return f"https://cognito-idp.{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+        return (
+            "https://cognito-idp."
+            f"{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+        )
 
     @property
     @computed_field
@@ -93,4 +101,4 @@ class AppSettings(BaseSettings):
     )
 
 
-settings = AppSettings()
+settings = AppSettings()  # type: ignore[call-arg]
