@@ -19,7 +19,7 @@ class ValidationError(Exception):
 class Address(CamelModel):
     street: str
     house_number: str
-    apartment: str | None = None
+    apartment: str
     country: str = "Poland"
     postal_code: str
     city: str
@@ -36,7 +36,9 @@ class Address(CamelModel):
 
     @field_validator("apartment")
     @classmethod
-    def validate_apartment_field(cls, value: str | None) -> str | None:
+    def validate_apartment_field(cls, value: str) -> str:
+        # Address API requires apartment and validate_apartment will raise
+        # when missing or invalid.
         return validate_apartment(value)
 
     @field_validator("postal_code")

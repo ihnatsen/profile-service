@@ -8,6 +8,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    String,
     Enum,
     UniqueConstraint,
 )
@@ -28,6 +29,7 @@ class Consent(BaseModel):
     consent_type: ConsentType = Column(  # type: ignore[assignment]
         Enum(ConsentType, name="consent_type_enum")
     )
+    consent_version = Column(String, nullable=True)
     accepted_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
     user = relationship("User", back_populates="consents")
