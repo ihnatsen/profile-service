@@ -104,6 +104,8 @@ class ResendCooldownError(ResendRateLimitBase):
             detail_key="resendPassword.resend_blocked",
             detail_message=message,
         )
+        # expose numeric seconds for view-level responses
+        self.seconds = seconds
 
 
 class ResendCaptchaRequiredError(ResendRateLimitBase):

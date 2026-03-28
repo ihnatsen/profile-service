@@ -41,21 +41,21 @@ class CaptchaService:
 
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.post(self.verify_url, data=payload)
-                resp.raise_for_status()
-                data = resp.json()
+                http_resp = await client.post(self.verify_url, data=payload)
+                http_resp.raise_for_status()
+                data = http_resp.json()
 
-            resp = CaptchaValidationResponse(**data)
+            parsed = CaptchaValidationResponse(**data)
 
             # Move failure handling into the service: if provider explicitly
             # reports the token is invalid/expired, raise a dedicated
             # CaptchaInvalidError so callers can return 4xx responses.
-            if not resp.success:
+            if not parsed.success:
                 from app.captcha.exceptions import CaptchaInvalidError
 
-                raise CaptchaInvalidError(error_codes=resp.error_codes)
+                raise CaptchaInvalidError(error_codes=parsed.error_codes)
 
-            return resp
+            return parsed
 
         except httpx.TimeoutException as e:
             logger.warning("CAPTCHA service timeout: %s", e)

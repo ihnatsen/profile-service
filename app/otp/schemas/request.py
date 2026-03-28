@@ -1,13 +1,21 @@
 from app.auth.schemas.base import CamelModel
+from pydantic import field_validator
+from app.profile.helpers.contact_info_validators import validate_email
 
 
 class OTPBase(CamelModel):
-    identifier: str
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def _validate_email(cls, v: str) -> str:
+        # validate_email returns the email or raises an exception on error
+        return validate_email(v)
 
 
 class OTPGenerateRequest(OTPBase):
-    ...
+    captcha_token: str | None = None
 
 
 class OTPValidateRequest(OTPBase):
-    otp: str
+    code: str
