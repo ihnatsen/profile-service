@@ -27,9 +27,9 @@ async def submit_contact_info(
             details={
                 ErrorField.EMAIL: [
                     ErrorDetailBuilder.create(
-                        ErrorCategory.CONFLICT,
+                        ErrorCategory.VALIDATION,
                         ErrorField.EMAIL,
-                        ErrorReason.ALREADY_EXISTS,
+                        ErrorReason.CONFLICT,
                         "User account with this email already exists. Please enter another email or log in.",
                     )
                 ]
@@ -40,9 +40,9 @@ async def submit_contact_info(
             details={
                 ErrorField.PHONE: [
                     ErrorDetailBuilder.create(
-                        ErrorCategory.CONFLICT,
+                        ErrorCategory.VALIDATION,
                         ErrorField.PHONE,
-                        ErrorReason.ALREADY_EXISTS,
+                        ErrorReason.CONFLICT,
                         "User profile with this phone number already exists. Please enter another phone number or log in.",
                     )
                 ]
