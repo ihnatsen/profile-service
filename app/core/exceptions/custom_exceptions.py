@@ -28,10 +28,10 @@ class ConflictException(AppException):
     def __init__(
         self,
         details: Dict[str, List[ErrorDetail]],
-        message: ErrorMessage = ErrorMessage.RESOURCE_ALREADY_EXISTS,
+        message: ErrorMessage = ErrorMessage.CONFLICT,
     ):
         super().__init__(
-            code=ErrorCode.ALREADY_EXISTS,
+            code=ErrorCode.ROW_ALREADY_EXISTS,
             message=message,
             status_code=status.HTTP_409_CONFLICT,
             details=details,
