@@ -37,7 +37,7 @@ async def user_log_in_view(
     """Create a user with a temporary password and send it via email."""
     try:
         auth_result = await AuthService.authenticate_user(
-            request.email, request.temporary_password
+            request.email, request.password
         )
         response.status_code = status.HTTP_200_OK
         return auth_result
@@ -55,7 +55,7 @@ async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
     """Set a new permanent password for the user."""
     try:
         return await AuthService.set_new_password(
-            request.email, request.new_password, request.session
+            request.email, request.password, request.session
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0])

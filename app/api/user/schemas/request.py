@@ -1,32 +1,24 @@
-from pydantic import EmailStr, field_validator
-
-from app.auth.schemas.base import CamelModel
-from app.profile.helpers.contact_info_validators import validate_email
+from pydantic import BaseModel, EmailStr, field_validator, ValidationInfo
 
 
-class SendTemporaryPasswordRequest(CamelModel):
+class SendTemporaryPasswordRequest(BaseModel):
     email: EmailStr
 
-    @field_validator("email")
-    def validate_email(cls, v) -> str:
-        return validate_email(v)
 
-
-class InitiateAuthRequest(CamelModel):
+class InitiateAuthRequest(BaseModel):
     email: EmailStr
-    temporary_password: str
-
-    @field_validator("email")
-    def validate_email(cls, v) -> str:
-        return validate_email(v)
+    password: str
 
 
-class SetPasswordRequest(CamelModel):
+class SetPasswordRequest(BaseModel):
     email: EmailStr
-    new_password: str
+    password: str
+    confirmPassword: str
     session: str
 
-    @field_validator("email")
-    def validate_email(cls, v) -> str:
-        return validate_email(v)
-
+    @field_validator("confirmPassword")
+    def passwords_match(cls, v, info: ValidationInfo):
+        password = info.data.get("password")
+        if password and v != password:
+            raise ValueError("Passwords do not match")
+        return v

@@ -29,18 +29,11 @@ def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordRe
         MessageAction=MessageAction.SUPPRESS,
         UserPoolId=user_pool_id,
         Username=email,
-        UserAttributes=[{"Name": "email", "Value": email}],
+        UserAttributes=[
+            {"Name": "email", "Value": email},
+            {"Name": "email_verified", "Value": "False"},
+        ],
         TemporaryPassword=password,
-    )
-
-    # Wait a tiny bit (optional, but ensures Cognito propagates attributes)
-    import time
-    time.sleep(0.5)
-
-    client.admin_update_user_attributes(
-        UserPoolId=user_pool_id,
-        Username=email,
-        UserAttributes=[{"Name": "email_verified", "Value": "true"}]
     )
 
     return response
@@ -59,18 +52,17 @@ def admin_set_user_password(
 
 
 def initiate_auth(
-    email: EmailStr, temp_password: str
+    email: EmailStr, password: str
 ) -> InitiateAuthResponse | AuthResult:
     response = client.initiate_auth(
         AuthFlow=AuthFlow.USER_PASSWORD_AUTH,
         AuthParameters={
             "USERNAME": email,
-            "PASSWORD": temp_password,
+            "PASSWORD": password,
             "SECRET_HASH": generate_secret_hash(email, clientId, client_secret),
         },
         ClientId=clientId,
     )
-
     if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED:
         return InitiateAuthResponse(
             ChallengeName=response["ChallengeName"], Session=response["Session"]
@@ -87,7 +79,7 @@ def initiate_auth(
 
 
 def user_set_password(
-    email: EmailStr, new_password: str, session: str
+    email: EmailStr, password: str, session: str
 ) -> SetPasswordResponse:
     client.respond_to_auth_challenge(
         ClientId=clientId,
@@ -95,7 +87,7 @@ def user_set_password(
         Session=session,
         ChallengeResponses={
             "USERNAME": email,
-            "NEW_PASSWORD": new_password,
+            "NEW_PASSWORD": password,
             "SECRET_HASH": generate_secret_hash(email, clientId, client_secret),
         },
     )
@@ -108,8 +100,8 @@ async def admin_create_user_async(password: str, email: EmailStr):
     return await run_in_threadpool(admin_create_user, password, email)
 
 
-async def initiate_auth_async(email: EmailStr, temp_password: str):
-    return await run_in_threadpool(initiate_auth, email, temp_password)
+async def initiate_auth_async(email: EmailStr, password: str):
+    return await run_in_threadpool(initiate_auth, email, password)
 
 
 async def user_set_password_async(email: EmailStr, new_password: str, session: str):
