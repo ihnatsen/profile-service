@@ -53,7 +53,7 @@ class CognitoService:
                     err.response.get("Error", {}).get("Message", "Cognito error"),
                 )
 
-    async def reset_password(self, email: str, code: str, new_password: str) -> None:
+    async def reset_password(self, email: str, code: str, password: str) -> None:
         """
         Confirm the forgot password request with Cognito.
 
@@ -64,7 +64,7 @@ class CognitoService:
                 "ClientId": self.client_id,
                 "Username": email,
                 "ConfirmationCode": code,
-                "Password": new_password,
+                "Password": password,
             }
 
             secret_hash = self.generate_secret_hash(email)

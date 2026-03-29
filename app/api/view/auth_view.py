@@ -1,6 +1,5 @@
 from fastapi import Response, status, HTTPException
 from app.api.services.auth_service import AuthService
-from app.api.user.schemas.user import AuthResult
 from app.api.user.schemas.request import (
     SetPasswordRequest,
     InitiateAuthRequest,
@@ -8,9 +7,9 @@ from app.api.user.schemas.request import (
 )
 from app.api.user.schemas.response import (
     SetPasswordResponse,
-    InitiateAuthResponse,
     SendTemporaryPasswordResponse,
 )
+from app.api.user.schemas.user import LoginResponse
 
 
 async def send_temporary_password_view(
@@ -33,14 +32,14 @@ async def send_temporary_password_view(
 
 async def user_log_in_view(
     request: InitiateAuthRequest, response: Response
-) -> InitiateAuthResponse | AuthResult:
-    """Create a user with a temporary password and send it via email."""
+) -> LoginResponse:
+    """Authenticate user and return login result."""
     try:
-        auth_result = await AuthService.authenticate_user(
-            request.email, request.temporary_password
+        result = await AuthService.authenticate_user(
+            request.email, request.password
         )
         response.status_code = status.HTTP_200_OK
-        return auth_result
+        return result
     except PermissionError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
     except LookupError as e:
@@ -55,7 +54,7 @@ async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
     """Set a new permanent password for the user."""
     try:
         return await AuthService.set_new_password(
-            request.email, request.new_password, request.session
+            request.email, request.password, request.session
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0])

@@ -1,6 +1,4 @@
 from fastapi import APIRouter, Response
-from typing import Union
-
 
 from app.api.view.auth_view import (
     send_temporary_password_view,
@@ -9,7 +7,7 @@ from app.api.view.auth_view import (
 )
 
 
-from app.api.user.schemas.user import AuthResult
+from app.api.user.schemas.user import LoginResponse
 from app.api.user.schemas.request import (
     SendTemporaryPasswordRequest,
     InitiateAuthRequest,
@@ -19,7 +17,6 @@ from app.api.user.schemas.request import (
 
 from app.api.user.schemas.response import (
     SendTemporaryPasswordResponse,
-    InitiateAuthResponse,
     SetPasswordResponse,
 )
 
@@ -43,7 +40,7 @@ async def send_temporary_password(request: SendTemporaryPasswordRequest):
     return await send_temporary_password_view(request)
 
 
-@router.post("/sign-in", response_model=Union[AuthResult, InitiateAuthResponse])
+@router.post("/sign-in", response_model=LoginResponse)
 async def login(request: InitiateAuthRequest, response: Response):
     return await user_log_in_view(request=request, response=response)
 
