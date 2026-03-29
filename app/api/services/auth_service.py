@@ -31,7 +31,7 @@ class AuthService:
     async def create_user_with_temporary_password(email: EmailStr) -> str:
         try:
             password = await generate_auth_password()
-            validate_password(password)  # ✅ ensure generated password matches policy
+            validate_password(password)
         except PasswordValidationError as e:
             logger.exception(f"Generated password does not meet policy: {e.errors}")
             raise RuntimeError("Generated temporary password is invalid")
@@ -60,6 +60,7 @@ class AuthService:
             logger.exception(f"Cognito error: {e}")
             raise RuntimeError("Failed to create user in Cognito")
 
+        logger.info(f"User {email} created with temporary password")
         return password
 
     @staticmethod
@@ -102,9 +103,9 @@ class AuthService:
             raise RuntimeError("Failed to send email")
 
     @staticmethod
-    async def authenticate_user(email: EmailStr, temporary_password: str):
+    async def authenticate_user(email: EmailStr, password: str):
         try:
-            return await initiate_auth_async(email, temporary_password)
+            return await initiate_auth_async(email, password)
 
         except ClientError as e:
             code = e.response["Error"]["Code"]
@@ -130,9 +131,9 @@ class AuthService:
             raise RuntimeError("Authentication failed")
 
     @staticmethod
-    async def set_new_password(email: EmailStr, new_password: str, session: str):
+    async def set_new_password(email: EmailStr, password: str, session: str):
         try:
-            validate_password(new_password)
+            validate_password(password)
 
         except PasswordValidationError as e:
             raise ValidationException(
@@ -150,7 +151,7 @@ class AuthService:
             )
 
         try:
-            response = await user_set_password_async(email, new_password, session)
+            response = await user_set_password_async(email, password, session)
 
             if response is None:
                 raise PermissionError("Failed to set a new password")

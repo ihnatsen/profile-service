@@ -49,6 +49,7 @@ class ErrorReason(str, Enum):
     # Conflict reasons
     ALREADY_EXISTS = "already_exists"
     DUPLICATE = "duplicate"
+    CONFLICT = "conflict"
 
     # Not found reasons
     NOT_FOUND = "not_found"
@@ -65,7 +66,7 @@ class ErrorCode(str, Enum):
     """High-level error codes for the response"""
 
     VALIDATION_ERROR = "VALIDATION_ERROR"
-    ALREADY_EXISTS = "ALREADY_EXISTS"
+    ROW_ALREADY_EXISTS = "ROW_ALREADY_EXISTS"
     NOT_FOUND = "NOT_FOUND"
     UNAUTHORIZED = "UNAUTHORIZED"
     FORBIDDEN = "FORBIDDEN"
@@ -86,6 +87,7 @@ class ErrorMessage(str, Enum):
     EMPTY_FIELD = "Empty Field"
 
     RESOURCE_ALREADY_EXISTS = "Resource Already Exists"
+    CONFLICT = "Conflict"
     RESOURCE_NOT_FOUND = "Resource Not Found"
 
     EMAIL_OR_PASSWORD_INCORRECT = "Email or password is incorrect"

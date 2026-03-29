@@ -188,10 +188,10 @@ class ProfileService:
             if t == "registration":
                 api_registration = APIAddress(
                     street=str(addr.street or ""),
-                    house_number=str(getattr(addr, "house_number", "")),
+                    houseNumber=str(getattr(addr, "house_number", "")),
                     apartment=str(getattr(addr, "apartment", "") or ""),
                     country=str(getattr(addr, "country", "Poland") or "Poland"),
-                    postal_code=str(getattr(addr, "postal_code", "") or ""),
+                    postalCode=str(getattr(addr, "postal_code", "") or ""),
                     city=str(getattr(addr, "city", "") or ""),
                 )
                 addresses_for_db.append({
@@ -206,10 +206,10 @@ class ProfileService:
             elif t == "billing":
                 api_billing = APIAddress(
                     street=str(addr.street or ""),
-                    house_number=str(getattr(addr, "house_number", "")),
+                    houseNumber=str(getattr(addr, "house_number", "")),
                     apartment=str(getattr(addr, "apartment", "") or ""),
                     country=str(getattr(addr, "country", "Poland") or "Poland"),
-                    postal_code=str(getattr(addr, "postal_code", "") or ""),
+                    postalCode=str(getattr(addr, "postal_code", "") or ""),
                     city=str(getattr(addr, "city", "") or ""),
                 )
                 addresses_for_db.append({
@@ -246,12 +246,12 @@ class ProfileService:
             # Pass the explicit flag from the request into the AddressInfo
             # so the lower-level address validator can behave accordingly.
             api_info = APIAddressInfo(
-                registration=api_registration,
-                billing=api_billing,
-                billing_same_as_registration=bool(billing_same_as_registration),
+                registrationAddress=api_registration,
+                billingAddress=api_billing,
+                billingSameAsRegistration=bool(billing_same_as_registration),
             )
             # This will raise HTTPException if validation fails
-            await validate_and_save_address("", api_info)
+            await validate_and_save_address(api_info)
 
             # If client asked to copy registration -> billing, append a
             # billing copy to the list we will persist (only if a billing
