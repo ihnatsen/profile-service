@@ -6,9 +6,14 @@ Contains all Pydantic models for profile-related API requests.
 
 
 from datetime import date, datetime
-from pydantic import BaseModel, Field, field_validator
 
-from app.api.schemas.user_address_schema import Address
+from pydantic import (
+    BaseModel,
+    Field,
+    field_validator,
+)
+
+
 from app.auth.schemas.base import CamelModel
 from app.profile.schemas.profile_agreement.base import ConsentBase
 
@@ -41,7 +46,7 @@ class PersonalInfo(BaseModel):
     first_name: str = Field(..., alias="firstName")
     last_name: str = Field(..., alias="lastName")
     middle_name: str | None = Field(None, alias="middleName")
-    passport_id: str = Field(..., alias="passportID")
+    passport_id: str = Field(..., alias="passportId")
     birth_date: date = Field(..., alias="birthDate")
 
     @field_validator("first_name")
@@ -98,6 +103,46 @@ class PersonalInfo(BaseModel):
 
         return dt.date()
 
+
+class Address(BaseModel):
+    type: str | None = None
+    street: str
+    house_number: str = Field(..., alias="houseNumber")
+    apartment: str = Field(..., alias="apartment")
+    country: str = Field("Poland")
+    postal_code: str = Field(..., alias="postalCode")
+    city: str
+
+    @field_validator("street")
+    @classmethod
+    def _v_street(cls, v: str) -> str:
+        validate_street(v)
+        return v
+
+    @field_validator("house_number")
+    @classmethod
+    def _v_house_number(cls, v: str) -> str:
+        validate_house_number(v)
+        return v
+
+    @field_validator("apartment")
+    @classmethod
+    def _v_apartment(cls, v: str) -> str:
+        # Apartment is required and must be validated
+        validate_apartment(v)
+        return v
+
+    @field_validator("postal_code")
+    @classmethod
+    def _v_postal_code(cls, v: str) -> str:
+        validate_postal_code(v)
+        return v
+
+    @field_validator("city")
+    @classmethod
+    def _v_city(cls, v: str) -> str:
+        validate_city(v)
+        return v
 
 
 class RawAddress(BaseModel):

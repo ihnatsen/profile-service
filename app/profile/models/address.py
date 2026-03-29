@@ -17,7 +17,9 @@ from app.core.enums.profile_enums import AddressType
 class Address(BaseModel):
     __tablename__ = "addresses"
 
-    type: Mapped[AddressType] = mapped_column(
+    # Use Postgres ENUM type mapped to AddressType. SQLAlchemy will
+    # automatically map DB values to AddressType members.
+    address_type: Mapped[AddressType] = mapped_column(
         SAEnum(AddressType, name="address_type_enum"),
         nullable=False,
     )
@@ -36,5 +38,4 @@ class Address(BaseModel):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-
     user = relationship("User", back_populates="addresses")
