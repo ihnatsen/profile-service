@@ -1,11 +1,9 @@
 from starlette import status
 from app.core.config import settings
 from app.core.utils.user_utils import generate_secret_hash
-from app.api.user.schemas.user import AuthResult
+from app.api.user.schemas.user import CognitoAuthResult
 from app.api.user.schemas.response import (
     SetPasswordResponse,
-    SendTemporaryPasswordResponse,
-    InitiateAuthResponse,
 )
 from app.infrastructure.aws.cognito_client import get_cognito_client
 from fastapi import HTTPException
@@ -17,15 +15,14 @@ from app.enums.user_enums import (
     AuthFlow,
 )
 
-
 client = get_cognito_client()
 user_pool_id = settings.aws.user_pool_id
 clientId = settings.aws.user_pool_client_id
 client_secret = settings.aws.user_pool_client_secret
 
 
-def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordResponse:
-    response = client.admin_create_user(
+def admin_create_user(password: str, email: EmailStr):
+    return client.admin_create_user(
         MessageAction=MessageAction.SUPPRESS,
         UserPoolId=user_pool_id,
         Username=email,
@@ -35,8 +32,6 @@ def admin_create_user(password: str, email: EmailStr) -> SendTemporaryPasswordRe
         ],
         TemporaryPassword=password,
     )
-
-    return response
 
 
 def admin_set_user_password(
@@ -51,9 +46,7 @@ def admin_set_user_password(
     return SetPasswordResponse(message="Your password has been set successfully.")
 
 
-def initiate_auth(
-    email: EmailStr, password: str
-) -> InitiateAuthResponse | AuthResult:
+def initiate_auth(email: EmailStr, password: str):
     response = client.initiate_auth(
         AuthFlow=AuthFlow.USER_PASSWORD_AUTH,
         AuthParameters={
@@ -63,13 +56,26 @@ def initiate_auth(
         },
         ClientId=clientId,
     )
-    if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED:
-        return InitiateAuthResponse(
-            ChallengeName=response["ChallengeName"], Session=response["Session"]
-        )
 
-    elif response.get("AuthenticationResult") is not None:
-        return AuthResult(**response["AuthenticationResult"])
+    if response.get("ChallengeName") == ChallengeName.NEW_PASSWORD_REQUIRED:
+        return {
+            "authenticationResult": None,
+            "session": response["Session"],
+            "status": "NEW_PASSWORD_REQUIRED",
+        }
+
+    elif response.get("AuthenticationResult"):
+        auth = CognitoAuthResult(**response["AuthenticationResult"])
+
+        return {
+            "authenticationResult": {
+                "accessToken": auth.access_token,
+                "expiresIn": auth.expires_in,
+                "refreshToken": auth.refresh_token,
+            },
+            "session": None,
+            "status": "SUCCESS",
+        }
 
     else:
         raise HTTPException(
@@ -104,5 +110,5 @@ async def initiate_auth_async(email: EmailStr, password: str):
     return await run_in_threadpool(initiate_auth, email, password)
 
 
-async def user_set_password_async(email: EmailStr, new_password: str, session: str):
-    return await run_in_threadpool(user_set_password, email, new_password, session)
+async def user_set_password_async(email: EmailStr, password: str, session: str):
+    return await run_in_threadpool(user_set_password, email, password, session)

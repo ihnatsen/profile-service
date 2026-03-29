@@ -1,16 +1,18 @@
-from pydantic import BaseModel, EmailStr, field_validator, ValidationInfo
+from pydantic import EmailStr, field_validator, ValidationInfo
+
+from app.auth.schemas.base import CamelModel
 
 
-class SendTemporaryPasswordRequest(BaseModel):
+class SendTemporaryPasswordRequest(CamelModel):
     email: EmailStr
 
 
-class InitiateAuthRequest(BaseModel):
+class InitiateAuthRequest(CamelModel):
     email: EmailStr
     password: str
 
 
-class SetPasswordRequest(BaseModel):
+class SetPasswordRequest(CamelModel):
     email: EmailStr
     password: str
     confirmPassword: str

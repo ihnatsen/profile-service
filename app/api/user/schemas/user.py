@@ -1,14 +1,16 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.auth.schemas.base import CamelModel
 
 
-class AuthResult(BaseModel):
+class CognitoAuthResult(CamelModel):
     access_token: str = Field(alias="AccessToken")
     expires_in: int = Field(alias="ExpiresIn")
     token_type: str = Field(alias="TokenType")
     refresh_token: str = Field(alias="RefreshToken")
 
 
-class ValidatePassword(BaseModel):
+class ValidatePassword(CamelModel):
     min_length: int
     max_length: int
     require_uppercase: bool
@@ -17,13 +19,13 @@ class ValidatePassword(BaseModel):
     require_symbol: bool
 
 
-class AuthenticationResultModel(BaseModel):
+class AuthenticationResultModel(CamelModel):
     accessToken: str
     expiresIn: int
     refreshToken: str | None = None
 
 
-class LoginResponse(BaseModel):
+class LoginResponse(CamelModel):
     authenticationResult: AuthenticationResultModel | None
     session: str | None
     status: str
