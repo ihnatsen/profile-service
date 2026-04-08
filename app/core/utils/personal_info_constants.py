@@ -13,7 +13,7 @@ NAME_REGEX = re.compile(
     r"^[A-Za-z" + POLISH_CHARS + r"][A-Za-z" + POLISH_CHARS + r" \-']*$", re.UNICODE
 )
 PASSPORT_REGEX = re.compile(
-    r"^(?:[0-9]{7,20}|(?=[A-Z0-9]{7,20}$)(?=.*[0-9]{3,})(?=.*[A-Z])[A-Z0-9]{7,20})$"
+    r"^(?:\d{7,20}|(?=.*[A-Z])(?=(?:.*\d){3,})[A-Z0-9]{7,20})$"
 )
 # Strict DD\MM\YYYY (use backslash as separator)
 BIRTHDATE_REGEX = re.compile(
