@@ -54,6 +54,9 @@ class AppSettings(BaseSettings):
     secret_key: str
     session_expire_seconds: int
     default_email_from: str
+    # Contact Us / inquiries
+    # Optional per story note: team email configured later.
+    customer_service_team_email: Optional[str] = None
     captcha_secret: str = "default_secret"
     prod: bool = False
     debug: bool = True

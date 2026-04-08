@@ -1,0 +1,57 @@
+import pytest
+from unittest.mock import AsyncMock
+
+from app.api.endpoints import contact_us as contact_us_endpoint
+from app.contact_us.schemas import CreateInquiryRequest
+
+
+@pytest.mark.asyncio
+async def test_get_contact_us_info_success():
+    result = await contact_us_endpoint.get_contact_us_info()
+
+    assert result.email == "hello@pretty.com"
+    assert result.phone == "800 802 802"
+    assert "monday_friday" in result.workingHours
+    assert result.phoneTelUrl.startswith("tel:")
+    assert result.emailMailtoUrl == "mailto:hello@pretty.com"
+    assert "google.com/maps" in result.googleMapsUrl
+
+
+@pytest.mark.asyncio
+async def test_submit_inquiry_success(monkeypatch):
+    db = AsyncMock()
+
+    inquiry = AsyncMock()
+    inquiry.user_email = "john@example.com"
+    inquiry.user_id = None
+    inquiry.user_name = "John Doe"
+    inquiry.subject = "Subject"
+    inquiry.message = "Message"
+    inquiry.created_at = None
+    inquiry.marketing_consent = True
+
+    create_inquiry_mock = AsyncMock(return_value=inquiry)
+    send_confirmation_mock = AsyncMock()
+    send_team_notification_mock = AsyncMock()
+
+    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "create_inquiry", create_inquiry_mock)
+    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "send_confirmation_email", send_confirmation_mock)
+    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "send_team_notification_email", send_team_notification_mock)
+
+    payload = CreateInquiryRequest(
+        yourName=" John Doe ",
+        email="john@example.com",
+        subject=" Subject ",
+        message=" Message ",
+        marketingConsent=True,
+    )
+
+    result = await contact_us_endpoint.submit_inquiry(payload=payload, db=db)
+
+    assert result.message == "Message sent"
+    assert "within 24 hours" in result.subtext
+
+    create_inquiry_mock.assert_awaited_once()
+    send_confirmation_mock.assert_awaited_once_with(to="john@example.com")
+    send_team_notification_mock.assert_awaited_once()
+
