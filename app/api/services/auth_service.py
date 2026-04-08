@@ -74,11 +74,23 @@ class AuthService:
                 expires_at, password
             )
 
-            await email_service.async_send_email(
+            response = await email_service.async_send_email(
                 to=email,
                 subject=subject,
                 text=text,
                 html=html,
+            )
+
+            # Log the SES response MessageId to help debug delivery issues
+            try:
+                message_id = response.get("MessageId") if response else None
+            except Exception:
+                message_id = None
+
+            logger.info(
+                "SES send email: to=%s message_id=%s",
+                email,
+                message_id,
             )
 
         except ClientError as e:

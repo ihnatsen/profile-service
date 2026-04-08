@@ -20,6 +20,8 @@ class RedisSettings(CamelModel):
     port: int = 6379
     db: int = 0
     password: Optional[str] = None
+    socket_connect_timeout: int = 1
+    socket_timeout: int = 1
 
     def get_url(self, prod: bool) -> str:
         pwd = f":{self.password}@" if self.password else ""
@@ -41,10 +43,16 @@ class PostgresSettings(CamelModel):
 
 # AWS settings from env
 class AwsSettings(CamelModel):
+    # Common Cognito fields
     region: str
     user_pool_id: str
     user_pool_client_id: str
     user_pool_client_secret: str
+    # Optional AWS credentials - some environments provide these as
+    # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. Keep them optional so
+    # they won't cause validation errors if present in the environment.
+    access_key_id: Optional[str] = None
+    secret_access_key: Optional[str] = None
 
 
 class AppSettings(BaseSettings):
@@ -65,7 +73,12 @@ class AppSettings(BaseSettings):
 
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
-
+    # OTP settings
+    OTP_TTL_SECONDS: int = 15 * 60
+    # reCAPTCHA verification URL (override for testing or alternate providers)
+    captcha_verify_url: str = "https://www.google.com/recaptcha/api/siteverify"
+    # reCAPTCHA verification timeout (seconds)
+    captcha_verify_timeout_seconds: float = 5.0
 
     @property
     def redis_url(self) -> str:
@@ -78,7 +91,10 @@ class AppSettings(BaseSettings):
     @property
     @computed_field
     def issuer(self) -> str:
-        return f"https://cognito-idp.{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+        return (
+            "https://cognito-idp."
+            f"{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
+        )
 
     @property
     @computed_field
