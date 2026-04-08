@@ -3,11 +3,11 @@ from starlette import status
 from app.api.services.city_list import get_cities_by_prefix
 from app.api.schemas.city import CityListResponse
 
-router = APIRouter(prefix="/cities", tags=["City"])
+router = APIRouter(prefix="/address/cities", tags=["City"])
 
 
 @router.get(
-    "/",
+    "",
     response_model=CityListResponse,
     status_code=status.HTTP_200_OK,
     responses={
