@@ -57,7 +57,7 @@ async def submit_inquiry(
     )
 
     # Send confirmation email to the user.
-    await contact_us_service.send_confirmation_email(to=inquiry.user_email)
+    await contact_us_service.send_confirmation_email(to=str(inquiry.user_email))
 
     # Send notification email to customer service team (configurable later).
     team_email = getattr(settings, "customer_service_team_email", None)

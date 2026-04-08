@@ -69,12 +69,17 @@ class ContactUsService:
         )
         submitted_at_iso = submitted_at.isoformat().replace("+00:00", "Z")
 
+        inquiry_name = str(inquiry.user_name)
+        inquiry_email = str(inquiry.user_email)
+        inquiry_subject = str(inquiry.subject)
+        inquiry_message = str(inquiry.message)
+
         subject, text, html = inquiry_team_notification_template(
             user_id=str(inquiry.user_id) if inquiry.user_id else None,
-            name=inquiry.user_name,
-            email=inquiry.user_email,
-            subject_line=inquiry.subject,
-            message=inquiry.message,
+            name=inquiry_name,
+            email=inquiry_email,
+            subject_line=inquiry_subject,
+            message=inquiry_message,
             submitted_at_iso=submitted_at_iso,
             marketing_consent=bool(inquiry.marketing_consent),
         )
