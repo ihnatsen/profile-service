@@ -11,7 +11,6 @@ from app.contact_us.email_templates import (
     inquiry_team_notification_template,
 )
 from app.contact_us.models import CustomerInquiry, MarketingSubscription
-from app.core.config import settings
 from app.infrastructure.aws.email_service import email_service
 from app.logger import logger
 
