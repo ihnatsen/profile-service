@@ -94,11 +94,13 @@ def test_validate_passport_valid(raw, expected):
     "raw",
     [
         "",
-        "123",  # too short
-        "ABCDEFG",  # not enough digits
+        "123",  #to short
+        "ABCDEFG",  # only letters so invalid
+        "ABCDEFGH",  # only capital latin letters, invalid
         "ab12",  # too short
         "a" * 30,  # too long
-        "abc-12345",  # invalid char if '-' not allowed
+        "abc-12345",  # invalid char
+        "ABCDEF12",  # only 2 digits, invalid
     ],
 )
 def test_validate_passport_invalid(raw):
