@@ -9,11 +9,10 @@ from sqlalchemy import delete
 from app.core.config import settings
 from app.core.db.database import async_session_local
 from app.core.enums.profile_enums import ProfileType
+from app.core.tasks.constants import CLEANUP_INTERVAL_SECONDS
 from app.profile.models.user import User
 
 logger = logging.getLogger(__name__)
-
-_CLEANUP_INTERVAL_SECONDS = 3600  # run once per hour
 
 
 async def delete_expired_temporary_profiles() -> int:
@@ -48,4 +47,4 @@ async def run_cleanup_loop() -> None:
             await delete_expired_temporary_profiles()
         except Exception:
             logger.exception("Error during temporary profile cleanup.")
-        await asyncio.sleep(_CLEANUP_INTERVAL_SECONDS)
+        await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
