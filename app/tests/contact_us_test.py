@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock
+from pydantic import ValidationError
 
 from app.api.endpoints import contact_us as contact_us_endpoint
 from app.contact_us.schemas import CreateInquiryRequest
@@ -20,6 +21,8 @@ async def test_get_contact_us_info_success():
 @pytest.mark.asyncio
 async def test_submit_inquiry_success(monkeypatch):
     db = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
 
     inquiry = AsyncMock()
     inquiry.user_email = "john@example.com"
@@ -52,6 +55,18 @@ async def test_submit_inquiry_success(monkeypatch):
     assert "within 24 hours" in result.subtext
 
     create_inquiry_mock.assert_awaited_once()
-    send_confirmation_mock.assert_awaited_once_with(to="john@example.com")
     send_team_notification_mock.assert_awaited_once()
+    send_confirmation_mock.assert_awaited_once_with(to="john@example.com")
+    db.commit.assert_awaited_once()
+    db.refresh.assert_awaited_once_with(inquiry)
+
+
+def test_create_inquiry_request_rejects_whitespace_only_name():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="   ",
+            email="a@b.co",
+            subject="x",
+            message="y",
+        )
 

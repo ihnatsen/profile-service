@@ -44,7 +44,9 @@ class ContactUsService:
             if existing is None:
                 db.add(MarketingSubscription(email=email))
 
-        await db.commit()
+        # Flush only: caller commits after outbound email succeeds so we do not
+        # persist an inquiry when the client receives an error response.
+        await db.flush()
         await db.refresh(inquiry)
         return inquiry
 

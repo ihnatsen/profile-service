@@ -49,22 +49,27 @@ async def submit_inquiry(
     inquiry = await contact_us_service.create_inquiry(
         db=db,
         user_id=None,  # visitor flow; can be wired to auth later
-        name=payload.yourName.strip(),
-        email=str(payload.email).strip(),
-        subject=payload.subject.strip(),
-        message=payload.message.strip(),
+        name=payload.yourName,
+        email=str(payload.email),
+        subject=payload.subject,
+        message=payload.message,
         marketing_consent=bool(payload.marketingConsent),
     )
 
-    # Send confirmation email to the user.
-    await contact_us_service.send_confirmation_email(to=str(inquiry.user_email))
-
-    # Send notification email to customer service team (configurable later).
-    team_email = getattr(settings, "customer_service_team_email", None)
-    await contact_us_service.send_team_notification_email(
-        inquiry=inquiry,
-        team_email=team_email,
-    )
+    try:
+        # Team email first when configured: avoids sending user confirmation
+        # then failing team send while DB is still uncommitted.
+        team_email = getattr(settings, "customer_service_team_email", None)
+        await contact_us_service.send_team_notification_email(
+            inquiry=inquiry,
+            team_email=team_email,
+        )
+        await contact_us_service.send_confirmation_email(to=str(inquiry.user_email))
+        await db.commit()
+        await db.refresh(inquiry)
+    except Exception:
+        await db.rollback()
+        raise
 
     return CreateInquiryResponse(
         message="Message sent",
