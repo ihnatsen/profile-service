@@ -9,6 +9,7 @@ via DB-level CASCADE constraints.
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete
+from sqlalchemy.engine import CursorResult
 
 from app.core.config import settings
 from app.core.db.database import async_session_local
@@ -23,10 +24,10 @@ async def delete_expired_temporary_users() -> None:
         hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
     )
     async with async_session_local() as session:
-        result = await session.execute(
+        result: CursorResult = await session.execute(  # type: ignore[assignment]
             delete(User)
-            .where(User.profile_type == ProfileType.TEMPORARY)
-            .where(User.created_at <= cutoff)
+            .where(User.profile_type == ProfileType.TEMPORARY)  # type: ignore[arg-type]
+            .where(User.created_at <= cutoff)  # type: ignore[arg-type]
         )
         await session.commit()
 
