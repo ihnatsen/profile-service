@@ -74,8 +74,8 @@ def validate_phone(value: Any) -> str:
 
     if len(digits) > PHONE_MAX_LENGTH:
         collector.add_error(
-            reason=ErrorReason.MAX_LENGTH,
-            message=f"Phone number should not exceed {PHONE_MAX_LENGTH} digits",
+            reason=ErrorReason.FORMAT,
+            message="Phone number wrong format",
         )
 
     # parse number

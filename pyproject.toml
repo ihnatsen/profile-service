@@ -26,7 +26,9 @@ dependencies = [
     "aioboto3 (>=15.5.0,<16.0.0)",
     "pytest (>=9.0.2,<10.0.0)",
     "phonenumbers (>=9.0.23,<10.0.0)",
-    "bcrypt (<5)"
+    "bcrypt (<5)",
+    "httpx (>=0.28.1,<0.29.0)",
+    "apscheduler (>=3.10.0,<4.0.0)"
 ]
 
 [tool.poetry]
