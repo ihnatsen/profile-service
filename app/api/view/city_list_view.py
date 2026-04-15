@@ -16,8 +16,7 @@ router = APIRouter(prefix="/address/cities", tags=["City"])
             "content": {
                 "application/json": {
                     "example": {
-                        "count": 3,
-                        "data": ["Wadowice", "Walce", "Warszawa"]
+                        "cities": ["Wadowice", "Walce", "Warszawa"]
                     }
                 }
             },
@@ -37,7 +36,5 @@ async def get_cities(
 ) -> CityListResponse:
     cities = await get_cities_by_prefix(prefix)
 
-    return CityListResponse(
-        count=len(cities),
-        data=cities,
-    )
+    return CityListResponse(cities=cities)
+
