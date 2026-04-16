@@ -68,6 +68,7 @@ class AppSettings(BaseSettings):
     captcha_secret: str = "default_secret"
     prod: bool = False
     debug: bool = True
+    email_skip_send: bool = False
 
     accounts_url: Optional[HttpUrl] = None
     cards_url: Optional[HttpUrl] = None

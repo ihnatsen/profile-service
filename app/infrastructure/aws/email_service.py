@@ -53,22 +53,23 @@ class EmailService:
     async def async_send_email(
         self, to: str, subject: str, text: str, html: str | None = None
     ) -> dict[str, str]:
-        # Dev / test fallback: when running in debug mode, avoid calling SES
-        # (useful for local development or CI when SES is not configured).
+        # Explicit local/dev fallback. We intentionally do not tie this to the
+        # global DEBUG flag because DEBUG=true should not silently make email
+        # delivery look successful while skipping SES.
         try:
-            if getattr(settings, "debug", False):
+            if getattr(settings, "email_skip_send", False):
                 fake_id = f"dev-{int(time.time())}"
                 logger.info(
-                    "EmailService in debug mode: skipping SES send "
+                    "EmailService skip-send mode enabled: skipping SES send "
                     "(to=%s) message_id=%s",
                     to,
                     fake_id,
                 )
                 return {"MessageId": fake_id}
         except Exception:
-            # If settings check fails for any reason, fall back to real send
+            # If settings check fails for any reason, fall back to real send.
             logger.exception(
-                "Failed to check settings.debug for email fallback"
+                "Failed to check settings.email_skip_send for email fallback"
             )
 
         loop = asyncio.get_running_loop()
