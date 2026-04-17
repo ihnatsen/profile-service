@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, computed_field
+from pydantic import HttpUrl, computed_field, field_validator
 from typing import Optional
 from dotenv import load_dotenv
 
@@ -27,6 +27,21 @@ class RedisSettings(CamelModel):
         pwd = f":{self.password}@" if self.password else ""
         scheme = "rediss" if prod else "redis"
         return f"{scheme}://{pwd}{self.host}:{self.port}/{self.db}"
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def normalize_password(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+
+        if not isinstance(value, str):
+            return value
+
+        normalized = value.strip()
+        if normalized.lower() in {"", "none", "null", "str|none=none"}:
+            return None
+
+        return normalized
 
 
 # Postgres settings from env
