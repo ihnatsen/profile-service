@@ -44,8 +44,9 @@ async def validate_postal_matches_city(
     Errors raised:
       - detail == "validation.postalCode.mismatch" when the postal
         code is not present in the DB (or input is empty),
-      - detail == "validation.city" when the postal exists but the
-        provided city does not match any DB city for that postal code.
+      - detail == "validation.postalCode.mismatch" when the postal
+        exists but the provided city does not match any DB city for
+        that postal code.
     """
 
     if not postal or not city:
@@ -98,12 +99,11 @@ async def validate_postal_matches_city(
     # will not match 'Warszawa' unless the DB contains 'Warsaw'.
     db_cities_norm = {_normalize(r) for r in rows}
     if city_norm not in db_cities_norm:
-        # City provided by user is not in the DB list for that postal
-        # code — report an invalid city so the frontend can mark the
-        # city field specifically.
+        # The postal-code/city pair does not exist in the DB. The
+        # frontend expects this mismatch to be attached to postalCode.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="validation.city",
+            detail="validation.postalCode.mismatch",
         )
 
 
@@ -159,7 +159,7 @@ async def validate_and_save_address(body: AddressInfo) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
                 "code": "VALIDATION_ERROR",
-                "message": "Validation failed",
+                "message": "Validation fails",
                 "details": validation_errors,
             },
         )
