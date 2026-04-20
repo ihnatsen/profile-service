@@ -9,3 +9,7 @@ class SendTemporaryPasswordResponse(CamelModel):
 class SetPasswordResponse(CamelModel):
     message: str
 
+
+class SignOutResponse(CamelModel):
+    message: str
+

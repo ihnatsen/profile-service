@@ -12,6 +12,10 @@ class InitiateAuthRequest(CamelModel):
     password: str
 
 
+class SignOutRequest(CamelModel):
+    accessToken: str
+
+
 class SetPasswordRequest(CamelModel):
     email: EmailStr
     password: str

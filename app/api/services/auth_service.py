@@ -8,6 +8,7 @@ from app.infrastructure.aws.cognito_services import (
     admin_create_user_async,
     user_set_password_async,
     initiate_auth_async,
+    global_sign_out_async,
 )
 from app.infrastructure.aws.email_service import email_service
 from app.templates.email_template import temporary_password_template
@@ -129,6 +130,14 @@ class AuthService:
 
             logger.exception(f"Cognito auth error for {email}: {e}")
             raise RuntimeError("Authentication failed")
+
+    @staticmethod
+    async def sign_out(access_token: str):
+        try:
+            await global_sign_out_async(access_token)
+        except ClientError as e:
+            logger.exception(f"Cognito sign out error: {e}")
+            raise RuntimeError("Failed to sign out")
 
     @staticmethod
     async def set_new_password(email: EmailStr, password: str, session: str):

@@ -102,6 +102,10 @@ def user_set_password(
     )
 
 
+def global_sign_out(access_token: str):
+    return client.global_sign_out(AccessToken=access_token)
+
+
 async def admin_create_user_async(password: str, email: EmailStr):
     return await run_in_threadpool(admin_create_user, password, email)
 
@@ -112,3 +116,7 @@ async def initiate_auth_async(email: EmailStr, password: str):
 
 async def user_set_password_async(email: EmailStr, password: str, session: str):
     return await run_in_threadpool(user_set_password, email, password, session)
+
+
+async def global_sign_out_async(access_token: str):
+    return await run_in_threadpool(global_sign_out, access_token)

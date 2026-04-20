@@ -4,10 +4,12 @@ from app.api.user.schemas.request import (
     SetPasswordRequest,
     InitiateAuthRequest,
     SendTemporaryPasswordRequest,
+    SignOutRequest,
 )
 from app.api.user.schemas.response import (
     SetPasswordResponse,
     SendTemporaryPasswordResponse,
+    SignOutResponse,
 )
 from app.api.user.schemas.user import LoginResponse
 
@@ -65,4 +67,27 @@ async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
     except RuntimeError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
+
+
+async def sign_out_view(request: SignOutRequest) -> SignOutResponse:
+    """Sign out user by invalidating Cognito access token."""
+    access_token = request.accessToken.strip()
+
+    if access_token.startswith("Bearer "):
+        access_token = access_token.removeprefix("Bearer ").strip()
+
+    if not access_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Access token is required",
+        )
+
+    try:
+        await AuthService.sign_out(access_token)
+        return SignOutResponse(message="Signed out successfully")
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
         )
