@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contact_us.email_templates import (
@@ -37,12 +37,17 @@ class ContactUsService:
         )
         db.add(inquiry)
 
+        existing = await db.scalar(
+            select(MarketingSubscription).where(MarketingSubscription.email == email)
+        )
         if marketing_consent:
-            existing = await db.scalar(
-                select(MarketingSubscription).where(MarketingSubscription.email == email)
-            )
             if existing is None:
                 db.add(MarketingSubscription(email=email))
+        elif existing is not None:
+            # Latest checkbox state should win for the same email.
+            await db.execute(
+                delete(MarketingSubscription).where(MarketingSubscription.email == email)
+            )
 
         # Flush only: caller commits after outbound email succeeds so we do not
         # persist an inquiry when the client receives an error response.
