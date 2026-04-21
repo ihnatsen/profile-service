@@ -18,8 +18,8 @@ class ContactUsInfoResponse(BaseModel):
 class CreateInquiryRequest(BaseModel):
     yourName: str = Field(..., min_length=1, max_length=120)
     email: EmailStr
-    subject: str = Field(..., min_length=1, max_length=200)
-    message: str = Field(..., min_length=1, max_length=4000)
+    subject: str = Field(..., min_length=1, max_length=100)
+    message: str = Field(..., min_length=1, max_length=5000)
     marketingConsent: bool = False
 
     @field_validator("yourName", "subject", "message", mode="before")
@@ -33,7 +33,7 @@ class CreateInquiryRequest(BaseModel):
     @classmethod
     def strip_email(cls, v: Any) -> Any:
         if isinstance(v, str):
-            return v.strip()
+            return v.strip().lower()
         return v
 
 

@@ -70,3 +70,35 @@ def test_create_inquiry_request_rejects_whitespace_only_name():
             message="y",
         )
 
+
+def test_create_inquiry_request_lowercases_email():
+    payload = CreateInquiryRequest(
+        yourName="John",
+        email="John.Doe@Example.COM",
+        subject="Hello",
+        message="Message",
+    )
+
+    assert str(payload.email) == "john.doe@example.com"
+
+
+def test_create_inquiry_request_rejects_subject_longer_than_100():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="John",
+            email="a@b.co",
+            subject="x" * 101,
+            message="y",
+        )
+
+
+def test_create_inquiry_request_accepts_message_up_to_5000():
+    payload = CreateInquiryRequest(
+        yourName="John",
+        email="a@b.co",
+        subject="Valid",
+        message="x" * 5000,
+    )
+
+    assert len(payload.message) == 5000
+
