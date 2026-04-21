@@ -1,8 +1,6 @@
 import os
 import asyncio
 
-import pytest
-
 os.environ["DEBUG"] = "true"
 
 from app.infrastructure.aws import email_service as email_module

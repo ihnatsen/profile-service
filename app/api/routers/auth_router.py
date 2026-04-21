@@ -4,6 +4,7 @@ from app.api.view.auth_view import (
     send_temporary_password_view,
     user_log_in_view,
     set_password_view,
+    sign_out_view,
 )
 
 
@@ -12,12 +13,14 @@ from app.api.user.schemas.request import (
     SendTemporaryPasswordRequest,
     InitiateAuthRequest,
     SetPasswordRequest,
+    SignOutRequest,
 )
 
 
 from app.api.user.schemas.response import (
     SendTemporaryPasswordResponse,
     SetPasswordResponse,
+    SignOutResponse,
 )
 
 router = APIRouter(prefix="/auth", tags=["User"])
@@ -48,3 +51,8 @@ async def login(request: InitiateAuthRequest, response: Response):
 @router.post("/password/permanent", response_model=SetPasswordResponse)
 async def user_set_password(request: SetPasswordRequest):
     return await set_password_view(request=request)
+
+
+@router.post("/sign-out", response_model=SignOutResponse)
+async def sign_out(request: SignOutRequest):
+    return await sign_out_view(request=request)
