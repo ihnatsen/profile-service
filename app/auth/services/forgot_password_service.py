@@ -5,7 +5,6 @@ from pydantic import EmailStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.exceptions import CognitoError
 from app.auth.models.password_reset_token import PasswordResetToken
 from app.auth.services.cognito_service import CognitoService
 from app.core.config import settings
