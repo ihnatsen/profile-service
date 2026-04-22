@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends
 
 from app.auth.helpers.dependencies import get_cognito_service, get_profile_service
 from app.auth.helpers.password_validator import validate_password
@@ -28,12 +28,12 @@ async def forgot_password(
     return SuccessMessageResponse(message="If the email exists, a reset link was sent")
 
 
-@router.get(
+@router.post(
     "/validate-token",
     response_model=SuccessMessageResponse,
 )
 async def validate_reset_token(
-    token: str = Query(...),
+    token: str = Body(...),
     cognito: CognitoService = Depends(get_cognito_service),
     profile_service: ProfileService = Depends(get_profile_service),
 ) -> SuccessMessageResponse:
