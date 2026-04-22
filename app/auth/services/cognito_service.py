@@ -93,14 +93,39 @@ class CognitoService:
                     msg = error_messages[error_code]
                     raise ValidationException(
                         details={field: [ErrorDetail(key=field, message=msg)]},
-                        message=ErrorMessage.VALIDATION_ERROR
+                        message=ErrorMessage.VALIDATION_ERROR,
                     )
 
-                # Fallback for any other Cognito error
                 raise ValidationException(
                     details={"confirmation_code": [ErrorDetail(
                         key="code",
-                        message="Password reset failed. Please try again."
+                        message="Password reset failed. Please try again.",
                     )]},
-                    message=ErrorMessage.VALIDATION_ERROR
+                    message=ErrorMessage.VALIDATION_ERROR,
+                )
+
+    async def reset_password_with_token(self, email: str, new_password: str) -> None:
+        """
+        Sets a new password for user via Cognito admin API.
+        Used for token-based password reset flow.
+        """
+        async with await self._get_client() as client:
+            params = {
+                "UserPoolId": self.user_pool_id,
+                "Username": email,
+                "Password": new_password,
+                "Permanent": True,
+            }
+            try:
+                await client.admin_set_user_password(**params)
+            except ClientError as err:
+                error_code = err.response.get("Error", {}).get("Code")
+                if error_code == "UserNotFoundException":
+                    raise ValidationException(
+                        details={"email": [ErrorDetail(key="email", message="No user found with this email.")]},
+                        message=ErrorMessage.VALIDATION_ERROR,
+                    )
+                raise ValidationException(
+                    details={"token": [ErrorDetail(key="token", message="Password reset failed. Please try again.")]},
+                    message=ErrorMessage.VALIDATION_ERROR,
                 )

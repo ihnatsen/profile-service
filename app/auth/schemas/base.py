@@ -36,3 +36,8 @@ class UserProfileInfo(CamelModel):
     email: str
     type: str
     is_blocked: bool
+
+class TokenPasswordResetSchema(CamelModel):
+    token: str
+    new_password: str
+    confirm_password: str

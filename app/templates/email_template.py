@@ -77,3 +77,28 @@ async def temporary_password_template(
     </html>
     """
     return subject, text, html
+
+def password_reset_link_template(reset_link: str) -> tuple[str, str, str]:
+    subject = "Password Reset Request"
+    text = (
+        f"You requested a password reset for your PRetty Bank account.\n"
+        f"Click the link below to reset your password:\n"
+        f"{reset_link}\n"
+        f"This link will expire in 30 minutes and can only be used once.\n"
+        f"If you didn't request this, you can safely ignore this email.\n"
+        f"Kind regards,\n"
+        f"PRetty Bank"
+    )
+    html = f"""
+    <html>
+        <body>
+            <p>You requested a password reset for your <b>PRetty Bank</b> account.</p>
+            <p>Click the link below to reset your password:</p>
+            <p><a href="{reset_link}">Reset Password</a></p>
+            <p>This link will expire in <b>30 minutes</b> and can only be used once.</p>
+            <p>If you didn't request this, you can safely ignore this email.</p>
+            <p>Kind regards,<br>PRetty Bank</p>
+        </body>
+    </html>
+    """
+    return subject, text, html
