@@ -94,6 +94,7 @@ class AppSettings(BaseSettings):
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
     # OTP settings
     OTP_TTL_SECONDS: int = 15 * 60
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
     # reCAPTCHA verification URL (override for testing or alternate providers)
     captcha_verify_url: str = "https://www.google.com/recaptcha/api/siteverify"
     # reCAPTCHA verification timeout (seconds)

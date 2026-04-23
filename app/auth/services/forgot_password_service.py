@@ -5,6 +5,7 @@ from pydantic import EmailStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.helpers.reset_link import build_reset_link
 from app.auth.models.password_reset_token import PasswordResetToken
 from app.auth.services.cognito_service import CognitoService
 from app.core.config import settings
@@ -15,8 +16,6 @@ from app.core.exceptions.custom_exceptions import ValidationException
 from app.otp.helpers.send_email import async_send_email
 from app.profile.helpers.contact_info_validators import validate_email
 from app.templates.email_template import password_reset_link_template
-
-TOKEN_EXPIRE_MINUTES = 30
 
 
 class ForgotPasswordService:
@@ -34,7 +33,9 @@ class ForgotPasswordService:
 
         # Generate secure token
         token = secrets.token_urlsafe(32)
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_EXPIRE_MINUTES)
+        expires_at = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+        )
 
         # Store token in DB
         reset_token = PasswordResetToken(
@@ -48,21 +49,15 @@ class ForgotPasswordService:
         await db.commit()
 
         # Send reset link via email
-        reset_link = f"{settings.accounts_url}reset-password?token={token}"
+        reset_link = build_reset_link(token)
         subject, text, html = password_reset_link_template(reset_link)
 
         try:
             await async_send_email(to=email_str, subject=subject, text=text, html=html)
         except Exception:
-            # Do not expose email sending failure
             pass
 
     async def validate_token(self, token: str, db: AsyncSession) -> str:
-        """
-        Validates token — checks existence, expiry, and single-use.
-        Returns email if valid.
-        Raises ValidationException if invalid.
-        """
         result = await db.execute(
             select(PasswordResetToken).where(PasswordResetToken.token == token)
         )
@@ -91,10 +86,6 @@ class ForgotPasswordService:
     async def reset_password_with_token(
         self, token: str, new_password: str, confirm_password: str, db: AsyncSession
     ) -> None:
-        """
-        Validates token, checks passwords match, resets password via Cognito,
-        and marks token as used.
-        """
         if new_password != confirm_password:
             raise ValidationException(
                 details={"confirmPassword": [ErrorDetail(key="confirmPassword", message="Passwords do not match.")]},
@@ -103,10 +94,8 @@ class ForgotPasswordService:
 
         email = await self.validate_token(token, db)
 
-        # Reset password via Cognito
         await self.cognito.reset_password_with_token(email, new_password)
 
-        # Mark token as used — single-use behavior
         await db.execute(
             update(PasswordResetToken)
             .where(PasswordResetToken.token == token)
