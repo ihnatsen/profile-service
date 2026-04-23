@@ -16,7 +16,7 @@ class ContactUsInfoResponse(BaseModel):
 
 
 class CreateInquiryRequest(BaseModel):
-    yourName: str = Field(..., min_length=1, max_length=120)
+    yourName: str = Field(..., min_length=2, max_length=30)
     email: EmailStr
     subject: str = Field(..., min_length=1, max_length=100)
     message: str = Field(..., min_length=1, max_length=5000)
@@ -34,6 +34,14 @@ class CreateInquiryRequest(BaseModel):
     def strip_email(cls, v: Any) -> Any:
         if isinstance(v, str):
             return v.strip().lower()
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_length(cls, v: EmailStr) -> EmailStr:
+        email_value = str(v)
+        if not 6 <= len(email_value) <= 55:
+            raise ValueError("Email must be between 6 and 55 characters long")
         return v
 
 
