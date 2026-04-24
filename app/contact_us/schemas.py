@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -28,6 +29,24 @@ class CreateInquiryRequest(BaseModel):
         if isinstance(v, str):
             return v.strip()
         return v
+
+    @field_validator("yourName", mode="before")
+    @classmethod
+    def normalize_name(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            return " ".join(part.capitalize() for part in v.split())
+        return v
+
+    @field_validator("subject", "message", mode="before")
+    @classmethod
+    def normalize_sentence_case(cls, v: Any) -> Any:
+        if not isinstance(v, str):
+            return v
+        text = v.strip().lower()
+        if not text:
+            return text
+        # Capitalize first letter and the first letter after sentence-ending punctuation.
+        return re.sub(r"(^|[.!?]\s+)(\w)", lambda m: f"{m.group(1)}{m.group(2).upper()}", text)
 
     @field_validator("email", mode="before")
     @classmethod

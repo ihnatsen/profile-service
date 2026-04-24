@@ -102,6 +102,29 @@ def test_create_inquiry_request_lowercases_email():
     assert str(payload.email) == "john.doe@example.com"
 
 
+def test_create_inquiry_request_normalizes_name_to_title_case():
+    payload = CreateInquiryRequest(
+        yourName=" tOnY   sOpRaNo ",
+        email="john@example.com",
+        subject="hello",
+        message="message",
+    )
+
+    assert payload.yourName == "Tony Soprano"
+
+
+def test_create_inquiry_request_normalizes_subject_and_message_sentence_case():
+    payload = CreateInquiryRequest(
+        yourName="John",
+        email="john@example.com",
+        subject=" hELLo wORLd. hOW are You? ",
+        message=" first sentence. second sentence! third sentence? ",
+    )
+
+    assert payload.subject == "Hello world. How are you?"
+    assert payload.message == "First sentence. Second sentence! Third sentence?"
+
+
 def test_create_inquiry_request_rejects_email_shorter_than_6():
     with pytest.raises(ValidationError):
         CreateInquiryRequest(
