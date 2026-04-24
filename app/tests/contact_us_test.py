@@ -71,6 +71,26 @@ def test_create_inquiry_request_rejects_whitespace_only_name():
         )
 
 
+def test_create_inquiry_request_rejects_name_shorter_than_2():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="J",
+            email="john@example.com",
+            subject="x",
+            message="y",
+        )
+
+
+def test_create_inquiry_request_rejects_name_longer_than_30():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="x" * 31,
+            email="john@example.com",
+            subject="x",
+            message="y",
+        )
+
+
 def test_create_inquiry_request_lowercases_email():
     payload = CreateInquiryRequest(
         yourName="John",
@@ -80,6 +100,27 @@ def test_create_inquiry_request_lowercases_email():
     )
 
     assert str(payload.email) == "john.doe@example.com"
+
+
+def test_create_inquiry_request_rejects_email_shorter_than_6():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="John",
+            email="a@b.c",
+            subject="Hello",
+            message="Message",
+        )
+
+
+def test_create_inquiry_request_rejects_email_longer_than_55():
+    long_local = "a" * 45
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="John",
+            email=f"{long_local}@example.com",
+            subject="Hello",
+            message="Message",
+        )
 
 
 def test_create_inquiry_request_rejects_subject_longer_than_100():
