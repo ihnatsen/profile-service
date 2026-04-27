@@ -5,6 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.profile.helpers.contact_info_validators import validate_email
+
 
 class ContactUsInfoResponse(BaseModel):
     workingHours: dict[str, str]
@@ -52,15 +54,7 @@ class CreateInquiryRequest(BaseModel):
     @classmethod
     def strip_email(cls, v: Any) -> Any:
         if isinstance(v, str):
-            return v.strip().lower()
-        return v
-
-    @field_validator("email")
-    @classmethod
-    def validate_email_length(cls, v: EmailStr) -> EmailStr:
-        email_value = str(v)
-        if not 6 <= len(email_value) <= 55:
-            raise ValueError("Email must be between 6 and 55 characters long")
+            return validate_email(v.strip().lower())
         return v
 
 

@@ -146,6 +146,16 @@ def test_create_inquiry_request_rejects_email_longer_than_55():
         )
 
 
+def test_create_inquiry_request_rejects_cyrillic_email():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="John",
+            email="тест@example.com",
+            subject="Hello",
+            message="Message",
+        )
+
+
 def test_create_inquiry_request_rejects_subject_longer_than_100():
     with pytest.raises(ValidationError):
         CreateInquiryRequest(
