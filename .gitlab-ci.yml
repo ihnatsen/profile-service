@@ -39,16 +39,20 @@ sonarqube:
   image:
     name: sonarsource/sonar-scanner-cli:latest
     entrypoint: [""]
-  needs:
-    - job: coverage
-      artifacts: true
+  dependencies:
+    - coverage
 
   script:
+    - pwd
+    - ls -la
+    - ls -la coverage
+    - test -s coverage/coverage.xml
     - >
       sonar-scanner
       -Dsonar.projectKey=pretty2-python-profile-service-dev
       -Dsonar.sources=app
       -Dsonar.tests=tests,app/tests
-      -Dsonar.python.coverage.reportPaths=$CI_PROJECT_DIR/coverage/coverage.xml
+      -Dsonar.python.coverage.reportPaths=coverage/coverage.xml
+      -Dsonar.python.version=3.12
       -Dsonar.host.url=$SONAR_HOST_URL
       -Dsonar.login=$SONAR_TOKEN
