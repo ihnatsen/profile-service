@@ -7,6 +7,7 @@ venv/
 .coverage
 htmlcov/
 coverage/
+coverage/.coverage
 compose.yml
 .env.template
 
