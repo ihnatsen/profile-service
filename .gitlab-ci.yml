@@ -24,7 +24,10 @@ coverage:
 
   script:
     - mkdir -p coverage
-    - poetry run pytest --cov=. --cov-report=xml:coverage/coverage.xml
+    - poetry run pytest --cov=app --cov-report=xml:coverage/coverage.xml
+    - test -s coverage/coverage.xml
+    - ls -la coverage
+    - poetry run python -c "from pathlib import Path; print('\n'.join(Path('coverage/coverage.xml').read_text().splitlines()[:20]))"
 
   artifacts:
     paths:
@@ -36,9 +39,16 @@ sonarqube:
   image:
     name: sonarsource/sonar-scanner-cli:latest
     entrypoint: [""]
+  needs:
+    - job: coverage
+      artifacts: true
 
   script:
-    - sonar-scanner -Dsonar.python.coverage.reportPaths=$CI_PROJECT_DIR/coverage/coverage.xml
-
-  dependencies:
-    - coverage
+    - >
+      sonar-scanner
+      -Dsonar.projectKey=pretty2-python-profile-service-dev
+      -Dsonar.sources=app
+      -Dsonar.tests=tests,app/tests
+      -Dsonar.python.coverage.reportPaths=$CI_PROJECT_DIR/coverage/coverage.xml
+      -Dsonar.host.url=$SONAR_HOST_URL
+      -Dsonar.login=$SONAR_TOKEN
