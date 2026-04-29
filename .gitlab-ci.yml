@@ -1,0 +1,44 @@
+stages:
+  - test
+  - coverage
+  - sonarqube
+
+test:
+  stage: test
+  image: python:3.12
+
+  before_script:
+    - pip install poetry
+    - poetry install
+
+  script:
+    - poetry run pytest
+
+coverage:
+  stage: coverage
+  image: python:3.12
+
+  before_script:
+    - pip install poetry
+    - poetry install
+
+  script:
+    - mkdir -p coverage
+    - poetry run pytest --cov=app --cov-report=xml:coverage/coverage.xml
+
+  artifacts:
+    paths:
+      - coverage/coverage.xml
+    expire_in: 1 day
+
+sonarqube:
+  stage: sonarqube
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+
+  script:
+    - sonar-scanner -Dsonar.python.coverage.reportPaths=$CI_PROJECT_DIR/coverage/coverage.xml
+
+  dependencies:
+    - coverage
