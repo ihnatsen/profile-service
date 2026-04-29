@@ -24,7 +24,7 @@ coverage:
 
   script:
     - mkdir -p coverage
-    - poetry run pytest --cov=app --cov-report=xml:coverage/coverage.xml
+    - poetry run pytest --cov=. --cov-report=xml:coverage/coverage.xml
 
   artifacts:
     paths:
