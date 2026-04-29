@@ -25,6 +25,7 @@ from app.core.exceptions.custom_exceptions import (
 from app.otp.helpers.get_redis import get_redis
 from app.otp.schemas.request import OTPValidateRequest, OTPGenerateRequest
 from app.otp.services.otp_service import OTPService
+from app.core.utils import blocked_until
 
 
 router = APIRouter(prefix="/otp", tags=["OTP"])
@@ -80,6 +81,15 @@ async def generate_otp_endpoint(
                 "code": "COOLDOWN_ACTIVE",
                 "message": f"Please wait {e.seconds} seconds before trying again",
                 "details": {"cooldown_seconds": e.seconds},
+            },
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    except OTPLockedError as e:
+        return JSONResponse(
+            {
+                "code": "USER_BLOCKED",
+                "message": "Too many failed attempts. Please try again later.",
+                "details": {"blocked_until": blocked_until(e.seconds)},
             },
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
@@ -146,17 +156,13 @@ async def validate_otp_endpoint(
             status_code=status.HTTP_400_BAD_REQUEST,
         )
     except OTPLockedError as e:
-        # compute blocked_until for details
-        import datetime
-
-        blocked_until = (datetime.datetime.utcnow() + datetime.timedelta(seconds=e.seconds)).isoformat() + "Z"
         return JSONResponse(
             {
                 "code": "USER_BLOCKED",
                 "message": "Too many failed attempts. Please try again later.",
-                "details": {"blocked_until": blocked_until},
+                "details": {"blocked_until": blocked_until(e.seconds)},
             },
-            status_code=status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
     except OTPInvalidError as e:
         # invalid 6-digit code
@@ -172,7 +178,7 @@ async def validate_otp_endpoint(
                 "message": "Invalid or expired OTP code",
                 "details": {"attempts_remaining": attempts},
             },
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_400_BAD_REQUEST,
         )
     except OTPStorageError:
         return JSONResponse(
