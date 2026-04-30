@@ -1,0 +1,12 @@
+.build-template:
+  before_script:
+    - apk --update --no-cache add aws-cli
+    - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $ECR_REGISTRY
+    - echo "$AND_DOCKER_REGISTRY_RW_PASS" | docker login -u nexus "$AND_DOCKER_PROXY_REGISTRY" --password-stdin
+  script:
+    - docker build --tag $ECR_REGISTRY/pretty-$CI_COMMIT_BRANCH/$APP-$CI_COMMIT_BRANCH:$CI_COMMIT_BRANCH
+      -f Dockerfile
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --build-arg AND_DOCKER_PROXY_REGISTRY_NAME=$AND_DOCKER_PROXY_REGISTRY_NAME .
+    - docker push $ECR_REGISTRY/pretty-$CI_COMMIT_BRANCH/$APP-$CI_COMMIT_BRANCH:$CI_COMMIT_BRANCH
+    - docker rmi -f $ECR_REGISTRY/pretty-$CI_COMMIT_BRANCH/$APP-$CI_COMMIT_BRANCH:$CI_COMMIT_BRANCH || true

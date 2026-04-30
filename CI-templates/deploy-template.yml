@@ -1,0 +1,4 @@
+.deploy-template:
+  script:
+    - pip install awscli
+    - aws ecs update-service --cluster paas-pretty-$CI_COMMIT_BRANCH --service profile-service-service-$CI_COMMIT_BRANCH --force-new-deployment --region us-east-1
