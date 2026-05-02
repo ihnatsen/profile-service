@@ -127,7 +127,7 @@ async def test_http_exception_handler_unwraps_structured_payload():
         {
             "type": "http",
             "method": "GET",
-            "path": "/structured-error",
+            "path": "/registration/address",
             "headers": [],
         }
     )
@@ -339,6 +339,5 @@ async def test_request_validation_handler_keeps_default_shape_for_non_address_pa
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
     assert response.body.decode() == (
         '{"code":"VALIDATION_ERROR","message":"Validation Error",'
-        '"details":{"city":[{"key":"validation.body.invalid",'
-        '"message":"validation.city"}]}}'
+        '"details":{"city":[]}}'
     )

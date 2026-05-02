@@ -1,0 +1,18 @@
+[run]
+source = app
+omit =
+    alembic/*
+    app/tests/*
+    tests/*
+    .venv/*
+    venv/*
+    conftest.py
+
+[report]
+omit =
+    alembic/*
+    app/tests/*
+    tests/*
+    .venv/*
+    venv/*
+    conftest.py

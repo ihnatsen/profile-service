@@ -48,9 +48,7 @@ class OTPService:
             lock_ttl = 0
 
         if lock_ttl and lock_ttl > 0:
-            # Reuse ResendCooldownError so front-end sees seconds and disables
-            # the resend button during lockout.
-            raise ResendCooldownError(seconds=lock_ttl)
+            raise OTPLockedError(lock_ttl)
 
         # Rate limiter / cooldown checks using TemporaryUserCache
         cache = TemporaryUserCache(self.repo.redis)

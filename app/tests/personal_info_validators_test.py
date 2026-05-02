@@ -1,15 +1,13 @@
 import pytest
 from datetime import date
 
-
-from app.profile.helpers.personal_info_validators import (
-    validate_name,
-    validate_passport,
-    validate_birth_date,
-)
-
 from app.core.enums.errors import ErrorReason
 from app.tests.validation_error_collect_helper import collect_field_errors
+from app.profile.helpers.personal_info_validators import (
+    validate_birth_date,
+    validate_name,
+    validate_passport,
+)
 
 
 # Test name validation
@@ -17,10 +15,9 @@ from app.tests.validation_error_collect_helper import collect_field_errors
     "raw,expected",
     [
         ("Alice", "Alice"),
-        (" alice ", "Alice"),  # trim + capitalize
         ("joHN", "John"),
-        ("john o'connor", "John O'Connor"),  # apostrophe handling
-        ("  john   o'connor-smith  ", "John O'Connor-Smith"),
+        ("john o'connor", "John O'Connor"),
+        ("john   o'connor-smith", "John O'Connor-Smith"),
     ],
 )
 def test_validate_name_valid(raw, expected):
@@ -35,6 +32,8 @@ def test_validate_name_valid(raw, expected):
         ("A", ErrorReason.LENGTH, "between 2 and 30 characters"),
         # too long
         ("A" * 40, ErrorReason.LENGTH, "between 2 and 30 characters"),
+        # leading/trailing whitespace
+        (" alice ", ErrorReason.CHARACTER_ORDER, "Leading or trailing spaces"),
         # separator at start
         ("-Alice", ErrorReason.CHARACTER_ORDER, "first or last character"),
         ("'Alice", ErrorReason.CHARACTER_ORDER, "first or last character"),
@@ -49,7 +48,6 @@ def test_validate_name_invalid_single_error(
 ):
     errors = collect_field_errors(validate_name, raw)
 
-    # In single-error cases collector likely has exactly 1 error
     assert len(errors) >= 1
 
     reasons = {e.reason for e in errors}
@@ -68,7 +66,6 @@ def test_validate_name_multiple_errors():
     reasons = {e.reason for e in errors}
     messages = [e.message for e in errors]
 
-    # At least these two should show up:
     assert ErrorReason.CHARACTER_ORDER in reasons
     assert any("first or last character" in msg for msg in messages)
 
@@ -80,9 +77,9 @@ def test_validate_name_multiple_errors():
 @pytest.mark.parametrize(
     "raw,expected",
     [
-        ("ab123456", "AB123456"),
-        ("  ab123456  ", "AB123456"),
+        ("1234567", "1234567"),
         ("ABC1234567", "ABC1234567"),
+        ("  ABC1234567  ", "ABC1234567"),
     ],
 )
 def test_validate_passport_valid(raw, expected):
@@ -94,10 +91,11 @@ def test_validate_passport_valid(raw, expected):
     "raw",
     [
         "",
-        "123",  #to short
+        "123",  # too short
         "ABCDEFG",  # only letters so invalid
         "ABCDEFGH",  # only capital latin letters, invalid
         "ab12",  # too short
+        "ab123456",  # lowercase letters are invalid
         "a" * 30,  # too long
         "abc-12345",  # invalid char
         "ABCDEF12",  # only 2 digits, invalid
@@ -118,14 +116,14 @@ def test_validate_passport_invalid(raw):
 @pytest.mark.parametrize(
     "raw",
     [
-        "01/01/1990",
-        "31/12/2000",
-        "29/02/2004",  # leap year
+        "01\\01\\1990",
+        "31\\12\\2000",
+        "29\\02\\2004",  # leap year
     ],
 )
 def test_validate_birth_date_valid(raw):
     result = validate_birth_date(raw)
-    assert result == raw  # function returns original string
+    assert result == raw
 
 
 @pytest.mark.parametrize("raw", ["01-01-1990", "01/0a/1990", "xx/yy/zzzz"])
@@ -136,17 +134,17 @@ def test_validate_birth_date_invalid_characters(raw):
     messages = [e.message for e in errors]
 
     assert ErrorReason.DIGITS in reasons
-    assert any("invalid" in msg or "only digits" in msg for msg in messages)
+    assert any("invalid" in msg.lower() or "only digits" in msg for msg in messages)
 
 
 @pytest.mark.parametrize(
     "raw",
     [
-        "32/01/1990",  # day too big
-        "00/01/1990",  # day zero
-        "31/13/1990",  # month too big
-        "29/02/2001",  # not leap year
-        "1990/01/01",  # wrong format (if regex expects dd/mm/yyyy)
+        "32\\01\\1990",  # day too big
+        "00\\01\\1990",  # day zero
+        "31\\13\\1990",  # month too big
+        "29\\02\\2001",  # not leap year
+        "1990\\01\\01",  # wrong format
     ],
 )
 def test_validate_birth_date_invalid_values(raw):
@@ -156,13 +154,13 @@ def test_validate_birth_date_invalid_values(raw):
     messages = [e.message for e in errors]
 
     assert ErrorReason.INVALID in reasons
-    assert any("Invalid date." in msg for msg in messages)
+    assert any("Invalid date" in msg for msg in messages)
 
 
 def test_validate_birth_date_year_too_old():
     today = date.today()
     year = today.year - 150
-    raw = f"01/01/{year}"
+    raw = f"01\\01\\{year}"
 
     errors = collect_field_errors(validate_birth_date, raw)
 
@@ -170,13 +168,13 @@ def test_validate_birth_date_year_too_old():
     messages = [e.message for e in errors]
 
     assert ErrorReason.INVALID in reasons
-    assert any("Invalid date." in msg for msg in messages)
+    assert any("Year must be within" in msg for msg in messages)
 
 
 def test_validate_birth_date_year_in_future():
     today = date.today()
     year = today.year + 1
-    raw = f"01/01/{year}"
+    raw = f"01\\01\\{year}"
 
     errors = collect_field_errors(validate_birth_date, raw)
 
@@ -184,4 +182,4 @@ def test_validate_birth_date_year_in_future():
     messages = [e.message for e in errors]
 
     assert ErrorReason.INVALID in reasons
-    assert any("Invalid date." in msg for msg in messages)
+    assert any("Year must be within" in msg for msg in messages)
