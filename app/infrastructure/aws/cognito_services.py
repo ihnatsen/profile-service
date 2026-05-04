@@ -46,6 +46,15 @@ def admin_set_user_password(
     return SetPasswordResponse(message="Your password has been set successfully.")
 
 
+def admin_set_temporary_password(password: str, email: EmailStr) -> None:
+    client.admin_set_user_password(
+        UserPoolId=user_pool_id,
+        Username=email,
+        Password=password,
+        Permanent=False,
+    )
+
+
 def initiate_auth(email: EmailStr, password: str):
     response = client.initiate_auth(
         AuthFlow=AuthFlow.USER_PASSWORD_AUTH,
@@ -108,6 +117,10 @@ def global_sign_out(access_token: str):
 
 async def admin_create_user_async(password: str, email: EmailStr):
     return await run_in_threadpool(admin_create_user, password, email)
+
+
+async def admin_set_temporary_password_async(password: str, email: EmailStr):
+    return await run_in_threadpool(admin_set_temporary_password, password, email)
 
 
 async def initiate_auth_async(email: EmailStr, password: str):
