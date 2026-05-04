@@ -1,0 +1,26 @@
+.coverage-tests-template:
+  image: $AND_DOCKER_PROXY_REGISTRY_NAME/python:3.12-slim
+  before_script:
+    - export $(grep -v '^#' $AND_ENV_DEV | xargs -0) > /dev/null
+    - export AWS_EC2_METADATA_DISABLED=true
+    - export AWS_ACCESS_KEY_ID=testing
+    - export AWS_SECRET_ACCESS_KEY=testing
+    - export AWS_DEFAULT_REGION=us-east-1
+    - pip install --upgrade pip
+    - pip install --no-cache-dir poetry && poetry config virtualenvs.create false
+    - poetry install --no-root
+  script:
+    - mkdir -p coverage
+    - coverage run -m pytest || true
+    - coverage xml -o $CI_PROJECT_DIR/coverage/coverage.xml
+    - test -s $CI_PROJECT_DIR/coverage/coverage.xml
+    - coverage report
+  artifacts:
+    when: always
+    paths:
+      - $CI_PROJECT_DIR/coverage/coverage.xml
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/coverage.xml
+    expire_in: 1 day

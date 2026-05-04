@@ -1,0 +1,22 @@
+.sonar-check-template:
+  image:
+    name: $AND_DOCKER_PROXY_REGISTRY_NAME/sonarsource/sonar-scanner-cli:4.8
+  variables:
+    SONAR_PROJECT_BASE_DIR: "$CI_PROJECT_DIR"
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+    GITLAB_TOKEN: "$AND_PASS"
+    GITLAB_USER: "$AND_USER"
+  cache:
+    key: "${CI_JOB_NAME}-sonar"
+    paths:
+      - .sonar/cache
+  script:
+    - test -s $CI_PROJECT_DIR/coverage/coverage.xml
+    - /usr/bin/entrypoint.sh sonar-scanner -Dproject.settings=$CI_PROJECT_DIR/sonar-project.properties
+      -Dsonar.projectKey=$PROJECT-$APP1
+      -Dsonar.projectName=$PROJECT-$APP1
+      -Dsonar.links.ci=$CI_PIPELINE_URL
+      -Dsonar.language=python
+      -Dsonar.python.version=3.12
+      -Dsonar.python.coverage.reportPaths=$CI_PROJECT_DIR/coverage/coverage.xml

@@ -1,58 +1,71 @@
+include:
+  - '/CI-templates/coverage-tests-template.yml'
+  - '/CI-templates/sonar-check-template.yml'
+  - '/CI-templates/pre-merge-tests-template.yml'
+  - '/CI-templates/build-template.yml'
+  - '/CI-templates/deploy-template.yml'
+
 stages:
-  - test
+  - pre-merge-tests
   - coverage
-  - sonarqube
+  - sonarqube-check
+  - build
+  - deploy
+  - cleanup
 
-test:
-  stage: test
-  image: python:3.12
+variables:
+  PIP_NO_CACHE_DIR: "true"
+  POETRY_NO_INTERACTION: "1"
+  POETRY_VIRTUALENVS_CREATE: "false"
+  PROJECT: pretty2-python-profile-service
+  APP1: dev
+  APP: profile-service
+  COMPONENT_NAME: $APP
+  DOCKER_BUILDKIT: 1
+  TRANSFER_METER_FREQUENCY: "2s"
+  GIT_DEPTH: 0
 
-  before_script:
-    - pip install poetry
-    - poetry install
+# !===== TESTS =====
+pre-merge-tests:dev:
+  extends: .pre-merge-tests-template
+  stage: pre-merge-tests
+  only:
+    - merge_requests
 
-  script:
-    - poetry run pytest
-
+# !===== COVERAGE-TESTS =====
 coverage:
   stage: coverage
-  image: python:3.12
+  extends: .coverage-tests-template
+  allow_failure: true
+  rules:
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == 'dev'
 
-  before_script:
-    - pip install poetry
-    - poetry install
+# !===== SONARQUBE-CHECK =====
+sonarqube-check:
+  stage: sonarqube-check
+  extends: .sonar-check-template
+  allow_failure: true
+  rules:
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == 'dev'
 
-  script:
-    - mkdir -p coverage
-    - poetry run pytest --cov=app --cov-report=xml:coverage/coverage.xml
-    - test -s coverage/coverage.xml
-    - ls -la coverage
-    - poetry run python -c "from pathlib import Path; print('\n'.join(Path('coverage/coverage.xml').read_text().splitlines()[:20]))"
+# !===== BUILD DOCKER IMAGE AND UPLOAD IT TO THE REGISTRY =====
+build:
+  stage: build
+  image: $AND_DOCKER_PROXY_REGISTRY_NAME/docker:26.0.0-rc1
+  extends: .build-template
+  tags: [docker]
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'dev'
+    - if: $CI_COMMIT_BRANCH == 'test'
+    - if: $CI_COMMIT_BRANCH == 'prod'
 
-  artifacts:
-    paths:
-      - coverage/coverage.xml
-    expire_in: 1 day
-
-sonarqube:
-  stage: sonarqube
-  image:
-    name: sonarsource/sonar-scanner-cli:latest
-    entrypoint: [""]
-  dependencies:
-    - coverage
-
-  script:
-    - pwd
-    - ls -la
-    - ls -la coverage
-    - test -s coverage/coverage.xml
-    - >
-      sonar-scanner
-      -Dsonar.projectKey=pretty2-python-profile-service-dev
-      -Dsonar.sources=app
-      -Dsonar.tests=tests,app/tests
-      -Dsonar.python.coverage.reportPaths=coverage/coverage.xml
-      -Dsonar.python.version=3.12
-      -Dsonar.host.url=$SONAR_HOST_URL
-      -Dsonar.login=$SONAR_TOKEN
+# !===== DEPLOY APPLICATION =====
+deploy:
+  extends: .deploy-template
+  image: $AND_DOCKER_PROXY_REGISTRY_NAME/python:latest
+  stage: deploy
+  tags: [docker]
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'dev'
+    - if: $CI_COMMIT_BRANCH == 'test'
+    - if: $CI_COMMIT_BRANCH == 'prod'
