@@ -1,10 +1,22 @@
+import secrets
+from datetime import datetime, timedelta, timezone
+
 from pydantic import EmailStr
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.services.cognito_service import CognitoService, CognitoError
-from app.profile.helpers.contact_info_validators import validate_email
+from app.auth.helpers.reset_link import build_reset_link
+from app.auth.models.password_reset_token import PasswordResetToken
+from app.auth.services.cognito_service import CognitoService
+from app.core.config import settings
+from app.core.enums.errors import ErrorMessage, ErrorReason
 from app.core.error_handling.error_collector import ValidationErrorCollector
-from app.core.enums.errors import ErrorReason
+from app.core.error_handling.error_model import ErrorDetail
+from app.core.exceptions.custom_exceptions import ValidationException
+from app.logger import logger
+from app.otp.helpers.send_email import async_send_email
+from app.profile.helpers.contact_info_validators import validate_email
+from app.templates.email_template import password_reset_link_template
 
 
 class ForgotPasswordService:
@@ -14,40 +26,95 @@ class ForgotPasswordService:
 
     async def request_reset(self, email: EmailStr, db: AsyncSession) -> None:
         """
-        Validates email and profile, then sends reset code.
+        Validates email and profile, generates a secure token,
+        stores it in DB, and sends reset link via email.
         """
         email_str = self._validate_email(email)
         await self._validate_profile(email_str, db)
 
-        # Attempt to send reset code but do not expose existence of email
+        # Generate secure token
+        token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+        )
+
+        # Store token in DB
+        reset_token = PasswordResetToken(
+            email=email_str,
+            token=token,
+            expires_at=expires_at,
+            used_at=None,
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(reset_token)
+        await db.commit()
+
+        # Send reset link via email
+        reset_link = build_reset_link(token)
+        subject, text, html = password_reset_link_template(reset_link)
+
         try:
-            await self.cognito.send_reset_code(email_str)
-        except CognitoError as e:
-            # Handle the specific unverified email/phone case silently
-            if "no registered/verified email or phone_number" in str(e):
-                # Optionally log it for debugging, but do NOT expose to the user
-                print(f"COGNITO WARNING: User {email_str} cannot reset password: no verified contact")
-                return
-            # Re-raise other Cognito errors
-            raise
+            await async_send_email(to=email_str, subject=subject, text=text, html=html)
+        except Exception:
+            logger.warning("Failed to send password reset email to %s", email_str)
+
+    async def validate_token(self, token: str, db: AsyncSession) -> str:
+        result = await db.execute(
+            select(PasswordResetToken).where(PasswordResetToken.token == token)
+        )
+        record = result.scalar_one_or_none()
+
+        if not record:
+            raise ValidationException(
+                details={"token": [ErrorDetail(key="token", message="Invalid or expired reset link.")]},
+                message=ErrorMessage.VALIDATION_ERROR,
+            )
+
+        if record.used_at is not None:
+            raise ValidationException(
+                details={"token": [ErrorDetail(key="token", message="This reset link has already been used.")]},
+                message=ErrorMessage.VALIDATION_ERROR,
+            )
+
+        if datetime.now(timezone.utc) > record.expires_at:
+            raise ValidationException(
+                details={"token": [ErrorDetail(key="token", message="This reset link has expired.")]},
+                message=ErrorMessage.VALIDATION_ERROR,
+            )
+
+        return record.email
+
+    async def reset_password_with_token(
+        self, token: str, new_password: str, confirm_password: str, db: AsyncSession
+    ) -> None:
+        if new_password != confirm_password:
+            raise ValidationException(
+                details={"confirmPassword": [ErrorDetail(key="confirmPassword", message="Passwords do not match.")]},
+                message=ErrorMessage.VALIDATION_ERROR,
+            )
+
+        email = await self.validate_token(token, db)
+
+        await self.cognito.reset_password_with_token(email, new_password)
+
+        await db.execute(
+            update(PasswordResetToken)
+            .where(PasswordResetToken.token == token)
+            .values(used_at=datetime.now(timezone.utc))
+        )
+        await db.commit()
 
     def _validate_email(self, email: EmailStr) -> str:
-        """
-        Validates email format.
-        """
         return validate_email(str(email))
 
     async def _validate_profile(self, email: str, db: AsyncSession) -> None:
-        """
-        Ensures the user profile is eligible for password reset.
-        """
         profile = await self.profile_service.get_user_by_email(email, db)
         collector = ValidationErrorCollector()
 
         if profile and (profile.type == "temporary" or profile.is_blocked):
             collector.add_error(
                 reason=ErrorReason.BLOCKED,
-                message="Password recovery is not available. Please contact support."
+                message="Password recovery is not available. Please contact support.",
             )
 
         collector.raise_if_errors()

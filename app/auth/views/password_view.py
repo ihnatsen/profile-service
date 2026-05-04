@@ -1,13 +1,13 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
 from app.auth.helpers.dependencies import get_cognito_service, get_profile_service
-from app.auth.schemas.base import ForgotPasswordSchema, ConfirmPasswordSchema
+from app.auth.helpers.password_validator import validate_password
+from app.auth.schemas.base import ForgotPasswordSchema, TokenPasswordResetSchema
 from app.auth.schemas.response import SuccessMessageResponse
-from app.core.db.database import async_session_local
 from app.auth.services.cognito_service import CognitoService
 from app.auth.services.forgot_password_service import ForgotPasswordService
+from app.core.db.database import async_session_local
 from app.profile.services.profile_create_service import ProfileService
-from app.auth.helpers.password_validator import validate_password
 
 router = APIRouter(prefix="/auth/password/recovery", tags=["Authentication"])
 
@@ -21,14 +21,27 @@ async def forgot_password(
     cognito: CognitoService = Depends(get_cognito_service),
     profile_service: ProfileService = Depends(get_profile_service),
 ) -> SuccessMessageResponse:
-
     async with async_session_local() as db:
         service = ForgotPasswordService(cognito, profile_service)
         await service.request_reset(request.email, db)
 
-    return SuccessMessageResponse(
-        message="If the email exists, a reset code was sent"
-    )
+    return SuccessMessageResponse(message="If the email exists, a reset link was sent")
+
+
+@router.post(
+    "/validate-token",
+    response_model=SuccessMessageResponse,
+)
+async def validate_reset_token(
+    token: str = Body(...),
+    cognito: CognitoService = Depends(get_cognito_service),
+    profile_service: ProfileService = Depends(get_profile_service),
+) -> SuccessMessageResponse:
+    async with async_session_local() as db:
+        service = ForgotPasswordService(cognito, profile_service)
+        await service.validate_token(token, db)
+
+    return SuccessMessageResponse(message="Token is valid")
 
 
 @router.post(
@@ -36,15 +49,19 @@ async def forgot_password(
     response_model=SuccessMessageResponse,
 )
 async def confirm_forgot_password(
-    request: ConfirmPasswordSchema,
+    request: TokenPasswordResetSchema,
     cognito: CognitoService = Depends(get_cognito_service),
+    profile_service: ProfileService = Depends(get_profile_service),
 ) -> SuccessMessageResponse:
-    # Validate new password
     validate_password(request.new_password)
 
-    # Reset password
-    await cognito.reset_password(request.email, request.code, request.new_password)
+    async with async_session_local() as db:
+        service = ForgotPasswordService(cognito, profile_service)
+        await service.reset_password_with_token(
+            token=request.token,
+            new_password=request.new_password,
+            confirm_password=request.confirm_password,
+            db=db,
+        )
 
-    return SuccessMessageResponse(
-        message="Password reset successfully"
-    )
+    return SuccessMessageResponse(message="Password reset successfully")

@@ -9,7 +9,7 @@ from datetime import datetime, date
 from uuid import UUID
 from typing import cast, Sequence, Tuple
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import AuthCredential, Consent, User
@@ -35,7 +35,9 @@ class UserRepository:
         Returns:
             User instance or None if not found
         """
-        result = await db.execute(select(User).where(User.email == email))
+        result = await db.execute(
+            select(User).where(func.lower(User.email) == email.lower())
+        )
         return result.scalar_one_or_none()
 
     async def create_user_with_credentials(
@@ -282,7 +284,6 @@ class UserRepository:
             if isinstance(db_value, AddressType):
                 db_value = db_value.value
             elif isinstance(db_value, str):
-
                 db_value = db_value.lower()
 
             addr_record = AddressModel(
