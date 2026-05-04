@@ -1,7 +1,29 @@
 .coverage-tests-template:
   image: $AND_DOCKER_PROXY_REGISTRY_NAME/python:3.12-slim
+  services:
+    - name: postgres:15-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    POSTGRES_DB: profile_service_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_DB: "0"
+    AWS_REGION: us-east-1
+    AWS_USER_POOL_ID: test-pool
+    AWS_USER_POOL_CLIENT_ID: test-client
+    AWS_USER_POOL_CLIENT_SECRET: test-secret
+    SECRET_KEY: test-secret-key
+    SESSION_EXPIRE_SECONDS: "3600"
+    DEFAULT_EMAIL_FROM: noreply@example.com
+    EMAIL_SKIP_SEND: "true"
+    DEBUG: "true"
   before_script:
-    - export $(grep -v '^#' $AND_ENV_DEV | xargs -0) > /dev/null
     - export AWS_EC2_METADATA_DISABLED=true
     - export AWS_ACCESS_KEY_ID=testing
     - export AWS_SECRET_ACCESS_KEY=testing
