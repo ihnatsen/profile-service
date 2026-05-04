@@ -13,6 +13,7 @@ from app.core.enums.errors import ErrorMessage, ErrorReason
 from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.error_handling.error_model import ErrorDetail
 from app.core.exceptions.custom_exceptions import ValidationException
+from app.logger import logger
 from app.otp.helpers.send_email import async_send_email
 from app.profile.helpers.contact_info_validators import validate_email
 from app.templates.email_template import password_reset_link_template
@@ -55,7 +56,7 @@ class ForgotPasswordService:
         try:
             await async_send_email(to=email_str, subject=subject, text=text, html=html)
         except Exception:
-            pass
+            logger.warning("Failed to send password reset email to %s", email_str)
 
     async def validate_token(self, token: str, db: AsyncSession) -> str:
         result = await db.execute(
