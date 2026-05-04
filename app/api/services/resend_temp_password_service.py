@@ -107,10 +107,26 @@ class ResendTemporaryPasswordService:
         # Generate a new temporary password (do not persist yet)
         new_password = await generate_auth_password()
 
-        # Try to send the temporary password email first. Only if the
-        # email send succeeds do we persist the hashed password. This
-        # avoids a situation where the DB is updated but the user never
-        # receives the password due to an email failure.
+        # Update Cognito before sending the email so the previous temporary
+        # password is invalid as soon as a new one is requested.
+        try:
+            await AuthService.set_temporary_password(email, new_password)
+        except NotFoundException:
+            raise
+        except RuntimeError:
+            raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
+        except Exception:
+            raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
+
+        hashed_password = await hash_password(new_password)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+
+        await self.user_repository.update_temporary_password(
+            user_id=user.id,
+            hashed_password=hashed_password,
+            expires_at=expires_at,
+        )
+
         try:
             await AuthService.send_temporary_password_email(
                 email, new_password
@@ -122,17 +138,6 @@ class ResendTemporaryPasswordService:
             )
         except Exception:
             raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
-
-        # Email was sent successfully; now hash and persist the temporary
-        # password and its expiry time.
-        hashed_password = await hash_password(new_password)
-        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-
-        await self.user_repository.update_temporary_password(
-            user_id=user.id,
-            hashed_password=hashed_password,
-            expires_at=expires_at,
-        )
 
         # Log the attempt in the cache
         await self.cache.add_attempt(email)

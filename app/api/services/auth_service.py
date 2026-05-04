@@ -6,6 +6,7 @@ from app.logger import logger
 from app.enums.user_enums import UserErrorCode
 from app.infrastructure.aws.cognito_services import (
     admin_create_user_async,
+    admin_set_temporary_password_async,
     user_set_password_async,
     initiate_auth_async,
     global_sign_out_async,
@@ -63,6 +64,23 @@ class AuthService:
 
         logger.info(f"User {email} created with temporary password")
         return password
+
+    @staticmethod
+    async def set_temporary_password(email: EmailStr, password: str) -> None:
+        try:
+            validate_password(password)
+        except PasswordValidationError as e:
+            logger.exception(f"Temporary password does not meet policy: {e.errors}")
+            raise RuntimeError("Temporary password is invalid")
+
+        try:
+            await admin_set_temporary_password_async(password, email)
+        except ClientError as e:
+            if e.response["Error"]["Code"] == UserErrorCode.USER_NOT_FOUND:
+                raise NotFoundException()
+
+            logger.exception(f"Cognito error while updating temporary password: {e}")
+            raise RuntimeError("Failed to update temporary password in Cognito")
 
     @staticmethod
     async def send_temporary_password_email(email: EmailStr, password: str):
