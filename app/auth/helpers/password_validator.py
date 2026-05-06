@@ -14,7 +14,7 @@ def validate_password(password: str) -> None:
                     "password": [{
                         "key": "validation.password.rules",
                         "message": (
-                            "Password must be at least 8 characters long, "
+                            "Password must be at least 6 characters long, "
                             "include uppercase and lowercase letters, "
                             "a number, and a special character."
                         )
