@@ -22,7 +22,11 @@ class ForgotPasswordSchema(BaseModel):
         value = value.strip()
         if "@" not in value:
             raise ValueError("Email wrong format")
-        domain = value.split("@")[-1]
+        local, domain = value.split("@", 1)
+        if not local:
+            raise ValueError("Email wrong format")
+        if "." not in domain:
+            raise ValueError("Email wrong format")
         tld = domain.split(".")[-1]
         if len(tld) < 2:
             raise ValueError("Top-level domain must be at least 2 characters")
