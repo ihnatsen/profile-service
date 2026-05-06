@@ -11,6 +11,7 @@ from app.auth.services.cognito_service import CognitoService
 from app.core.config import settings
 from app.core.enums.errors import ErrorMessage
 from app.core.error_handling.error_model import ErrorDetail
+from app.core.exceptions.base_exceptions import FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
 from app.logger import logger
 from app.otp.helpers.send_email import async_send_email
@@ -120,4 +121,10 @@ class ForgotPasswordService:
         await db.commit()
 
     def _validate_email(self, email: EmailStr) -> str:
-        return validate_email(str(email))
+        try:
+            return validate_email(str(email))
+        except FieldValidationError as e:
+            raise ValidationException(
+                details={"email": [ErrorDetail(key="email", message=e.message)]},
+                message=ErrorMessage.VALIDATION_ERROR,
+            )
