@@ -12,8 +12,10 @@ from app.core.utils.contact_info_constants import (
     EMAIL_MIN_LENGTH,
     EMAIL_MAX_LENGTH,
 )
+from app.core.enums.errors import ErrorMessage, ErrorReason
 from app.core.error_handling.error_collector import ValidationErrorCollector
-from app.core.enums.errors import ErrorReason
+from app.core.error_handling.error_model import ErrorDetail
+from app.core.exceptions.custom_exceptions import ValidationException
 
 
 def validate_email(email: str) -> str:
@@ -40,7 +42,13 @@ def validate_email(email: str) -> str:
                 message="Email wrong format"
             )
 
-    collector.raise_if_errors()
+    if collector.has_errors():
+        first_error = collector.get_errors()[0]
+        raise ValidationException(
+            details={"email": [ErrorDetail(key="email", message=first_error.message)]},
+            message=ErrorMessage.VALIDATION_ERROR,
+        )
+
     return email
 
 

@@ -11,7 +11,6 @@ from app.auth.services.cognito_service import CognitoService
 from app.core.config import settings
 from app.core.enums.errors import ErrorMessage
 from app.core.error_handling.error_model import ErrorDetail
-from app.core.exceptions.base_exceptions import FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
 from app.logger import logger
 from app.otp.helpers.send_email import async_send_email
@@ -32,9 +31,13 @@ class ForgotPasswordService:
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
+        # If email not found in DB, or account is temporary/blocked —
+        # return generic response, do not create token or send email
         if not profile or profile.type.upper() == "TEMPORARY" or profile.is_blocked:
             return
 
+        # Rate limit: if an active token already exists within the last 20 minutes —
+        # do not create a new token, return generic response
         existing = await db.execute(
             select(PasswordResetToken)
             .where(PasswordResetToken.email == email_str)
@@ -117,10 +120,4 @@ class ForgotPasswordService:
         await db.commit()
 
     def _validate_email(self, email: EmailStr) -> str:
-        try:
-            return validate_email(str(email))
-        except FieldValidationError as e:
-            raise ValidationException(
-                details={"email": [ErrorDetail(key="email", message=e.message)]},
-                message=ErrorMessage.VALIDATION_ERROR,
-            )
+        return validate_email(str(email))
