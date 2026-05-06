@@ -32,13 +32,9 @@ class ForgotPasswordService:
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
-        # Bug 1 fix: email DB-də yoxdursa, temporary və ya blocked-dursa —
-        # generic response qaytar, token yaratma, email göndərmə
         if not profile or profile.type.upper() == "TEMPORARY" or profile.is_blocked:
             return
 
-        # Bug 2 fix: rate limit — son 20 dəqiqədə artıq aktiv token varsa —
-        # yeni token yaratma, generic response qaytar
         existing = await db.execute(
             select(PasswordResetToken)
             .where(PasswordResetToken.email == email_str)
