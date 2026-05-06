@@ -14,17 +14,18 @@ class CamelModel(BaseModel):
 
 
 class ForgotPasswordSchema(BaseModel):
-    email: EmailStr
+    email: str
 
     @field_validator("email")
     @classmethod
     def validate_tld_length(cls, value: str) -> str:
+        value = value.strip()
+        if "@" not in value:
+            raise ValueError("Email wrong format")
         domain = value.split("@")[-1]
         tld = domain.split(".")[-1]
-
         if len(tld) < 2:
             raise ValueError("Top-level domain must be at least 2 characters")
-
         return value
 
 class ConfirmPasswordSchema(CamelModel):

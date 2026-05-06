@@ -9,9 +9,9 @@ from app.auth.helpers.reset_link import build_reset_link
 from app.auth.models.password_reset_token import PasswordResetToken
 from app.auth.services.cognito_service import CognitoService
 from app.core.config import settings
-from app.core.enums.errors import ErrorMessage, ErrorReason
-from app.core.error_handling.error_collector import ValidationErrorCollector
+from app.core.enums.errors import ErrorMessage
 from app.core.error_handling.error_model import ErrorDetail
+from app.core.exceptions.base_exceptions import FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
 from app.logger import logger
 from app.otp.helpers.send_email import async_send_email
@@ -30,7 +30,23 @@ class ForgotPasswordService:
         stores it in DB, and sends reset link via email.
         """
         email_str = self._validate_email(email)
-        await self._validate_profile(email_str, db)
+        profile = await self.profile_service.get_user_by_email(email_str, db)
+
+        # Bug 1 fix: email DB-də yoxdursa, temporary və ya blocked-dursa —
+        # generic response qaytar, token yaratma, email göndərmə
+        if not profile or profile.type.upper() == "TEMPORARY" or profile.is_blocked:
+            return
+
+        # Bug 2 fix: rate limit — son 20 dəqiqədə artıq aktiv token varsa —
+        # yeni token yaratma, generic response qaytar
+        existing = await db.execute(
+            select(PasswordResetToken)
+            .where(PasswordResetToken.email == email_str)
+            .where(PasswordResetToken.used_at.is_(None))
+            .where(PasswordResetToken.expires_at > datetime.now(timezone.utc))
+        )
+        if existing.scalar_one_or_none():
+            return
 
         # Generate secure token
         token = secrets.token_urlsafe(32)
@@ -105,16 +121,10 @@ class ForgotPasswordService:
         await db.commit()
 
     def _validate_email(self, email: EmailStr) -> str:
-        return validate_email(str(email))
-
-    async def _validate_profile(self, email: str, db: AsyncSession) -> None:
-        profile = await self.profile_service.get_user_by_email(email, db)
-        collector = ValidationErrorCollector()
-
-        if profile and (profile.type == "temporary" or profile.is_blocked):
-            collector.add_error(
-                reason=ErrorReason.BLOCKED,
-                message="Password recovery is not available. Please contact support.",
+        try:
+            return validate_email(str(email))
+        except FieldValidationError as e:
+            raise ValidationException(
+                details={"email": [ErrorDetail(key="email", message=e.message)]},
+                message=ErrorMessage.VALIDATION_ERROR,
             )
-
-        collector.raise_if_errors()
