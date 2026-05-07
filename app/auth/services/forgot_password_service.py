@@ -28,10 +28,9 @@ class ForgotPasswordService:
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
-        logger.warning("DEBUG profile: %s", profile)  # ← bunu əlavə et
-
+        # If email not found in DB, or account is temporary/blocked —
+        # return generic response, do not create token or send email
         if not profile or profile.type.upper() == "TEMPORARY" or profile.is_blocked:
-            logger.warning("DEBUG returning early: profile=%s", profile)  # ← bunu əlavə et
             return
 
         # Rate limit: if an active token already exists within the last 20 minutes —
