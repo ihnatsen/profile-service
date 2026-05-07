@@ -25,16 +25,13 @@ class ForgotPasswordService:
         self.profile_service = profile_service
 
     async def request_reset(self, email: EmailStr, db: AsyncSession) -> None:
-        """
-        Validates email and profile, generates a secure token,
-        stores it in DB, and sends reset link via email.
-        """
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
-        # If email not found in DB, or account is temporary/blocked —
-        # return generic response, do not create token or send email
+        logger.warning("DEBUG profile: %s", profile)  # ← bunu əlavə et
+
         if not profile or profile.type.upper() == "TEMPORARY" or profile.is_blocked:
+            logger.warning("DEBUG returning early: profile=%s", profile)  # ← bunu əlavə et
             return
 
         # Rate limit: if an active token already exists within the last 20 minutes —
