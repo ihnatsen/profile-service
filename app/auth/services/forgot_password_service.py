@@ -25,10 +25,6 @@ class ForgotPasswordService:
         self.profile_service = profile_service
 
     async def request_reset(self, email: EmailStr, db: AsyncSession) -> None:
-        """
-        Validates email and profile, generates a secure token,
-        stores it in DB, and sends reset link via email.
-        """
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
