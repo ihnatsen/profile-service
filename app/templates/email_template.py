@@ -1,3 +1,4 @@
+from html import escape
 from pathlib import Path
 
 
@@ -31,6 +32,7 @@ async def temporary_password_template(
         date: str, temporary_password: str
 ) -> tuple[str, str, str]:
     subject = "Your One-Time Password"
+    escaped_temporary_password = escape(temporary_password)
     text = f"""
 
     Dear customer,
@@ -64,7 +66,7 @@ async def temporary_password_template(
             <p>Welcome to <b>PRetty Bank</b>! Your new profile has been successfully created.</p>
             <p>For your security, we have generated a one-time temporary password for you to use on your first login.<br>
             It expires in 24 hours.</p>
-            <p><b>Your temporary password is: {temporary_password}</b><br>
+            <p><b>Your temporary password is: {escaped_temporary_password}</b><br>
             Expires: {date}</p>
             <p>To activate your profile and set a permanent password, please click the button below. 
             You will be prompted to create your new password immediately after logging in.</p>
