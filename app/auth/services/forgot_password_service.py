@@ -2,7 +2,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from pydantic import EmailStr
-from sqlalchemy import select, update, func
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.helpers.reset_link import build_reset_link
@@ -32,7 +32,6 @@ class ForgotPasswordService:
         email_str = self._validate_email(email)
         profile = await self.profile_service.get_user_by_email(email_str, db)
 
-        # Scenario 14: temporary or blocked account — show specific message
         if profile and (profile.type.upper() == "TEMPORARY" or profile.is_blocked):
             raise ValidationException(
                 details={"email": [ErrorDetail(
@@ -46,14 +45,8 @@ class ForgotPasswordService:
         if not profile:
             return
 
-        # Scenario 13: check if email is currently blocked for 24 hours
-        # A block is active if 5+ attempts were made within a 15-minute window
-        # that started less than 24 hours ago
         block_window_start = datetime.now(timezone.utc) - timedelta(hours=_RATE_LIMIT_BLOCK_HOURS)
-        rate_window_start = datetime.now(timezone.utc) - timedelta(minutes=_RATE_LIMIT_WINDOW_MINUTES)
 
-        # Find the most recent 15-minute window where 5+ attempts occurred
-        # by checking if there are 5+ attempts within any 15-min window in the last 24 hours
         recent_attempts_result = await db.execute(
             select(PasswordResetToken.created_at)
             .where(PasswordResetToken.email == email_str)
@@ -62,7 +55,6 @@ class ForgotPasswordService:
         )
         recent_attempts = [row[0] for row in recent_attempts_result.fetchall()]
 
-        # Check if any 5 consecutive attempts fall within a 15-minute window
         is_blocked = False
         if len(recent_attempts) >= _RATE_LIMIT_MAX_ATTEMPTS:
             for i in range(len(recent_attempts) - _RATE_LIMIT_MAX_ATTEMPTS + 1):
@@ -81,7 +73,6 @@ class ForgotPasswordService:
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
-        # Scenario 13: invalidate all previously issued active tokens for this email
         await db.execute(
             update(PasswordResetToken)
             .where(PasswordResetToken.email == email_str)
