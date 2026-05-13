@@ -1,5 +1,7 @@
 from fastapi import Response, status, HTTPException
 from app.api.services.auth_service import AuthService
+from app.core.db.database import async_session_local
+from app.profile.services.user_repository_service import user_repository
 from app.api.user.schemas.request import (
     SetPasswordRequest,
     InitiateAuthRequest,
@@ -55,9 +57,12 @@ async def user_log_in_view(
 async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
     """Set a new permanent password for the user."""
     try:
-        return await AuthService.set_new_password(
+        response = await AuthService.set_new_password(
             request.email, request.password, request.session
         )
+        async with async_session_local() as session:
+            await user_repository.mark_user_as_permanent(session, str(request.email))
+        return response
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0])
     except PermissionError as e:
