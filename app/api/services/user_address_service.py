@@ -130,10 +130,10 @@ async def validate_and_save_address(body: AddressInfo) -> None:
             }
 
     if not body.billing_same_as_registration:
-        bill = getattr(body, "billing", None)
+        bill = body.billing_address
         if bill is not None and (
-            (getattr(bill, "postal_code", None) or "").strip()
-            or (getattr(bill, "city", None) or "").strip()
+            (bill.postal_code or "").strip()
+            or (bill.city or "").strip()
         ):
             try:
                 await validate_postal_matches_city(
