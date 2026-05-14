@@ -62,8 +62,8 @@ class UserRepository:
             )
             credential = result.scalar_one_or_none()
             if credential is not None:
-                credential.temporary_password_hash = None
-                credential.temporary_expires_at = None
+                setattr(credential, "temporary_password_hash", None)
+                setattr(credential, "temporary_expires_at", None)
 
             await db.commit()
             await db.refresh(user)
