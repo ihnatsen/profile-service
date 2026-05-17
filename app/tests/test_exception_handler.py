@@ -94,6 +94,7 @@ def test_http_exception_handler_non_address_path_returns_detail():
     client = TestClient(app, raise_server_exceptions=False)
     response = client.get("/other/path")
     assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "VALIDATION_ERROR"
 
 
 def test_validation_exception_handler_field_validation_error():
