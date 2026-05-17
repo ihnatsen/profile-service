@@ -4,7 +4,7 @@ Redis and email dependencies are fully mocked.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 from app.otp.services.otp_service import OTPService
 from app.otp.exceptions import (
@@ -18,7 +18,6 @@ from app.core.exceptions.custom_exceptions import (
     ResendSpamError,
     ResendCooldownError,
     ResendCaptchaRequiredError,
-    ResendCaptchaInvalidError,
 )
 
 

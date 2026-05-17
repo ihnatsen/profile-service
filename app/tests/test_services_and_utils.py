@@ -5,7 +5,6 @@ All external dependencies are fully mocked.
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timezone
 
 from app.api.services.resend_temp_password_service import ResendTemporaryPasswordService
 from app.core.exceptions.custom_exceptions import (

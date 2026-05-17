@@ -2,15 +2,11 @@
 Unit tests for exception_handler.py
 """
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import MagicMock
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
-from starlette.testclient import TestClient as StarletteTestClient
 
 from app.core.error_handling.exception_handler import register_exception_handlers
-from app.core.exceptions.base_exceptions import AppException, FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
 
 

@@ -3,7 +3,7 @@ Unit tests for auth response schemas, captcha exceptions, captcha deps.
 """
 
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from fastapi import HTTPException
 
 

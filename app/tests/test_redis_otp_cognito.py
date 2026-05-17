@@ -5,7 +5,7 @@ All Redis and AWS dependencies are fully mocked.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 from botocore.exceptions import ClientError
 from redis import RedisError
 

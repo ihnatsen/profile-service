@@ -5,8 +5,8 @@ Database (AsyncSession) is fully mocked — no real DB connection needed.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch, call
-from datetime import datetime, date
+from unittest.mock import AsyncMock, MagicMock
+from datetime import datetime
 from uuid import uuid4
 
 from fastapi import HTTPException

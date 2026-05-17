@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from app.api.repository.user_repository import UserRepository
 from app.core.exceptions.custom_exceptions import NotFoundException
 from app.core.error_handling.error_helpers import convert_details
-from app.core.mappers.error import validation_exception_handler, ERROR_MESSAGES
+from app.core.mappers.error import validation_exception_handler
 
 
 # ════════════════════════════════════════════════

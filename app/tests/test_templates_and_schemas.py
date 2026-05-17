@@ -166,11 +166,8 @@ def test_email_service_send_email_raises_unexpected_error():
 # ════════════════════════════════════════════════
 
 from app.profile.schemas.profile_agreement.request import (
-    ConsentRequest,
     PersonalInfo,
     RawContact,
-    Address,
-    CreateProfileRequest,
 )
 
 
