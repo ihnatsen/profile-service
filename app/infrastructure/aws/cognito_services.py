@@ -133,3 +133,11 @@ async def user_set_password_async(email: EmailStr, password: str, session: str):
 
 async def global_sign_out_async(access_token: str):
     return await run_in_threadpool(global_sign_out, access_token)
+
+
+def get_user(access_token: str) -> dict:
+    return client.get_user(AccessToken=access_token)
+
+
+async def get_user_async(access_token: str) -> dict:
+    return await run_in_threadpool(get_user, access_token)
