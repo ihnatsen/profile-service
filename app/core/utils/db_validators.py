@@ -1,24 +1,7 @@
-"""
-Database validation utilities.
-
-Contains helper functions for checking existence of records in database.
-"""
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.profile.models import User
-
-"""
-Check if certain fields already exists in database.
-
-Args:
-    session: Database session
-    checked field: Example - passport_id
-
-Returns:
-    True if exists, False otherwise
-"""
 
 
 async def passport_exists(
