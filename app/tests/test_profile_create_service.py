@@ -18,11 +18,8 @@ from app.profile.services.profile_create_service import ProfileService
 from app.core.enums.profile_enums import ConsentType
 
 
-# ──────────────────────────────────────────────
-# Helpers / fixtures
-# ──────────────────────────────────────────────
-
 def _make_agreement(consent_type: str, version: str | None = None):
+    """Create a mock agreement with the given consent type and optional version."""
     ag = MagicMock()
     ag.type = consent_type
     ag.version = version
@@ -37,6 +34,7 @@ def _make_profile_request(
     personal_info=None,
     billing_same_as_registration: bool = False,
 ):
+    """Build a mock profile creation request with sensible defaults."""
     req = MagicMock()
     contact = MagicMock()
     contact.email = email
@@ -53,19 +51,22 @@ def _make_profile_request(
 
 @pytest.fixture
 def service():
+    """Return a fresh ProfileService instance."""
     return ProfileService()
 
 
 @pytest.fixture
 def mock_db():
+    """Return an async mock database session."""
     return AsyncMock()
 
 
-# ──────────────────────────────────────────────
-# _prepare_consents – happy path
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# _prepare_consents — happy path
+# ---------------------------------------------------------------------------
 
 def test_prepare_consents_banking_agreement(service):
+    """BANKING_AGREEMENT should appear in the prepared consents list."""
     req = _make_profile_request(agreements=[_make_agreement("BANKING_AGREEMENT")])
     consents = service._prepare_consents(req)
 
@@ -103,6 +104,7 @@ def test_prepare_consents_privacy_without_terms_adds_terms(service):
 
 
 def test_prepare_consents_invalid_type_raises_422(service):
+    """An unrecognised consent type should raise HTTP 422."""
     req = _make_profile_request(
         agreements=[
             _make_agreement("BANKING_AGREEMENT"),
@@ -129,6 +131,7 @@ def test_prepare_consents_missing_banking_agreement_raises_422(service):
 
 
 def test_prepare_consents_empty_agreements_raises_422(service):
+    """An empty agreements list should raise HTTP 422."""
     req = _make_profile_request(agreements=[])
     with pytest.raises(HTTPException) as exc_info:
         service._prepare_consents(req)
@@ -136,6 +139,7 @@ def test_prepare_consents_empty_agreements_raises_422(service):
 
 
 def test_prepare_consents_consent_version_stored(service):
+    """The consent version provided in the agreement should be persisted."""
     req = _make_profile_request(
         agreements=[_make_agreement("BANKING_AGREEMENT", version="v2.1")]
     )
@@ -144,19 +148,20 @@ def test_prepare_consents_consent_version_stored(service):
     assert "v2.1" in versions
 
 
-# ──────────────────────────────────────────────
-# _prepare_addresses – happy path
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# _prepare_addresses — happy path
+# ---------------------------------------------------------------------------
 
 
 async def test_prepare_addresses_empty_list(service):
+    """An empty address list should return an empty result."""
     req = _make_profile_request(addresses=[])
     result = await service._prepare_addresses(req)
     assert result == []
 
 
-
 async def test_prepare_addresses_registration_only(service):
+    """A single registration address should appear in the result with the correct type."""
     addr = MagicMock()
     addr.type = "registration"
     addr.street = "Main St"
@@ -179,8 +184,8 @@ async def test_prepare_addresses_registration_only(service):
     assert AddressType.REGISTRATION in types
 
 
-
 async def test_prepare_addresses_invalid_type_raises_422(service):
+    """An unrecognised address type should raise HTTP 422."""
     addr = MagicMock()
     addr.type = "UNKNOWN_TYPE"
     addr.street = "Main St"
@@ -196,7 +201,6 @@ async def test_prepare_addresses_invalid_type_raises_422(service):
         await service._prepare_addresses(req)
 
     assert exc_info.value.status_code == 422
-
 
 
 async def test_prepare_addresses_billing_same_as_registration(service):
@@ -226,12 +230,13 @@ async def test_prepare_addresses_billing_same_as_registration(service):
     assert AddressType.BILLING in types
 
 
-# ──────────────────────────────────────────────
-# create_temporary_profile – happy path
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# create_temporary_profile — happy path
+# ---------------------------------------------------------------------------
 
 
 async def test_create_temporary_profile_success(service, mock_db):
+    """A valid request should create a profile and return the new user ID."""
     req = _make_profile_request()
 
     fake_user = MagicMock()
@@ -282,12 +287,13 @@ async def test_create_temporary_profile_success(service, mock_db):
     assert response.user_id == "user-uuid-1234"
 
 
-# ──────────────────────────────────────────────
-# create_temporary_profile – duplicate email
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# create_temporary_profile — duplicate email
+# ---------------------------------------------------------------------------
 
 
 async def test_create_temporary_profile_duplicate_email_raises_409(service, mock_db):
+    """A request with an already-registered email should raise HTTP 409."""
     req = _make_profile_request()
 
     existing_user = MagicMock()
@@ -304,12 +310,13 @@ async def test_create_temporary_profile_duplicate_email_raises_409(service, mock
     assert "email" in exc_info.value.detail["details"]
 
 
-# ──────────────────────────────────────────────
-# create_temporary_profile – duplicate passport
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# create_temporary_profile — duplicate passport
+# ---------------------------------------------------------------------------
 
 
 async def test_create_temporary_profile_duplicate_passport_raises_409(service, mock_db):
+    """A request with an already-registered passport ID should raise HTTP 409."""
     pi = MagicMock()
     pi.passport_id = "ABC1234567"
     pi.first_name = "John"
@@ -352,12 +359,13 @@ async def test_create_temporary_profile_duplicate_passport_raises_409(service, m
     assert "passportId" in exc_info.value.detail["details"]
 
 
-# ──────────────────────────────────────────────
-# create_temporary_profile – duplicate phone
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# create_temporary_profile — duplicate phone
+# ---------------------------------------------------------------------------
 
 
 async def test_create_temporary_profile_duplicate_phone_raises_409(service, mock_db):
+    """A request with an already-registered phone number should raise HTTP 409."""
     req = _make_profile_request(phone="+48123456789")
 
     with (
@@ -398,12 +406,13 @@ async def test_create_temporary_profile_duplicate_phone_raises_409(service, mock
     assert "phone" in exc_info.value.detail["details"]
 
 
-# ──────────────────────────────────────────────
-# create_temporary_profile – email send fails → 500
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+# create_temporary_profile — email send fails → 500
+# ---------------------------------------------------------------------------
 
 
 async def test_create_temporary_profile_email_send_failure_raises_500(service, mock_db):
+    """An SMTP failure during password email dispatch should raise HTTP 500."""
     req = _make_profile_request()
 
     fake_user = MagicMock()
@@ -456,12 +465,13 @@ async def test_create_temporary_profile_email_send_failure_raises_500(service, m
     assert exc_info.value.status_code == 500
 
 
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 # get_user_by_email
-# ──────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 
 
 async def test_get_user_by_email_returns_none_when_not_found(service, mock_db):
+    """A lookup for an unknown email should return None."""
     with patch(
         "app.profile.services.profile_create_service.user_repository.find_by_email",
         new_callable=AsyncMock,
@@ -472,8 +482,8 @@ async def test_get_user_by_email_returns_none_when_not_found(service, mock_db):
     assert result is None
 
 
-
 async def test_get_user_by_email_returns_user_profile_info(service, mock_db):
+    """A lookup for a known email should return the corresponding profile info."""
     fake_user = MagicMock()
     fake_user.email = "found@example.com"
     fake_user.profile_type.value = "temporary"
@@ -492,7 +502,7 @@ async def test_get_user_by_email_returns_user_profile_info(service, mock_db):
     assert result.is_blocked is False
 
 
-
 async def test_get_user_by_email_requires_db_session(service):
+    """Passing db=None should raise an AssertionError."""
     with pytest.raises(AssertionError):
         await service.get_user_by_email("test@example.com", db=None)

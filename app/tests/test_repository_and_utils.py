@@ -15,14 +15,12 @@ from app.api.repository.user_repository import UserRepository
 from app.core.exceptions.custom_exceptions import NotFoundException
 from app.core.error_handling.error_helpers import convert_details
 from app.core.mappers.error import validation_exception_handler
+from app.auth.schemas.response import FieldError
 
-
-# ════════════════════════════════════════════════
-# UserRepository
-# ════════════════════════════════════════════════
 
 @pytest.fixture
 def mock_db():
+    """Provide a mocked AsyncSession with add, commit, and refresh helpers."""
     db = AsyncMock()
     db.add = MagicMock()
     db.commit = AsyncMock()
@@ -32,12 +30,12 @@ def mock_db():
 
 @pytest.fixture
 def repo(mock_db):
+    """Provide a UserRepository backed by a mocked AsyncSession."""
     return UserRepository(mock_db)
 
 
-# ── get_by_email ───────────────────────────────
-
 async def test_get_by_email_returns_user(repo, mock_db):
+    """Should return the user object when a matching email is found."""
     fake_user = MagicMock()
     result = MagicMock()
     result.scalar_one_or_none.return_value = fake_user
@@ -48,6 +46,7 @@ async def test_get_by_email_returns_user(repo, mock_db):
 
 
 async def test_get_by_email_returns_none_when_not_found(repo, mock_db):
+    """Should return None when no user matches the given email."""
     result = MagicMock()
     result.scalar_one_or_none.return_value = None
     mock_db.execute = AsyncMock(return_value=result)
@@ -56,9 +55,8 @@ async def test_get_by_email_returns_none_when_not_found(repo, mock_db):
     assert user is None
 
 
-# ── update_temporary_password ──────────────────
-
 async def test_update_temporary_password_raises_not_found_when_user_missing(repo, mock_db):
+    """Should raise NotFoundException when the user_id does not exist in the DB."""
     mock_db.get = AsyncMock(return_value=None)
 
     with pytest.raises(NotFoundException):
@@ -70,10 +68,10 @@ async def test_update_temporary_password_raises_not_found_when_user_missing(repo
 
 
 async def test_update_temporary_password_creates_credential_when_missing(repo, mock_db):
+    """Should create a new credential record when none exists for the user."""
     fake_user = MagicMock()
     mock_db.get = AsyncMock(return_value=fake_user)
 
-    # No existing credential
     result = MagicMock()
     result.scalar_one_or_none.return_value = None
     mock_db.execute = AsyncMock(return_value=result)
@@ -90,10 +88,10 @@ async def test_update_temporary_password_creates_credential_when_missing(repo, m
 
 
 async def test_update_temporary_password_updates_existing_credential(repo, mock_db):
+    """Should update the existing credential in place without adding a new record."""
     fake_user = MagicMock()
     mock_db.get = AsyncMock(return_value=fake_user)
 
-    # Existing credential
     existing_cred = MagicMock()
     result = MagicMock()
     result.scalar_one_or_none.return_value = existing_cred
@@ -112,14 +110,11 @@ async def test_update_temporary_password_updates_existing_credential(repo, mock_
     mock_db.commit.assert_called_once()
 
 
-# ════════════════════════════════════════════════
-# city_list service
-# ════════════════════════════════════════════════
-
 from app.api.services.city_list import get_cities_by_prefix
 
 
 async def test_get_cities_by_prefix_returns_list():
+    """Should return a list containing matching city names."""
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalars.return_value.all.return_value = ["Warsaw", "Wroclaw"]
@@ -136,6 +131,7 @@ async def test_get_cities_by_prefix_returns_list():
 
 
 async def test_get_cities_by_prefix_raises_404_when_no_cities():
+    """Should raise HTTP 404 when no cities match the given prefix."""
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalars.return_value.all.return_value = []
@@ -153,6 +149,7 @@ async def test_get_cities_by_prefix_raises_404_when_no_cities():
 
 
 async def test_get_cities_by_prefix_raises_500_on_db_error():
+    """Should raise HTTP 500 when a database error occurs during the query."""
     from sqlalchemy.exc import SQLAlchemyError
 
     mock_session = AsyncMock()
@@ -169,14 +166,11 @@ async def test_get_cities_by_prefix_raises_500_on_db_error():
     assert exc_info.value.status_code == 500
 
 
-# ════════════════════════════════════════════════
-# health endpoint
-# ════════════════════════════════════════════════
-
 from app.api.endpoints.health import healthcheck
 
 
 async def test_healthcheck_returns_all_ok():
+    """Should return service, db, and redis all True when everything is healthy."""
     mock_session = AsyncMock()
     mock_session.execute = AsyncMock()
 
@@ -199,6 +193,7 @@ async def test_healthcheck_returns_all_ok():
 
 
 async def test_healthcheck_db_fails_returns_false():
+    """Should return db=False and redis=True when the database is unavailable."""
     from sqlalchemy.exc import SQLAlchemyError
 
     mock_session = AsyncMock()
@@ -222,6 +217,7 @@ async def test_healthcheck_db_fails_returns_false():
 
 
 async def test_healthcheck_redis_fails_returns_false():
+    """Should return db=True and redis=False when Redis is unavailable."""
     from redis.exceptions import RedisError
 
     mock_session = AsyncMock()
@@ -244,19 +240,14 @@ async def test_healthcheck_redis_fails_returns_false():
     assert result["redis"] is False
 
 
-# ════════════════════════════════════════════════
-# error_helpers – convert_details
-# ════════════════════════════════════════════════
-
-from app.auth.schemas.response import FieldError
-
-
 def test_convert_details_returns_none_for_empty():
+    """Should return None when details is None or an empty dict."""
     assert convert_details(None) is None
     assert convert_details({}) is None
 
 
 def test_convert_details_converts_correctly():
+    """Should convert a single-field details dict into a list with one entry."""
     details = {
         "email": [FieldError(key="email", message="Invalid email")],
     }
@@ -267,6 +258,7 @@ def test_convert_details_converts_correctly():
 
 
 def test_convert_details_multiple_fields():
+    """Should convert a multi-field details dict into a list with one entry per field."""
     details = {
         "email": [FieldError(key="email", message="Invalid")],
         "phone": [FieldError(key="phone", message="Invalid")],
@@ -278,15 +270,11 @@ def test_convert_details_multiple_fields():
     assert "phone" in field_names
 
 
-# ════════════════════════════════════════════════
-# error mapper – validation_exception_handler
-# ════════════════════════════════════════════════
-
 async def test_validation_exception_handler_returns_400():
+    """Should return HTTP 400 for a request validation error on a profile path."""
     request = MagicMock()
     request.url.path = "/api/profile"
 
-    # Build a fake RequestValidationError
     errors = [
         {
             "loc": ("body", "registrationAddress", "postal_code"),
@@ -302,6 +290,7 @@ async def test_validation_exception_handler_returns_400():
 
 
 async def test_validation_exception_handler_maps_field_names():
+    """Should map snake_case field names to camelCase in the error response details."""
     request = MagicMock()
 
     errors = [
@@ -321,6 +310,7 @@ async def test_validation_exception_handler_maps_field_names():
 
 
 async def test_validation_exception_handler_unknown_key():
+    """Should return a VALIDATION_ERROR code for unknown or missing fields."""
     request = MagicMock()
 
     errors = [

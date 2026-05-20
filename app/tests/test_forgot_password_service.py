@@ -11,12 +11,9 @@ from app.auth.services.forgot_password_service import ForgotPasswordService
 from app.core.exceptions.custom_exceptions import ValidationException
 
 
-# ──────────────────────────────────────────────
-# Fixtures
-# ──────────────────────────────────────────────
-
 @pytest.fixture
 def mock_cognito():
+    """Provide a mocked CognitoService with an async reset_password_with_token."""
     cognito = AsyncMock()
     cognito.reset_password_with_token = AsyncMock()
     return cognito
@@ -24,21 +21,23 @@ def mock_cognito():
 
 @pytest.fixture
 def mock_profile_service():
+    """Provide a mocked profile service."""
     svc = AsyncMock()
     return svc
 
 
 @pytest.fixture
 def service(mock_cognito, mock_profile_service):
+    """Provide a ForgotPasswordService backed by mocked dependencies."""
     return ForgotPasswordService(mock_cognito, mock_profile_service)
 
 
 @pytest.fixture
 def mock_db():
+    """Provide a mocked AsyncSession with add, commit, and execute helpers."""
     db = AsyncMock()
     db.add = MagicMock()
     db.commit = AsyncMock()
-    # execute returns result with fetchall
     result = MagicMock()
     result.fetchall.return_value = []
     result.scalar_one_or_none.return_value = None
@@ -47,6 +46,7 @@ def mock_db():
 
 
 def _make_profile(profile_type="FULL", is_blocked=False):
+    """Build a minimal mock profile with the given type and blocked status."""
     p = MagicMock()
     p.type = profile_type
     p.is_blocked = is_blocked
@@ -59,6 +59,7 @@ def _make_token_record(
     email="user@example.com",
     token="valid-token",
 ):
+    """Build a mock password-reset token record."""
     record = MagicMock()
     record.used_at = used_at
     record.expires_at = expires_at or (datetime.now(timezone.utc) + timedelta(hours=1))
@@ -67,38 +68,27 @@ def _make_token_record(
     return record
 
 
-# ──────────────────────────────────────────────
-# _validate_email
-# ──────────────────────────────────────────────
-
 def test_validate_email_valid(service):
+    """Should return the normalised email when the address is valid."""
     result = service._validate_email("user@example.com")
     assert result == "user@example.com"
 
 
 def test_validate_email_invalid_raises_validation_exception(service):
+    """Should raise ValidationException when the email address is malformed."""
     with pytest.raises(ValidationException):
         service._validate_email("not-an-email")
 
 
-# ──────────────────────────────────────────────
-# request_reset – email not found → silent return
-# ──────────────────────────────────────────────
-
-
 async def test_request_reset_unknown_email_returns_silently(service, mock_db):
+    """Should return without raising when no account exists for the given email."""
     service.profile_service.get_user_by_email = AsyncMock(return_value=None)
 
-    # Should not raise
     await service.request_reset("unknown@example.com", mock_db)
 
 
-# ──────────────────────────────────────────────
-# request_reset – temporary user raises validation error
-# ──────────────────────────────────────────────
-
-
 async def test_request_reset_temporary_profile_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'email' detail for temporary profiles."""
     service.profile_service.get_user_by_email = AsyncMock(
         return_value=_make_profile(profile_type="TEMPORARY")
     )
@@ -109,12 +99,8 @@ async def test_request_reset_temporary_profile_raises_validation(service, mock_d
     assert "email" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# request_reset – blocked user raises validation error
-# ──────────────────────────────────────────────
-
-
 async def test_request_reset_blocked_user_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'email' detail for blocked users."""
     service.profile_service.get_user_by_email = AsyncMock(
         return_value=_make_profile(profile_type="FULL", is_blocked=True)
     )
@@ -125,20 +111,15 @@ async def test_request_reset_blocked_user_raises_validation(service, mock_db):
     assert "email" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# request_reset – rate limit exceeded
-# ──────────────────────────────────────────────
-
-
 async def test_request_reset_rate_limit_raises_validation(service, mock_db):
+    """Should raise ValidationException when the reset request rate limit is exceeded."""
     service.profile_service.get_user_by_email = AsyncMock(
         return_value=_make_profile(profile_type="FULL")
     )
 
-    # Simulate 5 attempts within 15 minutes
     now = datetime.now(timezone.utc)
     attempts = [now - timedelta(minutes=i) for i in range(5)]
-    attempts.reverse()  # oldest first
+    attempts.reverse()
 
     result = MagicMock()
     result.fetchall.return_value = [(a,) for a in attempts]
@@ -148,18 +129,14 @@ async def test_request_reset_rate_limit_raises_validation(service, mock_db):
         await service.request_reset("user@example.com", mock_db)
 
 
-# ──────────────────────────────────────────────
-# request_reset – happy path, sends email
-# ──────────────────────────────────────────────
-
-
 async def test_request_reset_success_sends_email(service, mock_db):
+    """Should persist a reset token and send an email on a valid reset request."""
     service.profile_service.get_user_by_email = AsyncMock(
         return_value=_make_profile(profile_type="FULL")
     )
 
     result = MagicMock()
-    result.fetchall.return_value = []  # no previous attempts
+    result.fetchall.return_value = []
     mock_db.execute = AsyncMock(return_value=result)
 
     with (
@@ -173,12 +150,8 @@ async def test_request_reset_success_sends_email(service, mock_db):
     mock_db.commit.assert_called()
 
 
-# ──────────────────────────────────────────────
-# validate_token – happy path
-# ──────────────────────────────────────────────
-
-
 async def test_validate_token_success(service, mock_db):
+    """Should return the associated email when the token is valid and unexpired."""
     record = _make_token_record()
     result = MagicMock()
     result.scalar_one_or_none.return_value = record
@@ -188,12 +161,8 @@ async def test_validate_token_success(service, mock_db):
     assert email == "user@example.com"
 
 
-# ──────────────────────────────────────────────
-# validate_token – token not found
-# ──────────────────────────────────────────────
-
-
 async def test_validate_token_not_found_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'token' detail when the token does not exist."""
     result = MagicMock()
     result.scalar_one_or_none.return_value = None
     mock_db.execute = AsyncMock(return_value=result)
@@ -204,12 +173,8 @@ async def test_validate_token_not_found_raises_validation(service, mock_db):
     assert "token" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# validate_token – already used
-# ──────────────────────────────────────────────
-
-
 async def test_validate_token_already_used_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'token' detail when the token has already been used."""
     record = _make_token_record(used_at=datetime.now(timezone.utc) - timedelta(hours=1))
     result = MagicMock()
     result.scalar_one_or_none.return_value = record
@@ -221,12 +186,8 @@ async def test_validate_token_already_used_raises_validation(service, mock_db):
     assert "token" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# validate_token – expired
-# ──────────────────────────────────────────────
-
-
 async def test_validate_token_expired_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'token' detail when the token has expired."""
     record = _make_token_record(expires_at=datetime.now(timezone.utc) - timedelta(hours=1))
     result = MagicMock()
     result.scalar_one_or_none.return_value = record
@@ -238,24 +199,16 @@ async def test_validate_token_expired_raises_validation(service, mock_db):
     assert "token" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# reset_password_with_token – passwords do not match
-# ──────────────────────────────────────────────
-
-
 async def test_reset_password_mismatch_raises_validation(service, mock_db):
+    """Should raise ValidationException with 'confirmPassword' detail when passwords do not match."""
     with pytest.raises(ValidationException) as exc_info:
         await service.reset_password_with_token("token", "Pass1!", "Pass2!", mock_db)
 
     assert "confirmPassword" in exc_info.value.details
 
 
-# ──────────────────────────────────────────────
-# reset_password_with_token – happy path
-# ──────────────────────────────────────────────
-
-
 async def test_reset_password_with_token_success(service, mock_db):
+    """Should call Cognito and commit the session on a successful token-based password reset."""
     record = _make_token_record()
     result = MagicMock()
     result.scalar_one_or_none.return_value = record

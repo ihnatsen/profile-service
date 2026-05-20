@@ -10,28 +10,23 @@ from app.core.error_handling.exception_handler import register_exception_handler
 from app.core.exceptions.custom_exceptions import ValidationException
 
 
-# ════════════════════════════════════════════════
-# Helpers
-# ════════════════════════════════════════════════
-
 def _make_app():
+    """Create a FastAPI app with all exception handlers registered."""
     app = FastAPI()
     register_exception_handlers(app)
     return app
 
 
 def _make_request(path: str = "/test"):
+    """Create a mocked Request object pointing to the given path."""
     request = MagicMock(spec=Request)
     request.url = MagicMock()
     request.url.path = path
     return request
 
 
-# ════════════════════════════════════════════════
-# register_exception_handlers – via TestClient
-# ════════════════════════════════════════════════
-
 def test_app_exception_handler_returns_response():
+    """Should return 400 or 422 when a ValidationException is raised."""
     app = _make_app()
 
     @app.get("/test-app-exception")
@@ -44,6 +39,7 @@ def test_app_exception_handler_returns_response():
 
 
 def test_http_exception_handler_plain_detail():
+    """Should return the plain detail string for a standard HTTPException."""
     app = _make_app()
 
     @app.get("/test-http")
@@ -57,6 +53,7 @@ def test_http_exception_handler_plain_detail():
 
 
 def test_http_exception_handler_structured_detail_on_address_path():
+    """Should return the structured error body for requests to the address path."""
     app = _make_app()
 
     @app.get("/registration/address")
@@ -78,6 +75,7 @@ def test_http_exception_handler_structured_detail_on_address_path():
 
 
 def test_http_exception_handler_non_address_path_returns_detail():
+    """Should wrap the structured detail under 'detail' for non-address paths."""
     app = _make_app()
 
     @app.get("/other/path")
@@ -98,6 +96,7 @@ def test_http_exception_handler_non_address_path_returns_detail():
 
 
 def test_validation_exception_handler_field_validation_error():
+    """Should return 400 or 422 when a field validator raises a ValidationErrorCollector error."""
     app = _make_app()
 
     from pydantic import BaseModel, field_validator
@@ -125,6 +124,7 @@ def test_validation_exception_handler_field_validation_error():
 
 
 def test_validation_exception_handler_standard_pydantic_error():
+    """Should return 400 or 422 when Pydantic receives a value of the wrong type."""
     app = _make_app()
 
     from pydantic import BaseModel
@@ -142,6 +142,7 @@ def test_validation_exception_handler_standard_pydantic_error():
 
 
 def test_validation_exception_handler_address_path_flat_errors():
+    """Should return 400 or 422 for field validation errors on the address registration path."""
     app = _make_app()
 
     from pydantic import BaseModel, field_validator
@@ -164,6 +165,7 @@ def test_validation_exception_handler_address_path_flat_errors():
 
 
 def test_validation_exception_handler_missing_required_field():
+    """Should return 400 or 422 when a required field is absent from the request body."""
     app = _make_app()
 
     from pydantic import BaseModel
@@ -181,6 +183,7 @@ def test_validation_exception_handler_missing_required_field():
 
 
 def test_validation_exception_handler_invalid_json():
+    """Should return 400 or 422 when the request body is not valid JSON."""
     app = _make_app()
 
     from pydantic import BaseModel

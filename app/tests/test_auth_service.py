@@ -22,12 +22,8 @@ def _make_client_error(code: str, message: str = "error") -> ClientError:
     )
 
 
-# ──────────────────────────────────────────────
-# create_user_with_temporary_password
-# ──────────────────────────────────────────────
-
-
 async def test_create_user_returns_password():
+    """AuthService returns the generated password on successful user creation."""
     with (
         patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
@@ -37,8 +33,8 @@ async def test_create_user_returns_password():
     assert result == "ValidPass1!"
 
 
-
 async def test_create_user_username_exists_raises_validation():
+    """AuthService raises ValidationException when Cognito reports username already exists."""
     with (
         patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
@@ -52,8 +48,8 @@ async def test_create_user_username_exists_raises_validation():
             await AuthService.create_user_with_temporary_password("user@example.com")
 
 
-
 async def test_create_user_cognito_error_raises_runtime():
+    """AuthService raises RuntimeError when Cognito returns an unexpected error."""
     with (
         patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
@@ -67,8 +63,8 @@ async def test_create_user_cognito_error_raises_runtime():
             await AuthService.create_user_with_temporary_password("user@example.com")
 
 
-
 async def test_create_user_password_validation_error_raises_runtime():
+    """AuthService raises RuntimeError when the generated password fails validation."""
     from app.api.user.validators import PasswordValidationError
     with (
         patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="weak"),
@@ -78,12 +74,8 @@ async def test_create_user_password_validation_error_raises_runtime():
             await AuthService.create_user_with_temporary_password("user@example.com")
 
 
-# ──────────────────────────────────────────────
-# set_temporary_password
-# ──────────────────────────────────────────────
-
-
 async def test_set_temporary_password_success():
+    """AuthService sets a temporary password in Cognito without raising errors."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch("app.api.services.auth_service.admin_set_temporary_password_async", new_callable=AsyncMock),
@@ -91,8 +83,8 @@ async def test_set_temporary_password_success():
         await AuthService.set_temporary_password("user@example.com", "ValidPass1!")
 
 
-
 async def test_set_temporary_password_user_not_found_raises_not_found():
+    """AuthService raises NotFoundException when the user does not exist in Cognito."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch(
@@ -105,16 +97,16 @@ async def test_set_temporary_password_user_not_found_raises_not_found():
             await AuthService.set_temporary_password("user@example.com", "ValidPass1!")
 
 
-
 async def test_set_temporary_password_invalid_raises_runtime():
+    """AuthService raises RuntimeError when the temporary password fails policy validation."""
     from app.api.user.validators import PasswordValidationError
     with patch("app.api.services.auth_service.validate_password", side_effect=PasswordValidationError(["weak"])):
         with pytest.raises(RuntimeError, match="invalid"):
             await AuthService.set_temporary_password("user@example.com", "weak")
 
 
-
 async def test_set_temporary_password_cognito_error_raises_runtime():
+    """AuthService raises RuntimeError on unexpected Cognito error during password update."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch(
@@ -127,12 +119,8 @@ async def test_set_temporary_password_cognito_error_raises_runtime():
             await AuthService.set_temporary_password("user@example.com", "ValidPass1!")
 
 
-# ──────────────────────────────────────────────
-# send_temporary_password_email
-# ──────────────────────────────────────────────
-
-
 async def test_send_temporary_password_email_success():
+    """AuthService sends a temporary password email successfully via SES."""
     with (
         patch(
             "app.api.services.auth_service.temporary_password_template",
@@ -148,8 +136,8 @@ async def test_send_temporary_password_email_success():
         await AuthService.send_temporary_password_email("user@example.com", "TempPass1!")
 
 
-
 async def test_send_temporary_password_email_ses_error_raises_runtime():
+    """AuthService raises RuntimeError when SES returns a ClientError."""
     with (
         patch(
             "app.api.services.auth_service.temporary_password_template",
@@ -166,8 +154,8 @@ async def test_send_temporary_password_email_ses_error_raises_runtime():
             await AuthService.send_temporary_password_email("user@example.com", "TempPass1!")
 
 
-
 async def test_send_temporary_password_email_unexpected_error_raises_runtime():
+    """AuthService raises RuntimeError on any unexpected error during email sending."""
     with (
         patch(
             "app.api.services.auth_service.temporary_password_template",
@@ -184,12 +172,8 @@ async def test_send_temporary_password_email_unexpected_error_raises_runtime():
             await AuthService.send_temporary_password_email("user@example.com", "TempPass1!")
 
 
-# ──────────────────────────────────────────────
-# authenticate_user
-# ──────────────────────────────────────────────
-
-
 async def test_authenticate_user_success():
+    """AuthService returns Cognito authentication result on successful login."""
     fake_response = {"AuthenticationResult": {"AccessToken": "token"}}
     with patch(
         "app.api.services.auth_service.initiate_auth_async",
@@ -200,8 +184,8 @@ async def test_authenticate_user_success():
     assert result == fake_response
 
 
-
 async def test_authenticate_user_not_authorized_raises_unauthorized():
+    """AuthService raises UnauthorizedException when credentials are invalid."""
     with patch(
         "app.api.services.auth_service.initiate_auth_async",
         new_callable=AsyncMock,
@@ -211,8 +195,8 @@ async def test_authenticate_user_not_authorized_raises_unauthorized():
             await AuthService.authenticate_user("user@example.com", "wrong")
 
 
-
 async def test_authenticate_user_not_found_raises_unauthorized():
+    """AuthService raises UnauthorizedException when the user does not exist."""
     with patch(
         "app.api.services.auth_service.initiate_auth_async",
         new_callable=AsyncMock,
@@ -222,8 +206,8 @@ async def test_authenticate_user_not_found_raises_unauthorized():
             await AuthService.authenticate_user("ghost@example.com", "pass")
 
 
-
 async def test_authenticate_user_other_error_raises_runtime():
+    """AuthService raises RuntimeError on unexpected Cognito error during authentication."""
     with patch(
         "app.api.services.auth_service.initiate_auth_async",
         new_callable=AsyncMock,
@@ -233,18 +217,14 @@ async def test_authenticate_user_other_error_raises_runtime():
             await AuthService.authenticate_user("user@example.com", "pass")
 
 
-# ──────────────────────────────────────────────
-# sign_out
-# ──────────────────────────────────────────────
-
-
 async def test_sign_out_success():
+    """AuthService signs out a user from Cognito successfully."""
     with patch("app.api.services.auth_service.global_sign_out_async", new_callable=AsyncMock):
         await AuthService.sign_out("access-token-abc")
 
 
-
 async def test_sign_out_error_raises_runtime():
+    """AuthService raises RuntimeError when Cognito sign-out fails."""
     with patch(
         "app.api.services.auth_service.global_sign_out_async",
         new_callable=AsyncMock,
@@ -254,12 +234,8 @@ async def test_sign_out_error_raises_runtime():
             await AuthService.sign_out("bad-token")
 
 
-# ──────────────────────────────────────────────
-# set_new_password
-# ──────────────────────────────────────────────
-
-
 async def test_set_new_password_success():
+    """AuthService sets a new permanent password and returns Cognito response."""
     fake_response = {"ChallengeName": None}
     with (
         patch("app.api.services.auth_service.validate_password"),
@@ -273,16 +249,16 @@ async def test_set_new_password_success():
     assert result == fake_response
 
 
-
 async def test_set_new_password_validation_error_raises_validation_exception():
+    """AuthService raises ValidationException when the new password fails policy rules."""
     from app.api.user.validators import PasswordValidationError
     with patch("app.api.services.auth_service.validate_password", side_effect=PasswordValidationError(["too short"])):
         with pytest.raises(ValidationException):
             await AuthService.set_new_password("user@example.com", "weak", "session")
 
 
-
 async def test_set_new_password_none_response_raises_permission_error():
+    """AuthService raises PermissionError when Cognito returns None instead of a response."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch(
@@ -295,8 +271,8 @@ async def test_set_new_password_none_response_raises_permission_error():
             await AuthService.set_new_password("user@example.com", "NewPass1!", "session")
 
 
-
 async def test_set_new_password_not_authorized_raises_unauthorized():
+    """AuthService raises UnauthorizedException when the session is not authorized."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch(
@@ -309,8 +285,8 @@ async def test_set_new_password_not_authorized_raises_unauthorized():
             await AuthService.set_new_password("user@example.com", "NewPass1!", "session")
 
 
-
 async def test_set_new_password_user_not_found_raises_not_found():
+    """AuthService raises NotFoundException when the user does not exist in Cognito."""
     with (
         patch("app.api.services.auth_service.validate_password"),
         patch(
@@ -323,8 +299,8 @@ async def test_set_new_password_user_not_found_raises_not_found():
             await AuthService.set_new_password("user@example.com", "NewPass1!", "session")
 
 
-
 async def test_set_new_password_param_error_raises_permission_error():
+    """AuthService raises PermissionError when the session token is malformed."""
     from botocore.exceptions import ParamValidationError
     with (
         patch("app.api.services.auth_service.validate_password"),

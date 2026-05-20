@@ -16,17 +16,15 @@ from app.profile.services.user_repository_service import UserRepository
 from app.core.enums.profile_enums import ConsentType, AddressType
 
 
-# ──────────────────────────────────────────────
-# Fixtures
-# ──────────────────────────────────────────────
-
 @pytest.fixture
 def repo():
+    """Provide a bare UserRepository instance for each test."""
     return UserRepository()
 
 
 @pytest.fixture
 def mock_db():
+    """Provide a fully-mocked AsyncSession with transaction helpers."""
     db = AsyncMock()
     db.in_transaction.return_value = False
     db.flush = AsyncMock()
@@ -45,12 +43,8 @@ def _make_consents(*types):
     return [(t, datetime.utcnow(), None) for t in types]
 
 
-# ──────────────────────────────────────────────
-# find_by_email
-# ──────────────────────────────────────────────
-
-
 async def test_find_by_email_returns_user(repo, mock_db):
+    """Should return the user object when a matching email is found."""
     fake_user = MagicMock()
     result_mock = MagicMock()
     result_mock.scalar_one_or_none.return_value = fake_user
@@ -61,8 +55,8 @@ async def test_find_by_email_returns_user(repo, mock_db):
     assert result is fake_user
 
 
-
 async def test_find_by_email_returns_none_when_not_found(repo, mock_db):
+    """Should return None when no user matches the given email."""
     result_mock = MagicMock()
     result_mock.scalar_one_or_none.return_value = None
     mock_db.execute = AsyncMock(return_value=result_mock)
@@ -72,8 +66,8 @@ async def test_find_by_email_returns_none_when_not_found(repo, mock_db):
     assert result is None
 
 
-
 async def test_find_by_email_uses_case_insensitive_query(repo, mock_db):
+    """Should execute a DB query regardless of email casing."""
     result_mock = MagicMock()
     result_mock.scalar_one_or_none.return_value = None
     mock_db.execute = AsyncMock(return_value=result_mock)
@@ -83,12 +77,8 @@ async def test_find_by_email_uses_case_insensitive_query(repo, mock_db):
     mock_db.execute.assert_called_once()
 
 
-# ──────────────────────────────────────────────
-# _persist_user
-# ──────────────────────────────────────────────
-
-
 async def test_persist_user_creates_user_object(repo, mock_db):
+    """Should add a new User to the session and flush with the provided fields."""
     mock_db.flush = AsyncMock()
 
     user = await repo._persist_user(
@@ -108,8 +98,8 @@ async def test_persist_user_creates_user_object(repo, mock_db):
     assert user.last_name == "Doe"
 
 
-
 async def test_persist_user_optional_fields_default_none(repo, mock_db):
+    """Should set optional profile fields to None when not provided."""
     mock_db.flush = AsyncMock()
 
     user = await repo._persist_user(
@@ -126,12 +116,8 @@ async def test_persist_user_optional_fields_default_none(repo, mock_db):
     assert user.birth_date is None
 
 
-# ──────────────────────────────────────────────
-# _add_credentials
-# ──────────────────────────────────────────────
-
-
 async def test_add_credentials_adds_auth_credential(repo, mock_db):
+    """Should persist an AuthCredential with the correct user_id, hash, and expiry."""
     user_id = uuid4()
     expires_at = datetime.utcnow()
 
@@ -144,12 +130,8 @@ async def test_add_credentials_adds_auth_credential(repo, mock_db):
     assert added_obj.temporary_expires_at == expires_at
 
 
-# ──────────────────────────────────────────────
-# _add_consents
-# ──────────────────────────────────────────────
-
-
 async def test_add_consents_adds_one_consent(repo, mock_db):
+    """Should add exactly one consent record to the session."""
     user_id = uuid4()
     consents = _make_consents(ConsentType.BANKING_AGREEMENT)
 
@@ -158,8 +140,8 @@ async def test_add_consents_adds_one_consent(repo, mock_db):
     assert mock_db.add.call_count == 1
 
 
-
 async def test_add_consents_adds_multiple_consents(repo, mock_db):
+    """Should add one record per consent type provided."""
     user_id = uuid4()
     consents = _make_consents(
         ConsentType.BANKING_AGREEMENT,
@@ -172,8 +154,8 @@ async def test_add_consents_adds_multiple_consents(repo, mock_db):
     assert mock_db.add.call_count == 3
 
 
-
 async def test_add_consents_stores_consent_version(repo, mock_db):
+    """Should persist the consent_version string on the created consent object."""
     user_id = uuid4()
     consents = [(ConsentType.BANKING_AGREEMENT, datetime.utcnow(), "v1.2")]
 
@@ -183,12 +165,8 @@ async def test_add_consents_stores_consent_version(repo, mock_db):
     assert added_obj.consent_version == "v1.2"
 
 
-# ──────────────────────────────────────────────
-# _add_addresses
-# ──────────────────────────────────────────────
-
-
 async def test_add_addresses_registration_type(repo, mock_db):
+    """Should persist an address with address_type set to 'registration'."""
     user_id = uuid4()
     addresses = [
         {
@@ -211,8 +189,8 @@ async def test_add_addresses_registration_type(repo, mock_db):
     assert added.city == "Warsaw"
 
 
-
 async def test_add_addresses_string_type_lowercased(repo, mock_db):
+    """Should lowercase a string address_type before persisting."""
     user_id = uuid4()
     addresses = [
         {
@@ -232,8 +210,8 @@ async def test_add_addresses_string_type_lowercased(repo, mock_db):
     assert added.address_type == "billing"
 
 
-
 async def test_add_addresses_multiple(repo, mock_db):
+    """Should add one DB record for each address in the list."""
     user_id = uuid4()
     addresses = [
         {"address_type": AddressType.REGISTRATION, "street": "A", "house_number": "1",
@@ -247,13 +225,8 @@ async def test_add_addresses_multiple(repo, mock_db):
     assert mock_db.add.call_count == 2
 
 
-# ──────────────────────────────────────────────
-# create_user_with_credentials – integrity error (email duplicate)
-# ──────────────────────────────────────────────
-
-
 async def test_create_user_with_credentials_email_integrity_error(repo, mock_db):
-    # Simulate IntegrityError on commit with "email" in message
+    """Should raise HTTP 409 with 'email' in details on duplicate email constraint."""
     orig = Exception("duplicate key value violates unique constraint: email")
     mock_db.commit = AsyncMock(side_effect=IntegrityError("email", {}, orig))
     mock_db.rollback = AsyncMock()
@@ -273,8 +246,8 @@ async def test_create_user_with_credentials_email_integrity_error(repo, mock_db)
     assert "email" in exc_info.value.detail["details"]
 
 
-
 async def test_create_user_with_credentials_passport_integrity_error(repo, mock_db):
+    """Should raise HTTP 409 with 'passportId' in details on duplicate passport constraint."""
     orig = Exception("duplicate key value violates unique constraint: passport_id")
     mock_db.commit = AsyncMock(side_effect=IntegrityError("passport_id", {}, orig))
     mock_db.rollback = AsyncMock()
@@ -295,8 +268,8 @@ async def test_create_user_with_credentials_passport_integrity_error(repo, mock_
     assert "passportId" in exc_info.value.detail["details"]
 
 
-
 async def test_create_user_with_credentials_generic_integrity_error(repo, mock_db):
+    """Should raise HTTP 409 with '_' in details for an unrecognised constraint violation."""
     orig = Exception("some other constraint violation")
     mock_db.commit = AsyncMock(side_effect=IntegrityError("other", {}, orig))
     mock_db.rollback = AsyncMock()
@@ -316,8 +289,8 @@ async def test_create_user_with_credentials_generic_integrity_error(repo, mock_d
     assert "_" in exc_info.value.detail["details"]
 
 
-
 async def test_create_user_with_credentials_sqlalchemy_error_raises(repo, mock_db):
+    """Should re-raise SQLAlchemyError and rollback the transaction on generic DB failure."""
     mock_db.commit = AsyncMock(side_effect=SQLAlchemyError("db error"))
     mock_db.rollback = AsyncMock()
 
