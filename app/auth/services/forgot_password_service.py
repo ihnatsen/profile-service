@@ -161,7 +161,7 @@ class ForgotPasswordService:
 
             if cred and cred.permanent_password_hash:
                 is_same = await asyncio.to_thread(
-                    pwd_context.verify, new_password, cred.permanent_password_hash
+                    pwd_context.verify, new_password, str(cred.permanent_password_hash)
                 )
                 if is_same:
                     raise ValidationException(
