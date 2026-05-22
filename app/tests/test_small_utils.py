@@ -1,7 +1,6 @@
 """
 Unit tests for small utility modules:
 - user_response_schema
-- card_service
 - password_validator
 - reset_link
 - contact_enum
@@ -13,7 +12,6 @@ import pytest
 from unittest.mock import patch
 from fastapi import HTTPException
 
-from app.api.services.card_service import CardService
 from app.api.schemas.user_response_schema import AddressResponse, AddressSubmitResponse
 from app.auth.helpers.password_validator import validate_password
 from app.auth.helpers.reset_link import build_reset_link
@@ -21,19 +19,6 @@ from app.core.enums.contact_enum import ErrorCode
 from app.auth.exceptions import CognitoError
 from app.auth.schemas.base import UserProfileInfo
 from app.api.user.validators import validate_password as api_validate_password, PasswordValidationError
-
-
-def test_card_service_get_cards_returns_empty_list():
-    """Should return an empty list when no cards are configured."""
-    result = CardService.get_cards()
-    assert result == []
-
-
-def test_card_service_get_cards_is_static():
-    """Should return the same result on repeated calls."""
-    result1 = CardService.get_cards()
-    result2 = CardService.get_cards()
-    assert result1 == result2
 
 
 def test_address_response_with_none():
