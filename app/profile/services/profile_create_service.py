@@ -317,17 +317,6 @@ class ProfileService:
                 },
             )
 
-        # Create Cognito user and get generated temporary password,
-        # then hash it for local storage. Using AuthService centralizes
-        # Cognito interaction (already implemented elsewhere).
-        temp_pass = await AuthService.create_user_with_temporary_password(
-            contact_email_str
-        )
-        temp_hash = await hash_password(temp_pass)
-        expires_at = (
-            datetime.now(timezone.utc)
-            + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
-        )
         # Prepare consents and addresses
         consents = self._prepare_consents(profile_data)
         addresses_for_db = await self._prepare_addresses(profile_data)
@@ -388,6 +377,18 @@ class ProfileService:
                 )
 
         await _check_uniqueness()
+
+        # Only create the Cognito user after all local validation and
+        # uniqueness checks succeed, so failed sign-up attempts do not leave
+        # external side effects behind.
+        temp_pass = await AuthService.create_user_with_temporary_password(
+            contact_email_str
+        )
+        temp_hash = await hash_password(temp_pass)
+        expires_at = (
+            datetime.now(timezone.utc)
+            + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
+        )
 
         result_user = await user_repository.create_user_with_credentials(
             db=db,
