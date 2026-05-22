@@ -6,9 +6,13 @@ DB session, CognitoService, and email are fully mocked.
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta, timezone
+from passlib.context import CryptContext
 
 from app.auth.services.forgot_password_service import ForgotPasswordService
 from app.core.exceptions.custom_exceptions import ValidationException
+
+
+_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 @pytest.fixture
@@ -209,12 +213,51 @@ async def test_reset_password_mismatch_raises_validation(service, mock_db):
 
 async def test_reset_password_with_token_success(service, mock_db):
     """Should call Cognito and commit the session on a successful token-based password reset."""
-    record = _make_token_record()
-    result = MagicMock()
-    result.scalar_one_or_none.return_value = record
-    mock_db.execute = AsyncMock(return_value=result)
+
+    # 1-ci execute: validate_token → PasswordResetToken record-u qaytarır
+    token_result = MagicMock()
+    token_result.scalar_one_or_none.return_value = _make_token_record()
+
+    # 2-ci execute: User sorğusu → None (user yoxdur, hash yoxlanmır)
+    user_result = MagicMock()
+    user_result.scalar_one_or_none.return_value = None
+
+    mock_db.execute = AsyncMock(side_effect=[token_result, user_result])
 
     await service.reset_password_with_token("valid-token", "NewPass1!", "NewPass1!", mock_db)
 
-    service.cognito.reset_password_with_token.assert_called_once_with("user@example.com", "NewPass1!")
+    service.cognito.reset_password_with_token.assert_called_once_with(
+        "user@example.com", "NewPass1!"
+    )
     mock_db.commit.assert_called()
+
+
+async def test_reset_password_same_as_current_raises(service, mock_db):
+    """Should raise ValidationException when new password matches the current password."""
+
+    old_password = "OldPass1!"
+
+    # 1-ci execute: validate_token → PasswordResetToken record-u
+    token_result = MagicMock()
+    token_result.scalar_one_or_none.return_value = _make_token_record()
+
+    # 2-ci execute: User sorğusu → mock user
+    user_result = MagicMock()
+    mock_user = MagicMock()
+    mock_user.id = 1
+    user_result.scalar_one_or_none.return_value = mock_user
+
+    # 3-cü execute: AuthCredential sorğusu → real bcrypt hash ilə
+    cred_result = MagicMock()
+    mock_cred = MagicMock()
+    mock_cred.permanent_password_hash = _pwd_context.hash(old_password)
+    cred_result.scalar_one_or_none.return_value = mock_cred
+
+    mock_db.execute = AsyncMock(side_effect=[token_result, user_result, cred_result])
+
+    with pytest.raises(ValidationException) as exc_info:
+        await service.reset_password_with_token(
+            "valid-token", old_password, old_password, mock_db
+        )
+
+    assert "newPassword" in exc_info.value.details
