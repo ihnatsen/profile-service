@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -13,9 +14,11 @@ from app.core.enums.errors import ErrorMessage
 from app.core.error_handling.error_model import ErrorDetail
 from app.core.exceptions.base_exceptions import FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
+from app.core.utils.user_utils import pwd_context
 from app.logger import logger
 from app.otp.helpers.send_email import async_send_email
 from app.profile.helpers.contact_info_validators import validate_email
+from app.profile.models import AuthCredential, User
 from app.templates.email_template import password_reset_link_template
 
 _RATE_LIMIT_WINDOW_MINUTES = 15
@@ -143,6 +146,31 @@ class ForgotPasswordService:
             )
 
         email = await self.validate_token(token, db)
+
+        # Check if new password is the same as the current one
+        user_result = await db.execute(
+            select(User).where(User.email == email)
+        )
+        user = user_result.scalar_one_or_none()
+
+        if user:
+            cred_result = await db.execute(
+                select(AuthCredential).where(AuthCredential.user_id == user.id)
+            )
+            cred = cred_result.scalar_one_or_none()
+
+            if cred and cred.permanent_password_hash:
+                is_same = await asyncio.to_thread(
+                    pwd_context.verify, new_password, str(cred.permanent_password_hash)
+                )
+                if is_same:
+                    raise ValidationException(
+                        details={"newPassword": [ErrorDetail(
+                            key="newPassword",
+                            message="New password must be different from the current password.",
+                        )]},
+                        message=ErrorMessage.VALIDATION_ERROR,
+                    )
 
         await self.cognito.reset_password_with_token(email, new_password)
 
