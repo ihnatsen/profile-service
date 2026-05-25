@@ -7,6 +7,7 @@ Deletes Cognito users first, then RDS rows (CASCADE on related tables).
 
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import delete, or_, select
@@ -52,7 +53,7 @@ async def delete_expired_temporary_users() -> int:
         ids_to_delete: list[UUID] = []
         for user in users:
             if await user_delete_service.delete_cognito_for_user_safe(user):
-                ids_to_delete.append(user.id)
+                ids_to_delete.append(cast(UUID, user.id))
 
         if not ids_to_delete:
             return 0

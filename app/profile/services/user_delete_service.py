@@ -1,10 +1,12 @@
 """Canonical user deletion — Cognito then RDS (backend source of truth)."""
 
 import logging
+from typing import cast
 from uuid import UUID
 
 from botocore.exceptions import ClientError
 from sqlalchemy import delete
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.services.auth_service import AuthService
@@ -19,7 +21,8 @@ logger = logging.getLogger(__name__)
 class UserDeleteService:
     async def delete_cognito_for_user(self, user: User) -> None:
         """Remove user from Cognito; raises on non-recoverable API errors."""
-        await AuthService.admin_delete_user(str(user.email), user.cognito_sub)
+        cognito_sub = cast(str | None, user.cognito_sub)
+        await AuthService.admin_delete_user(str(user.email), cognito_sub)
 
     async def delete_cognito_for_user_safe(self, user: User) -> bool:
         """Remove user from Cognito. Returns False if delete should be retried later."""
@@ -69,9 +72,11 @@ class UserDeleteService:
     ) -> int:
         if not user_ids:
             return 0
-        result = await db.execute(delete(User).where(User.id.in_(user_ids)))  # type: ignore[arg-type]
+        db_result: CursorResult = await db.execute(  # type: ignore[assignment]
+            delete(User).where(User.id.in_(user_ids))  # type: ignore[arg-type]
+        )
         await db.commit()
-        return result.rowcount or 0
+        return db_result.rowcount or 0
 
 
 user_delete_service = UserDeleteService()
