@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException
 
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
-from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.profile.services.profile_create_service import ProfileService
 from app.core.enums.profile_enums import ConsentType
 
