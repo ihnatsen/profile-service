@@ -51,7 +51,7 @@ class OTPService:
             raise OTPLockedError(lock_ttl)
 
         # Rate limiter / cooldown checks using TemporaryUserCache
-        cache = TemporaryUserCache(self.repo.redis)
+        cache = TemporaryUserCache(self.repo.redis, namespace="otp")
         attempts = await cache.attempts(identifier)
         logger.debug("OTP resend attempts for %s: %s", identifier, attempts)
 

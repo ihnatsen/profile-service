@@ -12,12 +12,13 @@ else:
 
 
 class TemporaryUserCache:
-    def __init__(self, redis: Redis):
+    def __init__(self, redis: Redis, namespace: str = "resend"):
         self.redis = redis
+        self.namespace = namespace
         self.logger = logging.getLogger(__name__)
 
     async def _get_day_attempts(self, email: str, window: int = 86400) -> int:
-        key = f"user:{email}:attempts:day"
+        key = f"user:{email}:{self.namespace}:attempts:day"
         now = int(time.time())
 
         try:
@@ -29,7 +30,7 @@ class TemporaryUserCache:
             return 0
 
     async def _get_hour_attempts(self, email: str, window: int = 3600) -> int:
-        key = f"user:{email}:attempts:hour"
+        key = f"user:{email}:{self.namespace}:attempts:hour"
         now = int(time.time())
 
         try:
@@ -57,7 +58,7 @@ class TemporaryUserCache:
         Get remaining cooldown time in seconds for the given email.
         Returns 0 if no cooldown is active or if Redis fails.
         """
-        key = f"user:{email}:last_attempt"
+        key = f"user:{email}:{self.namespace}:last_attempt"
         try:
             ttl = await self.redis.ttl(key)
         except Exception as exc:  # pragma: no cover - fail-open on Redis error
@@ -79,7 +80,7 @@ class TemporaryUserCache:
 
         # day (24 hours for exceed)
         try:
-            day_key = f"user:{email}:attempts:day"
+            day_key = f"user:{email}:{self.namespace}:attempts:day"
             await self.redis.zadd(day_key, {member: now})
             # set an expiry slightly longer than the window to avoid leakage
             await self.redis.expire(day_key, 86400 + 3600)
@@ -89,7 +90,7 @@ class TemporaryUserCache:
 
         # hour (1 hour for exceed)
         try:
-            hour_key = f"user:{email}:attempts:hour"
+            hour_key = f"user:{email}:{self.namespace}:attempts:hour"
             await self.redis.zadd(hour_key, {member: now})
             await self.redis.expire(hour_key, 3600 + 60)
         except Exception:  # pragma: no cover - best-effort fallback
@@ -99,7 +100,7 @@ class TemporaryUserCache:
         # because we want the TTL to start from the last successful send.
         try:
             await self.redis.set(
-                f"user:{email}:last_attempt", 1, ex=COUNTDOWN_SECONDS
+                f"user:{email}:{self.namespace}:last_attempt", 1, ex=COUNTDOWN_SECONDS
             )
         except Exception:  # pragma: no cover - resilient fallback
             pass
