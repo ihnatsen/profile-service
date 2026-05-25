@@ -10,6 +10,8 @@ from app.infrastructure.aws.cognito_services import (
     user_set_password_async,
     initiate_auth_async,
     global_sign_out_async,
+    admin_delete_user_async,
+    cognito_sub_from_admin_create_response,
 )
 from app.infrastructure.aws.email_service import email_service
 from app.templates.email_template import temporary_password_template
@@ -22,6 +24,7 @@ from app.core.exceptions.custom_exceptions import (
 )
 from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
 
 
 class AuthService:
@@ -30,7 +33,17 @@ class AuthService:
     """
 
     @staticmethod
-    async def create_user_with_temporary_password(email: EmailStr) -> str:
+    async def create_user_with_temporary_password(
+        email: EmailStr,
+        *,
+        allow_orphan_recovery: bool = False,
+    ) -> CognitoUserCreated:
+        """Create Cognito user.
+
+        When ``allow_orphan_recovery`` is True (sign-up only), a Cognito user
+        with no matching DB row is removed and creation is retried once.
+        Caller must have already verified no RDS row exists for this email.
+        """
         try:
             password = await generate_auth_password()
             validate_password(password)
@@ -42,28 +55,78 @@ class AuthService:
             raise RuntimeError("Failed to generate temporary password")
 
         try:
-            await admin_create_user_async(password, email)
+            response = await admin_create_user_async(password, email)
         except ClientError as e:
-            if e.response["Error"]["Code"] == UserErrorCode.USERNAME_EXISTS:
-                logger.warning(f"User already exists: {email}")
-                raise ValidationException(
-                    details={
-                        ErrorField.EMAIL: [
-                            ErrorDetailBuilder.create(
-                                ErrorCategory.VALIDATION,
-                                ErrorField.EMAIL,
-                                ErrorReason.ALREADY_EXISTS,
-                                "User already exists",
+            code = e.response["Error"]["Code"]
+            if code == UserErrorCode.USERNAME_EXISTS:
+                if allow_orphan_recovery:
+                    try:
+                        await admin_delete_user_async(str(email))
+                    except ClientError as delete_exc:
+                        delete_code = delete_exc.response.get("Error", {}).get(
+                            "Code", ""
+                        )
+                        if delete_code != UserErrorCode.USER_NOT_FOUND:
+                            logger.exception(
+                                "Failed to remove Cognito orphan for %s: %s",
+                                email,
+                                delete_exc,
                             )
-                        ]
-                    }
-                )
+                            raise RuntimeError(
+                                "Failed to remove orphaned Cognito user"
+                            ) from delete_exc
+                    try:
+                        response = await admin_create_user_async(password, email)
+                    except ClientError as retry_exc:
+                        logger.exception(
+                            "Cognito recreate failed after orphan recovery: %s",
+                            retry_exc,
+                        )
+                        raise RuntimeError(
+                            "Failed to create user in Cognito after orphan recovery"
+                        ) from retry_exc
+                else:
+                    logger.warning(f"User already exists: {email}")
+                    raise ValidationException(
+                        details={
+                            ErrorField.EMAIL: [
+                                ErrorDetailBuilder.create(
+                                    ErrorCategory.VALIDATION,
+                                    ErrorField.EMAIL,
+                                    ErrorReason.ALREADY_EXISTS,
+                                    "User already exists",
+                                )
+                            ]
+                        }
+                    )
+            else:
+                logger.exception(f"Cognito error: {e}")
+                raise RuntimeError("Failed to create user in Cognito")
 
-            logger.exception(f"Cognito error: {e}")
-            raise RuntimeError("Failed to create user in Cognito")
+        cognito_sub = cognito_sub_from_admin_create_response(response)
+        if not cognito_sub:
+            logger.error("AdminCreateUser for %s did not return sub", email)
+            try:
+                await admin_delete_user_async(str(email))
+            except Exception:
+                logger.exception(
+                    "Failed to roll back Cognito user after missing sub for %s",
+                    email,
+                )
+            raise RuntimeError("Cognito did not return a user sub")
 
         logger.info(f"User {email} created with temporary password")
-        return password
+        return CognitoUserCreated(
+            temporary_password=password,
+            cognito_sub=cognito_sub,
+        )
+
+    @staticmethod
+    async def admin_delete_user(
+        identifier: str, cognito_sub: str | None = None
+    ) -> bool:
+        """Delete user from Cognito (email and optional sub)."""
+        return await admin_delete_user_async(identifier, cognito_sub)
 
     @staticmethod
     async def set_temporary_password(email: EmailStr, password: str) -> None:
@@ -100,7 +163,6 @@ class AuthService:
                 html=html,
             )
 
-            # Log the SES response MessageId to help debug delivery issues
             try:
                 message_id = response.get("MessageId") if response else None
             except Exception:

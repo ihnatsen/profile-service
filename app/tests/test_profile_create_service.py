@@ -14,6 +14,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.profile.services.profile_create_service import ProfileService
 from app.core.enums.profile_enums import ConsentType
 
@@ -251,7 +253,14 @@ async def test_create_temporary_profile_success(service, mock_db):
         patch(
             "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new_callable=AsyncMock,
-            return_value="TempPass123!",
+            return_value=CognitoUserCreated(
+                temporary_password="TempPass123!", cognito_sub="sub-test-123"
+            ),
+        ),
+        patch(
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
+            new_callable=AsyncMock,
+            return_value=None,
         ),
         patch(
             "app.profile.services.profile_create_service.hash_password",
@@ -335,7 +344,14 @@ async def test_create_temporary_profile_duplicate_passport_raises_409(service, m
         patch(
             "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new_callable=AsyncMock,
-            return_value="TempPass123!",
+            return_value=CognitoUserCreated(
+                temporary_password="TempPass123!", cognito_sub="sub-test-123"
+            ),
+        ),
+        patch(
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
+            new_callable=AsyncMock,
+            return_value=None,
         ),
         patch(
             "app.profile.services.profile_create_service.hash_password",
@@ -377,7 +393,14 @@ async def test_create_temporary_profile_duplicate_phone_raises_409(service, mock
         patch(
             "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new_callable=AsyncMock,
-            return_value="TempPass123!",
+            return_value=CognitoUserCreated(
+                temporary_password="TempPass123!", cognito_sub="sub-test-123"
+            ),
+        ),
+        patch(
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
+            new_callable=AsyncMock,
+            return_value=None,
         ),
         patch(
             "app.profile.services.profile_create_service.hash_password",
@@ -427,7 +450,14 @@ async def test_create_temporary_profile_email_send_failure_raises_500(service, m
         patch(
             "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new_callable=AsyncMock,
-            return_value="TempPass123!",
+            return_value=CognitoUserCreated(
+                temporary_password="TempPass123!", cognito_sub="sub-test-123"
+            ),
+        ),
+        patch(
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
+            new_callable=AsyncMock,
+            return_value=None,
         ),
         patch(
             "app.profile.services.profile_create_service.hash_password",

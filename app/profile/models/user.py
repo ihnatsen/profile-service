@@ -37,6 +37,7 @@ class User(BaseModel):
     # contact info
     email = Column(String(55), nullable=False, unique=True)
     phone = Column(String(32), nullable=False)
+    cognito_sub = Column(String(36), unique=True, index=True)
 
     auth_credential = relationship("AuthCredential", back_populates="user")
     consents = relationship("Consent", back_populates="user")

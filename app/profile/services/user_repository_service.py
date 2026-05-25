@@ -17,12 +17,19 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from fastapi import HTTPException
 
 from app.profile.models.address import Address as AddressModel
-from app.core.enums.profile_enums import AddressType
-from app.core.enums.profile_enums import ConsentType
+from app.core.enums.profile_enums import AddressType, ConsentType, ProfileType
 
 
 class UserRepository:
     """Repository for user-related database operations."""
+
+    async def find_by_cognito_sub(
+        self, db: AsyncSession, cognito_sub: str
+    ) -> User | None:
+        result = await db.execute(
+            select(User).where(User.cognito_sub == cognito_sub)
+        )
+        return result.scalar_one_or_none()
 
     async def find_by_email(self, db: AsyncSession, email: str) -> User | None:
         """
@@ -40,6 +47,67 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
+    async def mark_user_as_permanent(
+        self, db: AsyncSession, email: str
+    ) -> User:
+        """Promote a temporary profile to permanent after password setup.
+
+        This keeps the local profile state in sync with Cognito once the user
+        successfully completes the NEW_PASSWORD_REQUIRED challenge.
+        """
+        user = await self.find_by_email(db, email)
+        if user is None:
+            raise RuntimeError(
+                "Password was updated in Cognito, but the local profile was not found."
+            )
+
+        try:
+            user.profile_type = ProfileType.PERMANENT
+
+            result = await db.execute(
+                select(AuthCredential).where(AuthCredential.user_id == user.id)
+            )
+            credential = result.scalar_one_or_none()
+            if credential is not None:
+                setattr(credential, "temporary_password_hash", None)
+                setattr(credential, "temporary_expires_at", None)
+
+            await db.commit()
+            await db.refresh(user)
+            return user
+        except SQLAlchemyError as exc:
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+            raise RuntimeError(
+                "Password was updated in Cognito, but the local profile could not be updated."
+            ) from exc
+
+    async def update_temporary_credentials(
+        self,
+        db: AsyncSession,
+        user_id: UUID,
+        temp_password_hash: str,
+        temp_expires_at: datetime,
+    ) -> None:
+        """Update stored temporary password metadata after Cognito rotation."""
+        result = await db.execute(
+            select(AuthCredential).where(AuthCredential.user_id == user_id)
+        )
+        credential = result.scalar_one_or_none()
+        if credential is None:
+            credential = AuthCredential(
+                user_id=user_id,
+                temporary_password_hash=temp_password_hash,
+                temporary_expires_at=temp_expires_at,
+            )
+            db.add(credential)
+        else:
+            setattr(credential, "temporary_password_hash", temp_password_hash)
+            setattr(credential, "temporary_expires_at", temp_expires_at)
+        await db.commit()
+
     async def create_user_with_credentials(
         self,
         db: AsyncSession,
@@ -55,6 +123,7 @@ class UserRepository:
         middle_name: str | None = None,
         passport_id: str | None = None,
         birth_date: date | None = None,
+        cognito_sub: str | None = None,
     ) -> User:
         """
         Create user with authentication credentials and consents.
@@ -91,6 +160,7 @@ class UserRepository:
                     middle_name=middle_name,
                     passport_id=passport_id,
                     birth_date=birth_date,
+                    cognito_sub=cognito_sub,
                 )
 
                 # Create credentials and consents for the user
@@ -192,6 +262,7 @@ class UserRepository:
         middle_name: str | None = None,
         passport_id: str | None = None,
         birth_date: date | None = None,
+        cognito_sub: str | None = None,
     ) -> User:
         """Create and flush a User row, returning the user instance.
 
@@ -206,6 +277,7 @@ class UserRepository:
             middle_name=middle_name,
             passport_id=passport_id,
             birth_date=birth_date,
+            cognito_sub=cognito_sub,
         )
         db.add(user)
         await db.flush()

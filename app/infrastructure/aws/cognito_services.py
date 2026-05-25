@@ -1,3 +1,6 @@
+import logging
+
+from botocore.exceptions import ClientError
 from starlette import status
 from app.core.config import settings
 from app.core.utils.user_utils import generate_secret_hash
@@ -13,7 +16,10 @@ from app.enums.user_enums import (
     MessageAction,
     ChallengeName,
     AuthFlow,
+    UserErrorCode,
 )
+
+logger = logging.getLogger(__name__)
 
 client = get_cognito_client()
 user_pool_id = settings.aws.user_pool_id
@@ -21,7 +27,20 @@ clientId = settings.aws.user_pool_client_id
 client_secret = settings.aws.user_pool_client_secret
 
 
-def admin_create_user(password: str, email: EmailStr):
+def cognito_sub_from_admin_create_response(response: dict) -> str | None:
+    """Extract Cognito ``sub`` from AdminCreateUser response (backend source of truth)."""
+    user = response.get("User")
+    if not isinstance(user, dict):
+        return None
+    for attr in user.get("Attributes") or []:
+        if not isinstance(attr, dict):
+            continue
+        if attr.get("Name") == "sub" and attr.get("Value"):
+            return str(attr["Value"])
+    return None
+
+
+def admin_create_user(password: str, email: EmailStr) -> dict:
     return client.admin_create_user(
         MessageAction=MessageAction.SUPPRESS,
         UserPoolId=user_pool_id,
@@ -115,6 +134,74 @@ def global_sign_out(access_token: str):
     return client.global_sign_out(AccessToken=access_token)
 
 
+def _admin_delete_user_by_username(username: str) -> None:
+    client.admin_delete_user(UserPoolId=user_pool_id, Username=username)
+
+
+_MAX_POOL_USERNAMES_PER_EMAIL = 3
+
+
+def _delete_by_pool_usernames(usernames: list[str], identifier: str) -> bool:
+    if not usernames:
+        return False
+    if len(usernames) > _MAX_POOL_USERNAMES_PER_EMAIL:
+        logger.critical(
+            "Refusing to mass-delete %d Cognito users matched by email %s "
+            "(cap=%d); aborting fallback delete to prevent data loss. Matches: %s",
+            len(usernames),
+            identifier,
+            _MAX_POOL_USERNAMES_PER_EMAIL,
+            usernames,
+        )
+        raise RuntimeError(
+            f"Cognito list_users returned {len(usernames)} matches for "
+            f"email {identifier}; refusing to auto-delete more than "
+            f"{_MAX_POOL_USERNAMES_PER_EMAIL}"
+        )
+    if len(usernames) > 1:
+        logger.warning(
+            "Multiple Cognito users matched email %s; deleting all %d: %s",
+            identifier,
+            len(usernames),
+            usernames,
+        )
+    for pool_username in usernames:
+        _admin_delete_user_by_username(pool_username)
+    return True
+
+
+def admin_delete_user(identifier: str, cognito_sub: str | None = None) -> bool:
+    """Delete Cognito user by email, sub, or pool username.
+
+    Returns True if at least one Cognito user was deleted, False if not found.
+    Raises ClientError on non-not-found API failures.
+    """
+    for username in (identifier, cognito_sub):
+        if not username:
+            continue
+        try:
+            _admin_delete_user_by_username(username)
+            return True
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "")
+            if code == UserErrorCode.USER_NOT_FOUND:
+                continue
+            raise
+
+    pool_usernames: list[str] = []
+    paginator = client.get_paginator("list_users")
+    for page in paginator.paginate(
+        UserPoolId=user_pool_id,
+        Filter=f'email = "{identifier}"',
+    ):
+        for user in page.get("Users", []):
+            pool_username = user.get("Username")
+            if pool_username:
+                pool_usernames.append(pool_username)
+
+    return _delete_by_pool_usernames(pool_usernames, identifier)
+
+
 async def admin_create_user_async(password: str, email: EmailStr):
     return await run_in_threadpool(admin_create_user, password, email)
 
@@ -133,6 +220,10 @@ async def user_set_password_async(email: EmailStr, password: str, session: str):
 
 async def global_sign_out_async(access_token: str):
     return await run_in_threadpool(global_sign_out, access_token)
+
+
+async def admin_delete_user_async(identifier: str, cognito_sub: str | None = None) -> bool:
+    return await run_in_threadpool(admin_delete_user, identifier, cognito_sub)
 
 
 def get_user(access_token: str) -> dict:
