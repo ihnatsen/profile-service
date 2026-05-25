@@ -2,11 +2,18 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 
+from app.main import app
 
-# ---------------------------------------------------------------------------
-# Test data
-# ---------------------------------------------------------------------------
+@pytest_asyncio.fixture
+async def async_client():
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        yield client
 
 @pytest.fixture
 def mock_account():
@@ -61,10 +68,6 @@ def mock_loan():
     }
 
 
-# ---------------------------------------------------------------------------
-# Mock factories
-# ---------------------------------------------------------------------------
-
 @pytest.fixture
 def mock_response():
     def _make(data: list) -> MagicMock:
@@ -72,6 +75,7 @@ def mock_response():
         resp.json.return_value = data
         resp.raise_for_status = MagicMock()
         return resp
+
     return _make
 
 
@@ -83,6 +87,7 @@ def mock_http_client():
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         return client
+
     return _make
 
 
@@ -98,4 +103,5 @@ def mock_settings():
         s.cards_url = cards_url
         s.processing_center_url = processing_center_url
         return s
+
     return _make

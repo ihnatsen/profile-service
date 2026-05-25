@@ -7,9 +7,11 @@ from app.api.routers.auth_router import router as auth_user
 from app.api.view.city_list_view import router as city_list
 from app.profile.views.address_info_view import router as address_info_view
 from app.api.view.resend_temp_password_view import router as resend_temp_password_router
+from app.api.endpoints.accounts import router as accounts_router
 
 api = APIRouter()
 
+api.include_router(accounts_router)
 api.include_router(health_router)
 api.include_router(card_router)
 api.include_router(contact_us_router)
