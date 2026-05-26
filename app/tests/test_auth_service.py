@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 from botocore.exceptions import ClientError
 
 from app.api.services.auth_service import AuthService
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.core.exceptions.custom_exceptions import (
     UnauthorizedException,
     NotFoundException,
@@ -22,15 +23,47 @@ def _make_client_error(code: str, message: str = "error") -> ClientError:
     )
 
 
-async def test_create_user_returns_password():
-    """AuthService returns the generated password on successful user creation."""
+async def test_create_user_returns_password_and_sub():
+    """AuthService returns password and cognito sub on successful user creation."""
+    cognito_response = {
+        "User": {"Attributes": [{"Name": "sub", "Value": "sub-abc-123"}]}
+    }
     with (
         patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
-        patch("app.api.services.auth_service.admin_create_user_async", new_callable=AsyncMock),
+        patch(
+            "app.api.services.auth_service.admin_create_user_async",
+            new_callable=AsyncMock,
+            return_value=cognito_response,
+        ),
     ):
-        result = await AuthService.create_user_with_temporary_password("user@example.com")
-    assert result == "ValidPass1!"
+        created = await AuthService.create_user_with_temporary_password(
+            "user@example.com"
+        )
+    assert created == CognitoUserCreated(
+        temporary_password="ValidPass1!", cognito_sub="sub-abc-123"
+    )
+
+
+async def test_create_user_missing_sub_raises_runtime_and_rolls_back():
+    """Missing sub from Cognito triggers rollback and RuntimeError."""
+    with (
+        patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch("app.api.services.auth_service.validate_password"),
+        patch(
+            "app.api.services.auth_service.admin_create_user_async",
+            new_callable=AsyncMock,
+            return_value={"User": {"Attributes": []}},
+        ),
+        patch(
+            "app.api.services.auth_service.admin_delete_user_async",
+            new_callable=AsyncMock,
+        ) as mock_rollback,
+    ):
+        with pytest.raises(RuntimeError, match="sub"):
+            await AuthService.create_user_with_temporary_password("user@example.com")
+
+    mock_rollback.assert_awaited_once_with("user@example.com")
 
 
 async def test_create_user_username_exists_raises_validation():

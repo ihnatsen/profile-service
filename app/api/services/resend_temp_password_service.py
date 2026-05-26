@@ -1,9 +1,7 @@
-from datetime import datetime, timedelta, timezone
 import logging
 
 from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.api.repository.user_repository import UserRepository
-from app.api.services.auth_service import AuthService
 from app.captcha.helpers.deps import get_captcha_service
 from app.core.enums.errors import ErrorMessage
 from app.core.exceptions.custom_exceptions import NotFoundException
@@ -16,7 +14,9 @@ from app.core.exceptions.custom_exceptions import (
     ResendSpamError,
     ResendCooldownError,
 )
-from app.core.utils.user_utils import generate_auth_password, hash_password
+from app.profile.services.temporary_password_delivery import (
+    deliver_new_temporary_password,
+)
 
 
 class ResendTemporaryPasswordService:
@@ -104,38 +104,16 @@ class ResendTemporaryPasswordService:
             self.logger.info("Cooldown active for %s: %s", email, cooldown)
             raise ResendCooldownError(seconds=cooldown)
 
-        # Generate a new temporary password (do not persist yet)
-        new_password = await generate_auth_password()
-
-        # Update Cognito before sending the email so the previous temporary
-        # password is invalid as soon as a new one is requested.
         try:
-            await AuthService.set_temporary_password(email, new_password)
+            await deliver_new_temporary_password(
+                self.user_repository.db,
+                email=email,
+                user_id=user.id,
+            )
         except NotFoundException:
             raise
         except RuntimeError:
             raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
-        except Exception:
-            raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
-
-        hashed_password = await hash_password(new_password)
-        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-
-        await self.user_repository.update_temporary_password(
-            user_id=user.id,
-            hashed_password=hashed_password,
-            expires_at=expires_at,
-        )
-
-        try:
-            await AuthService.send_temporary_password_email(
-                email, new_password
-            )
-        except RuntimeError:
-            # Email sending failed in AuthService
-            raise InternalServerError(
-                message=ErrorMessage.EMAIL_SERVICE_UNAVAILABLE
-            )
         except Exception:
             raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
 

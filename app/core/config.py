@@ -90,6 +90,9 @@ class AppSettings(BaseSettings):
     processing_center_url: Optional[HttpUrl] = None
     profile_service_url: Optional[HttpUrl] = None
 
+    # Admin API (canonical user delete)
+    admin_api_secret: str = ""
+
     # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
     # OTP settings

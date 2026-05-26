@@ -34,6 +34,7 @@ def _make_user_repo(user=None):
     fake_user.id = "user-uuid-123"
     repo.get_by_email = AsyncMock(return_value=fake_user)
     repo.update_temporary_password = AsyncMock()
+    repo.db = AsyncMock()
     return repo
 
 
@@ -104,10 +105,9 @@ async def test_resend_raises_cooldown_when_active():
         cache=_make_cache(cooldown=30),
         user_repository=_make_user_repo(),
     )
-    with (
-        patch("app.api.services.resend_temp_password_service.generate_auth_password", new_callable=AsyncMock, return_value="TempPass1!"),
-        patch("app.api.services.resend_temp_password_service.AuthService.set_temporary_password", new_callable=AsyncMock),
-        patch("app.api.services.resend_temp_password_service.hash_password", new_callable=AsyncMock, return_value="hashed"),
+    with patch(
+        "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
+        new_callable=AsyncMock,
     ):
         with pytest.raises(ResendCooldownError):
             await svc.resend_temporary_password("user@example.com")
@@ -119,11 +119,9 @@ async def test_resend_success_returns_true():
         cache=_make_cache(),
         user_repository=_make_user_repo(),
     )
-    with (
-        patch("app.api.services.resend_temp_password_service.generate_auth_password", new_callable=AsyncMock, return_value="TempPass1!"),
-        patch("app.api.services.resend_temp_password_service.AuthService.set_temporary_password", new_callable=AsyncMock),
-        patch("app.api.services.resend_temp_password_service.hash_password", new_callable=AsyncMock, return_value="hashed"),
-        patch("app.api.services.resend_temp_password_service.AuthService.send_temporary_password_email", new_callable=AsyncMock),
+    with patch(
+        "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
+        new_callable=AsyncMock,
     ):
         result = await svc.resend_temporary_password("user@example.com")
 
@@ -136,9 +134,10 @@ async def test_resend_raises_internal_error_when_cognito_fails():
         cache=_make_cache(),
         user_repository=_make_user_repo(),
     )
-    with (
-        patch("app.api.services.resend_temp_password_service.generate_auth_password", new_callable=AsyncMock, return_value="TempPass1!"),
-        patch("app.api.services.resend_temp_password_service.AuthService.set_temporary_password", new_callable=AsyncMock, side_effect=RuntimeError("cognito error")),
+    with patch(
+        "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("cognito error"),
     ):
         with pytest.raises(InternalServerError):
             await svc.resend_temporary_password("user@example.com")
@@ -150,11 +149,10 @@ async def test_resend_raises_internal_error_when_email_fails():
         cache=_make_cache(),
         user_repository=_make_user_repo(),
     )
-    with (
-        patch("app.api.services.resend_temp_password_service.generate_auth_password", new_callable=AsyncMock, return_value="TempPass1!"),
-        patch("app.api.services.resend_temp_password_service.AuthService.set_temporary_password", new_callable=AsyncMock),
-        patch("app.api.services.resend_temp_password_service.hash_password", new_callable=AsyncMock, return_value="hashed"),
-        patch("app.api.services.resend_temp_password_service.AuthService.send_temporary_password_email", new_callable=AsyncMock, side_effect=RuntimeError("smtp error")),
+    with patch(
+        "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("smtp error"),
     ):
         with pytest.raises(InternalServerError):
             await svc.resend_temporary_password("user@example.com")
@@ -212,10 +210,10 @@ async def test_resend_success_with_valid_captcha():
 
     with (
         patch("app.api.services.resend_temp_password_service.get_captcha_service", return_value=mock_captcha),
-        patch("app.api.services.resend_temp_password_service.generate_auth_password", new_callable=AsyncMock, return_value="TempPass1!"),
-        patch("app.api.services.resend_temp_password_service.AuthService.set_temporary_password", new_callable=AsyncMock),
-        patch("app.api.services.resend_temp_password_service.hash_password", new_callable=AsyncMock, return_value="hashed"),
-        patch("app.api.services.resend_temp_password_service.AuthService.send_temporary_password_email", new_callable=AsyncMock),
+        patch(
+            "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
+            new_callable=AsyncMock,
+        ),
     ):
         result = await svc.resend_temporary_password(
             "user@example.com", captcha_token="good-token"

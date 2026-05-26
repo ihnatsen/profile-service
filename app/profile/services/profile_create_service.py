@@ -381,30 +381,63 @@ class ProfileService:
         # Only create the Cognito user after all local validation and
         # uniqueness checks succeed, so failed sign-up attempts do not leave
         # external side effects behind.
-        temp_pass = await AuthService.create_user_with_temporary_password(
-            contact_email_str
+        cognito_user = await AuthService.create_user_with_temporary_password(
+            contact_email_str,
+            allow_orphan_recovery=True,
         )
+        temp_pass = cognito_user.temporary_password
+        cognito_sub = cognito_user.cognito_sub
+
+        sub_owner = await user_repository.find_by_cognito_sub(db, cognito_sub)
+        if sub_owner is not None:
+            await AuthService.admin_delete_user(contact_email_str, cognito_sub)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "VALIDATION_ERROR",
+                    "message": "Validation Error",
+                    "details": {
+                        "cognitoSub": [
+                            {
+                                "key": VALIDATION_BODY_DUPLICATE,
+                                "message": (
+                                    "An account is already linked to this "
+                                    "identity. Contact support if you need help."
+                                ),
+                            }
+                        ]
+                    },
+                },
+            )
+
         temp_hash = await hash_password(temp_pass)
         expires_at = (
             datetime.now(timezone.utc)
             + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
         )
 
-        result_user = await user_repository.create_user_with_credentials(
-            db=db,
-            email=contact_email_str,
-            phone=contact_phone_str,
-            profile_type=ProfileType.TEMPORARY,
-            temp_password_hash=temp_hash,
-            temp_expires_at=expires_at,
-            consents=consents,
-            addresses=addresses_for_db,
-            first_name=getattr(pi, "first_name", None) if pi else None,
-            last_name=getattr(pi, "last_name", None) if pi else None,
-            middle_name=getattr(pi, "middle_name", None) if pi else None,
-            passport_id=getattr(pi, "passport_id", None) if pi else None,
-            birth_date=getattr(pi, "birth_date", None) if pi else None,
-        )
+        try:
+            result_user = await user_repository.create_user_with_credentials(
+                db=db,
+                email=contact_email_str,
+                phone=contact_phone_str,
+                profile_type=ProfileType.TEMPORARY,
+                temp_password_hash=temp_hash,
+                temp_expires_at=expires_at,
+                consents=consents,
+                addresses=addresses_for_db,
+                first_name=getattr(pi, "first_name", None) if pi else None,
+                last_name=getattr(pi, "last_name", None) if pi else None,
+                middle_name=getattr(pi, "middle_name", None) if pi else None,
+                passport_id=getattr(pi, "passport_id", None) if pi else None,
+                birth_date=getattr(pi, "birth_date", None) if pi else None,
+                cognito_sub=cognito_sub,
+            )
+        except HTTPException:
+            raise
+        except Exception:
+            await AuthService.admin_delete_user(contact_email_str, cognito_sub)
+            raise
 
         # Send temporary password email. If the email sending fails we
         # propagate a 500 error to the client to indicate the operation
