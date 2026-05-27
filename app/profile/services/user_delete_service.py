@@ -40,11 +40,7 @@ class UserDeleteService:
             )
             return False
 
-    async def delete_user_by_email(self, db: AsyncSession, email: str) -> None:
-        user = await user_repository.find_by_email(db, email)
-        if user is None:
-            raise NotFoundException(message=ErrorMessage.USER_NOT_FOUND)
-
+    async def _delete_cognito_or_raise(self, user: User, email: str) -> None:
         try:
             await self.delete_cognito_for_user(user)
         except Exception:
@@ -54,6 +50,7 @@ class UserDeleteService:
             )
             raise
 
+    async def _delete_db_or_critical(self, db: AsyncSession, user: User, email: str) -> None:
         try:
             await self.delete_db_user(db, user)
         except Exception:
@@ -62,6 +59,14 @@ class UserDeleteService:
                 email,
             )
             raise
+
+    async def delete_user_by_email(self, db: AsyncSession, email: str) -> None:
+        user = await user_repository.find_by_email(db, email)
+        if user is None:
+            raise NotFoundException(message=ErrorMessage.USER_NOT_FOUND)
+
+        await self._delete_cognito_or_raise(user, email)
+        await self._delete_db_or_critical(db, user, email)
 
     async def delete_db_user(self, db: AsyncSession, user: User) -> None:
         await db.execute(delete(User).where(User.id == user.id))  # type: ignore[arg-type]

@@ -20,6 +20,56 @@ from app.profile.models.address import Address as AddressModel
 from app.core.enums.profile_enums import AddressType, ConsentType, ProfileType
 
 
+def _coerce_address_type(raw_at) -> AddressType | str | None:
+    if raw_at is None:
+        return None
+    if isinstance(raw_at, AddressType):
+        return raw_at
+    if isinstance(raw_at, str):
+        try:
+            return AddressType(raw_at)
+        except ValueError:
+            pass
+        try:
+            return AddressType[raw_at]
+        except Exception:
+            pass
+        return raw_at
+    return None
+
+
+def _normalize_address_type(raw_at) -> str | None:
+    db_value = _coerce_address_type(raw_at)
+    if isinstance(db_value, AddressType):
+        return db_value.value
+    if isinstance(db_value, str):
+        return db_value.lower()
+    return None
+
+
+def _build_integrity_error_details(exc: IntegrityError) -> dict:
+    text = str(exc.orig) if getattr(exc, "orig", None) else str(exc)
+    if "email" in text.lower():
+        return {
+            "email": [
+                {
+                    "key": "validation.body.duplicate",
+                    "message": "User account with this email already exists.",
+                }
+            ]
+        }
+    if "passport" in text.lower() or "passport_id" in text.lower():
+        return {
+            "passportId": [
+                {
+                    "key": "validation.body.duplicate",
+                    "message": "User account with this passport ID already exists.",
+                }
+            ]
+        }
+    return {"_": [{"key": "db.integrity", "message": text}]}
+
+
 class UserRepository:
     """Repository for user-related database operations."""
 
@@ -47,14 +97,19 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
+    async def _clear_temporary_credentials(self, db: AsyncSession, user: User) -> None:
+        result = await db.execute(
+            select(AuthCredential).where(AuthCredential.user_id == user.id)
+        )
+        credential = result.scalar_one_or_none()
+        if credential is not None:
+            setattr(credential, "temporary_password_hash", None)
+            setattr(credential, "temporary_expires_at", None)
+
     async def mark_user_as_permanent(
         self, db: AsyncSession, email: str
     ) -> User:
-        """Promote a temporary profile to permanent after password setup.
-
-        This keeps the local profile state in sync with Cognito once the user
-        successfully completes the NEW_PASSWORD_REQUIRED challenge.
-        """
+        """Promote a temporary profile to permanent after password setup."""
         user = await self.find_by_email(db, email)
         if user is None:
             raise RuntimeError(
@@ -63,15 +118,7 @@ class UserRepository:
 
         try:
             user.profile_type = ProfileType.PERMANENT
-
-            result = await db.execute(
-                select(AuthCredential).where(AuthCredential.user_id == user.id)
-            )
-            credential = result.scalar_one_or_none()
-            if credential is not None:
-                setattr(credential, "temporary_password_hash", None)
-                setattr(credential, "temporary_expires_at", None)
-
+            await self._clear_temporary_credentials(db, user)
             await db.commit()
             await db.refresh(user)
             return user
@@ -108,6 +155,16 @@ class UserRepository:
             setattr(credential, "temporary_expires_at", temp_expires_at)
         await db.commit()
 
+    async def _commit_with_rollback(self, db: AsyncSession) -> None:
+        try:
+            await db.commit()
+        except Exception:
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+            raise
+
     async def create_user_with_credentials(
         self,
         db: AsyncSession,
@@ -130,26 +187,12 @@ class UserRepository:
 
         Encapsulates complex multi-table creation logic.
         Implements US 1.1.5: Create temporary profile with credentials.
-
-        Args:
-            db: Database session
-            email: User email
-            phone: User phone
-            profile_type: ProfileType enum value
-            temp_password_hash: Hashed temporary password
-            temp_expires_at: Password expiration timestamp
-            consents: List of (consent_type, accepted_at) tuples
-            addresses: List of address dictionaries (optional)
-
-        Returns:
-            Created User instance with relationships loaded
         """
         try:
             had_outer_tx = db.in_transaction()
             tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 
             async with tx_ctx:
-                # Create and persist user row (with optional personal info)
                 user = await self._persist_user(
                     db,
                     email,
@@ -162,8 +205,6 @@ class UserRepository:
                     birth_date=birth_date,
                     cognito_sub=cognito_sub,
                 )
-
-                # Create credentials and consents for the user
                 await self._add_credentials(
                     db,
                     cast(UUID, user.id),
@@ -171,83 +212,35 @@ class UserRepository:
                     temp_expires_at,
                 )
                 await self._add_consents(db, cast(UUID, user.id), consents)
-                # Persist addresses if provided
                 if addresses:
                     await self._add_addresses(
                         db, cast(UUID, user.id), addresses
                     )
 
-            # Refresh the user with committed state. Ensure we commit the
-            # session so the created entities are persisted when callers do not
-            # manage transactions themselves.
-            try:
-                await db.commit()
-            except Exception:
-                # If commit fails, attempt rollback and re-raise to let the
-                # upper layer handle the error.
-                try:
-                    await db.rollback()
-                except Exception:
-                    pass
-                raise
-
+            await self._commit_with_rollback(db)
             await db.refresh(user)
             return user
+
         except IntegrityError as exc:
-            # Map DB unique constraint violations to 409 Conflict with a
-            # structured detail object expected by the API clients.
             try:
                 await db.rollback()
             except Exception:
                 pass
-
-            text = str(exc.orig) if getattr(exc, "orig", None) else str(exc)
-            if "email" in text.lower():
-                details = {
-                    "email": [
-                        {
-                            "key": "validation.body.duplicate",
-                            "message": (
-                                "User account with this email already "
-                                "exists."
-                            ),
-                        }
-                    ]
-                }
-            elif "passport" in text.lower() or "passport_id" in text.lower():
-                details = {
-                    "passportId": [
-                        {
-                            "key": "validation.body.duplicate",
-                            "message": (
-                                "User account with this passport ID "
-                                "already exists."
-                            ),
-                        }
-                    ]
-                }
-            else:
-                details = {"_": [{"key": "db.integrity", "message": text}]}
-
             raise HTTPException(
                 status_code=409,
                 detail={
                     "code": "VALIDATION_ERROR",
                     "message": "Validation Error",
-                    "details": details,
+                    "details": _build_integrity_error_details(exc),
                 },
             )
         except SQLAlchemyError:
-            # If we started the transaction, rollback; otherwise, propagate
             try:
                 await db.rollback()
             except Exception:
-                # If rollback itself fails, log to root
                 import logging as _logging
-
                 _logging.exception("Rollback failed")
             import logging as _logging
-
             _logging.exception("Failed to create user with credentials")
             raise
 
@@ -264,10 +257,7 @@ class UserRepository:
         birth_date: date | None = None,
         cognito_sub: str | None = None,
     ) -> User:
-        """Create and flush a User row, returning the user instance.
-
-        Accepts optional personal info fields and populates the User row.
-        """
+        """Create and flush a User row, returning the user instance."""
         user = User(
             email=email,
             phone=phone,
@@ -290,8 +280,7 @@ class UserRepository:
         temp_password_hash: str,
         temp_expires_at: datetime,
     ) -> None:
-        """Add an AuthCredential row for the given user id.
-        """
+        """Add an AuthCredential row for the given user id."""
         cred = AuthCredential(
             user_id=user_id,
             temporary_password_hash=temp_password_hash,
@@ -305,14 +294,8 @@ class UserRepository:
         user_id: UUID | str,
         consents: Sequence[Tuple[ConsentType, datetime, str | None]],
     ) -> None:
-        """Persist consent records for the created user.
-
-        The repository expects `consents` as a list of (ConsentType, datetime)
-        tuples. ConsentType enum values are assigned to the model to match
-        the DB enum type.
-        """
+        """Persist consent records for the created user."""
         for consent_type, accepted_at, consent_version in consents:
-            # consent_type is a ConsentType enum; pass its value to the model
             consent_record = Consent(
                 user_id=user_id,
                 consent_type=consent_type,
@@ -327,37 +310,10 @@ class UserRepository:
         user_id: UUID | str,
         addresses: list[dict],
     ) -> None:
-        """Persist address records for the created user.
-
-        Expects a list of dicts containing keys matching Address model fields,
-        including 'address_type' which should be the AddressType enum value.
-        """
-
+        """Persist address records for the created user."""
         for addr in addresses:
-            # address_type may be provided as an AddressType enum, a name
-            # (e.g., 'REGISTRATION') or a value (e.g., 'registration').
-            # Try to coerce to AddressType member; fall back to raw string
-            # if not possible.
             raw_at = addr.get("address_type") or addr.get("type")
-            db_value: AddressType | str | None = None
-            if raw_at is not None:
-                if isinstance(raw_at, AddressType):
-                    db_value = raw_at
-                elif isinstance(raw_at, str):
-                    # try by value then by name
-                    try:
-                        db_value = AddressType(raw_at)
-                    except ValueError:
-                        try:
-                            db_value = AddressType[raw_at]
-                        except Exception:
-                            db_value = raw_at
-
-            if isinstance(db_value, AddressType):
-                db_value = db_value.value
-            elif isinstance(db_value, str):
-                db_value = db_value.lower()
-
+            db_value = _normalize_address_type(raw_at)
             addr_record = AddressModel(
                 user_id=user_id,
                 address_type=db_value,

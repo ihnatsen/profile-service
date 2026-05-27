@@ -7,6 +7,25 @@ from app.core.config import settings
 from app.logger import logger
 
 
+def _make_debug_response() -> CaptchaValidationResponse:
+    from datetime import timezone
+    return CaptchaValidationResponse(
+        success=True,
+        challenge_ts=datetime.now(timezone.utc),
+        hostname=None,
+        error_codes=[],
+        score=1.0,
+        action=None,
+    )
+
+
+def _build_captcha_payload(secret_key: str, response: str, remote_ip: str | None) -> dict:
+    payload = {"secret": secret_key, "response": response}
+    if remote_ip:
+        payload["remoteip"] = remote_ip
+    return payload
+
+
 class CaptchaService:
     def __init__(
         self,
@@ -15,30 +34,10 @@ class CaptchaService:
         timeout: float | None = None,
     ):
         self.secret_key = secret_key
-
         self.verify_url = verify_url or settings.captcha_verify_url
         self.timeout = timeout or settings.captcha_verify_timeout_seconds
 
-    async def validate_captcha(
-        self, response: str, remote_ip: str | None = None
-    ) -> CaptchaValidationResponse:
-        # If running in debug mode, accept any token to simplify local testing
-        if getattr(settings, "debug", False):
-            from datetime import timezone
-
-            return CaptchaValidationResponse(
-                success=True,
-                challenge_ts=datetime.now(timezone.utc),
-                hostname=None,
-                error_codes=[],
-                score=1.0,
-                action=None,
-            )
-
-        payload = {"secret": self.secret_key, "response": response}
-        if remote_ip:
-            payload["remoteip"] = remote_ip
-
+    async def _call_captcha_api(self, payload: dict) -> CaptchaValidationResponse:
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 http_resp = await client.post(self.verify_url, data=payload)
@@ -47,12 +46,8 @@ class CaptchaService:
 
             parsed = CaptchaValidationResponse(**data)
 
-            # Move failure handling into the service: if provider explicitly
-            # reports the token is invalid/expired, raise a dedicated
-            # CaptchaInvalidError so callers can return 4xx responses.
             if not parsed.success:
                 from app.captcha.exceptions import CaptchaInvalidError
-
                 raise CaptchaInvalidError(error_codes=parsed.error_codes)
 
             return parsed
@@ -63,5 +58,13 @@ class CaptchaService:
 
         except httpx.HTTPError as e:
             logger.exception("CAPTCHA service HTTP error")
-            msg = f"Failed to reach CAPTCHA service: {e}"
-            raise CaptchaNetworkError(msg) from e
+            raise CaptchaNetworkError(f"Failed to reach CAPTCHA service: {e}") from e
+
+    async def validate_captcha(
+        self, response: str, remote_ip: str | None = None
+    ) -> CaptchaValidationResponse:
+        if getattr(settings, "debug", False):
+            return _make_debug_response()
+
+        payload = _build_captcha_payload(self.secret_key, response, remote_ip)
+        return await self._call_captcha_api(payload)

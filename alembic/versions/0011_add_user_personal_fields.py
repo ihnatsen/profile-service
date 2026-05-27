@@ -18,73 +18,54 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade() -> None:
-    # Add personal info columns to users if they don't already exist
+def _get_existing_columns(table: str) -> set:
     try:
         inspector = sa.inspect(op.get_bind())
-        existing_cols = {c["name"] for c in inspector.get_columns("users")}
+        return {c["name"] for c in inspector.get_columns(table)}
     except Exception:
-        existing_cols = set()
+        return set()
 
-    if "first_name" not in existing_cols:
-        op.add_column(
-            "users",
-            sa.Column("first_name", sa.String(length=30), nullable=True),
-        )
-    if "last_name" not in existing_cols:
-        op.add_column(
-            "users",
-            sa.Column("last_name", sa.String(length=30), nullable=True),
-        )
-    if "middle_name" not in existing_cols:
-        op.add_column(
-            "users",
-            sa.Column("middle_name", sa.String(length=30), nullable=True),
-        )
-    if "passport_id" not in existing_cols:
-        op.add_column(
-            "users",
-            sa.Column("passport_id", sa.String(length=20), nullable=True),
-        )
+
+def _get_existing_indexes(table: str) -> set:
+    try:
+        inspector = sa.inspect(op.get_bind())
+        return {idx["name"] for idx in inspector.get_indexes(table)}
+    except Exception:
+        return set()
+
+
+def _add_personal_columns(existing_cols: set) -> None:
+    str_fields = [
+        ("first_name", sa.String(length=30)),
+        ("last_name", sa.String(length=30)),
+        ("middle_name", sa.String(length=30)),
+        ("passport_id", sa.String(length=20)),
+    ]
+    for col_name, col_type in str_fields:
+        if col_name not in existing_cols:
+            op.add_column("users", sa.Column(col_name, col_type, nullable=True))
+
     if "birth_date" not in existing_cols:
+        op.add_column("users", sa.Column("birth_date", sa.Date(), nullable=True))
+
+
+def _add_updated_at(existing_cols: set) -> None:
+    if "updated_at" not in existing_cols:
         op.add_column(
             "users",
-            sa.Column("birth_date", sa.Date(), nullable=True),
-        )
-
-    # Add updated_at timestamp to users (if missing).
-    try:
-        inspector = sa.inspect(op.get_bind())
-        existing_cols = {c["name"] for c in inspector.get_columns(
-            "users"
-        )}
-    except Exception:
-        existing_cols = set()
-
-    if 'updated_at' not in existing_cols:
-        op.add_column(
-            'users',
             sa.Column(
-                'updated_at',
+                "updated_at",
                 sa.DateTime(timezone=True),
                 nullable=False,
                 server_default=sa.func.now(),
             ),
         )
 
-    # Create index/unique constraint for passport_id if not exists
-    conn = op.get_bind()
-    inspector = sa.inspect(conn)
-    # create index only if column exists and index not present
-    try:
-        existing = inspector.get_indexes("users")
-        names = {idx["name"] for idx in existing}
-    except Exception:
-        names = set()
 
+def _add_passport_index(existing_indexes: set) -> None:
     if (
-        "uq_users_passport_id" not in names
-        and "ix_users_passport_id" not in names
+        "uq_users_passport_id" not in existing_indexes
+        and "ix_users_passport_id" not in existing_indexes
     ):
         op.create_index(
             "ix_users_passport_id",
@@ -94,15 +75,25 @@ def upgrade() -> None:
         )
 
 
+def upgrade() -> None:
+    existing_cols = _get_existing_columns("users")
+    _add_personal_columns(existing_cols)
+
+    existing_cols = _get_existing_columns("users")
+    _add_updated_at(existing_cols)
+
+    existing_indexes = _get_existing_indexes("users")
+    _add_passport_index(existing_indexes)
+
+
 def downgrade() -> None:
     try:
         op.drop_index("ix_users_passport_id", table_name="users")
     except Exception:
         pass
 
-    # Drop timestamp column if present, then personal fields
     try:
-        op.drop_column('users', 'updated_at')
+        op.drop_column("users", "updated_at")
     except Exception:
         pass
 

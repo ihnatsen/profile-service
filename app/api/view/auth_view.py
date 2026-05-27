@@ -21,6 +21,39 @@ from app.api.user.schemas.response import (
 from app.api.user.schemas.user import LoginResponse
 
 
+def _handle_not_found(e: NotFoundException) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="User not found",
+    ) from e
+
+
+def _handle_common_errors(e: Exception) -> None:
+    if isinstance(e, ValidationException):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=e.details) from e
+    if isinstance(e, ValueError):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
+    if isinstance(e, RuntimeError):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        ) from e
+    raise e
+
+
+def _handle_auth_errors(e: Exception) -> None:
+    if isinstance(e, ValueError):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0]) from e
+    if isinstance(e, PermissionError):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+    if isinstance(e, LookupError):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    if isinstance(e, RuntimeError):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        ) from e
+    raise e
+
+
 async def send_temporary_password_view(
     request: SendTemporaryPasswordRequest,
 ) -> SendTemporaryPasswordResponse:
@@ -30,29 +63,20 @@ async def send_temporary_password_view(
             user = await user_repository.find_by_email(session, str(request.email))
             if user is None:
                 raise NotFoundException()
-
             await deliver_new_temporary_password(
                 session,
                 email=str(request.email),
                 user_id=cast(UUID, user.id),
             )
-
         return SendTemporaryPasswordResponse(
             message="Temporary password has been sent to your email."
         )
-    except NotFoundException:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
-        )
-    except ValidationException as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=e.details)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-    except RuntimeError as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+    except NotFoundException as e:
+        _handle_not_found(e)
+        raise
+    except Exception as e:
+        _handle_common_errors(e)
+        raise
 
 
 async def user_log_in_view(
@@ -65,14 +89,9 @@ async def user_log_in_view(
         )
         response.status_code = status.HTTP_200_OK
         return result
-    except PermissionError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
-    except LookupError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-    except RuntimeError as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+    except Exception as e:
+        _handle_auth_errors(e)
+        raise
 
 
 async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
@@ -84,16 +103,9 @@ async def set_password_view(request: SetPasswordRequest) -> SetPasswordResponse:
         async with async_session_local() as session:
             await user_repository.mark_user_as_permanent(session, str(request.email))
         return response
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0])
-    except PermissionError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
-    except LookupError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-    except RuntimeError as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+    except Exception as e:
+        _handle_auth_errors(e)
+        raise
 
 
 async def sign_out_view(request: SignOutRequest) -> SignOutResponse:
@@ -116,4 +128,4 @@ async def sign_out_view(request: SignOutRequest) -> SignOutResponse:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
-        )
+        ) from e
