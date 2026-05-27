@@ -150,6 +150,49 @@ def _handle_set_password_client_error(code: str, email: EmailStr) -> None:
     raise RuntimeError("Failed to set password")
 
 
+async def _validate_and_set_temporary_password(email: EmailStr, password: str) -> None:
+    try:
+        validate_password(password)
+    except PasswordValidationError as e:
+        logger.exception(f"Temporary password does not meet policy: {e.errors}")
+        raise RuntimeError("Temporary password is invalid")
+    try:
+        await admin_set_temporary_password_async(password, email)
+    except ClientError as e:
+        if e.response["Error"]["Code"] == UserErrorCode.USER_NOT_FOUND:
+            raise NotFoundException()
+        logger.exception(f"Cognito error while updating temporary password: {e}")
+        raise RuntimeError("Failed to update temporary password in Cognito")
+
+
+def _validate_new_password(password: str, e: PasswordValidationError) -> None:
+    raise ValidationException(
+        details={
+            ErrorField.PASSWORD: [
+                ErrorDetailBuilder.create(
+                    ErrorCategory.VALIDATION,
+                    ErrorField.PASSWORD,
+                    ErrorReason.INVALID,
+                    error,
+                )
+                for error in e.errors
+            ]
+        }
+    )
+
+
+async def _set_password_in_cognito(email: EmailStr, password: str, session: str):
+    try:
+        response = await user_set_password_async(email, password, session)
+        if response is None:
+            raise PermissionError("Failed to set a new password")
+        return response
+    except ParamValidationError:
+        raise PermissionError("Wrong session")
+    except ClientError as e:
+        _handle_set_password_client_error(e.response["Error"]["Code"], email)
+
+
 class AuthService:
     """Service for user authentication and password management."""
 
@@ -179,19 +222,7 @@ class AuthService:
 
     @staticmethod
     async def set_temporary_password(email: EmailStr, password: str) -> None:
-        try:
-            validate_password(password)
-        except PasswordValidationError as e:
-            logger.exception(f"Temporary password does not meet policy: {e.errors}")
-            raise RuntimeError("Temporary password is invalid")
-
-        try:
-            await admin_set_temporary_password_async(password, email)
-        except ClientError as e:
-            if e.response["Error"]["Code"] == UserErrorCode.USER_NOT_FOUND:
-                raise NotFoundException()
-            logger.exception(f"Cognito error while updating temporary password: {e}")
-            raise RuntimeError("Failed to update temporary password in Cognito")
+        await _validate_and_set_temporary_password(email, password)
 
     @staticmethod
     async def send_temporary_password_email(email: EmailStr, password: str):
@@ -250,26 +281,6 @@ class AuthService:
         try:
             validate_password(password)
         except PasswordValidationError as e:
-            raise ValidationException(
-                details={
-                    ErrorField.PASSWORD: [
-                        ErrorDetailBuilder.create(
-                            ErrorCategory.VALIDATION,
-                            ErrorField.PASSWORD,
-                            ErrorReason.INVALID,
-                            error,
-                        )
-                        for error in e.errors
-                    ]
-                }
-            )
+            _validate_new_password(password, e)
 
-        try:
-            response = await user_set_password_async(email, password, session)
-            if response is None:
-                raise PermissionError("Failed to set a new password")
-            return response
-        except ParamValidationError:
-            raise PermissionError("Wrong session")
-        except ClientError as e:
-            _handle_set_password_client_error(e.response["Error"]["Code"], email)
+        return await _set_password_in_cognito(email, password, session)
