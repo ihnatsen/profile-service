@@ -1,9 +1,8 @@
+from app.infrastructure.aws import email_service as email_module
 import os
 import asyncio
 
 os.environ["DEBUG"] = "true"
-
-from app.infrastructure.aws import email_service as email_module
 
 
 def test_async_send_email_calls_ses_when_debug_true_but_skip_disabled(monkeypatch):

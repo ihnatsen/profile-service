@@ -28,7 +28,8 @@ async def check_contact_info_uniqueness(session: AsyncSession, email: str, phone
                         ErrorCategory.VALIDATION,
                         ErrorField.PHONE,
                         ErrorReason.CONFLICT,
-                        "User profile with this phone number already exists. Please enter another phone number or log in.",
+                        "User account with this email already exists. "
+                        "Please enter another email or log in.",
                     )
                 ]
             }

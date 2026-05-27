@@ -355,4 +355,3 @@ async def test_get_current_user_cognito_error_returns_401():
         await get_current_user("Bearer bad-token")
 
     assert exc_info.value.status_code == 401
-

@@ -15,6 +15,7 @@ from app.otp.exceptions import OTPStorageError
 from app.auth.services.cognito_service import CognitoService
 from app.core.exceptions.custom_exceptions import ValidationException
 
+
 @pytest.fixture
 def mock_redis():
     """Provide a mocked async Redis client for TemporaryUserCache tests."""
@@ -27,10 +28,12 @@ def mock_redis():
     r.ttl = AsyncMock(return_value=0)
     return r
 
+
 @pytest.fixture
 def cache(mock_redis):
     """Provide a TemporaryUserCache backed by a mocked Redis client."""
     return TemporaryUserCache(mock_redis)
+
 
 @pytest.fixture
 def redis_mock():
@@ -44,10 +47,12 @@ def redis_mock():
     r.ttl = AsyncMock(return_value=0)
     return r
 
+
 @pytest.fixture
 def otp_repo(redis_mock):
     """Provide an OTPRepo backed by a mocked Redis client."""
     return OTPRepo(redis_mock)
+
 
 @pytest.fixture
 def cognito():
@@ -59,9 +64,11 @@ def cognito():
         region="us-east-1",
     )
 
+
 def _cognito_error(code: str, message: str = "error") -> ClientError:
     """Build a ClientError with the given Cognito error code."""
     return ClientError({"Error": {"Code": code, "Message": message}}, "op")
+
 
 def _make_cognito_client(side_effect=None, return_value=None):
     """Return a (context-manager, client) pair for patching _get_client."""
@@ -79,11 +86,13 @@ def _make_cognito_client(side_effect=None, return_value=None):
     cm.__aexit__ = AsyncMock(return_value=False)
     return cm, client
 
+
 async def test_attempts_returns_zero_when_no_history(cache, mock_redis):
     """Should return hour=0 and day=0 when the user has no recorded attempts."""
     mock_redis.zcard = AsyncMock(return_value=0)
     result = await cache.attempts("user@example.com")
     assert result == {"hour": 0, "day": 0}
+
 
 async def test_attempts_returns_correct_counts(cache, mock_redis):
     """Should return the correct hour and day attempt counts from Redis."""
@@ -92,6 +101,7 @@ async def test_attempts_returns_correct_counts(cache, mock_redis):
     assert result["hour"] == 3
     assert result["day"] == 5
 
+
 async def test_get_hour_attempts_calls_redis(cache, mock_redis):
     """Should prune stale entries and return the current hour attempt count."""
     mock_redis.zcard = AsyncMock(return_value=2)
@@ -99,11 +109,13 @@ async def test_get_hour_attempts_calls_redis(cache, mock_redis):
     assert result == 2
     mock_redis.zremrangebyscore.assert_called_once()
 
+
 async def test_get_day_attempts_calls_redis(cache, mock_redis):
     """Should return the total day attempt count from Redis."""
     mock_redis.zcard = AsyncMock(return_value=4)
     result = await cache._get_day_attempts("user@example.com")
     assert result == 4
+
 
 async def test_get_cooldown_returns_zero_when_no_cooldown(cache, mock_redis):
     """Should return 0 when no cooldown key exists in Redis."""
@@ -111,17 +123,20 @@ async def test_get_cooldown_returns_zero_when_no_cooldown(cache, mock_redis):
     result = await cache.get_cooldown("user@example.com")
     assert result == 0
 
+
 async def test_get_cooldown_returns_remaining_seconds(cache, mock_redis):
     """Should return the remaining cooldown TTL in seconds."""
     mock_redis.ttl = AsyncMock(return_value=45)
     result = await cache.get_cooldown("user@example.com")
     assert result == 45
 
+
 async def test_get_cooldown_returns_zero_for_negative_ttl(cache, mock_redis):
     """Should treat a negative TTL (key missing or no expiry) as zero cooldown."""
     mock_redis.ttl = AsyncMock(return_value=-1)
     result = await cache.get_cooldown("user@example.com")
     assert result == 0
+
 
 async def test_add_attempt_records_day_and_hour(cache, mock_redis):
     """Should write to both day and hour sorted sets and set a cooldown key."""
@@ -130,16 +145,19 @@ async def test_add_attempt_records_day_and_hour(cache, mock_redis):
     assert mock_redis.expire.call_count == 2
     mock_redis.set.assert_called_once()
 
+
 async def test_add_attempt_sets_cooldown_key(cache, mock_redis):
     """Should set a Redis key containing 'last_attempt' as the cooldown marker."""
     await cache.add_attempt("user@example.com")
     call_args = mock_redis.set.call_args
     assert "last_attempt" in call_args[0][0]
 
+
 async def test_store_calls_redis_set(otp_repo, redis_mock):
     """Should call Redis SET with the correct key, value, and TTL."""
     await otp_repo.store("otp:user@example.com", "123456", 300)
     redis_mock.set.assert_called_once_with("otp:user@example.com", "123456", ex=300)
+
 
 async def test_store_raises_otp_storage_error_on_redis_error(otp_repo, redis_mock):
     """Should raise OTPStorageError when Redis raises a RedisError on store."""
@@ -147,11 +165,13 @@ async def test_store_raises_otp_storage_error_on_redis_error(otp_repo, redis_moc
     with pytest.raises(OTPStorageError):
         await otp_repo.store("otp:user@example.com", "123456", 300)
 
+
 async def test_get_returns_stored_otp(otp_repo, redis_mock):
     """Should return the OTP string stored under the given key."""
     redis_mock.get = AsyncMock(return_value="123456")
     result = await otp_repo.get("otp:user@example.com")
     assert result == "123456"
+
 
 async def test_get_returns_none_when_not_found(otp_repo, redis_mock):
     """Should return None when no OTP is stored for the given key."""
@@ -159,22 +179,26 @@ async def test_get_returns_none_when_not_found(otp_repo, redis_mock):
     result = await otp_repo.get("otp:user@example.com")
     assert result is None
 
+
 async def test_get_raises_otp_storage_error_on_redis_error(otp_repo, redis_mock):
     """Should raise OTPStorageError when Redis raises a RedisError on get."""
     redis_mock.get = AsyncMock(side_effect=RedisError("connection failed"))
     with pytest.raises(OTPStorageError):
         await otp_repo.get("otp:user@example.com")
 
+
 async def test_delete_calls_redis_delete(otp_repo, redis_mock):
     """Should call Redis DELETE with the exact key provided."""
     await otp_repo.delete("otp:user@example.com")
     redis_mock.delete.assert_called_once_with("otp:user@example.com")
+
 
 async def test_delete_raises_otp_storage_error_on_redis_error(otp_repo, redis_mock):
     """Should raise OTPStorageError when Redis raises a RedisError on delete."""
     redis_mock.delete = AsyncMock(side_effect=RedisError("connection failed"))
     with pytest.raises(OTPStorageError):
         await otp_repo.delete("otp:user@example.com")
+
 
 async def test_incr_wrong_attempts_returns_count(otp_repo, redis_mock):
     """Should increment the counter and set an expiry on the first wrong attempt."""
@@ -183,6 +207,7 @@ async def test_incr_wrong_attempts_returns_count(otp_repo, redis_mock):
     assert result == 1
     redis_mock.expire.assert_called_once()
 
+
 async def test_incr_wrong_attempts_no_expire_after_first(otp_repo, redis_mock):
     """Should not reset expiry on subsequent wrong attempts (count > 1)."""
     redis_mock.incr = AsyncMock(return_value=2)
@@ -190,11 +215,13 @@ async def test_incr_wrong_attempts_no_expire_after_first(otp_repo, redis_mock):
     assert result == 2
     redis_mock.expire.assert_not_called()
 
+
 async def test_incr_wrong_attempts_returns_zero_on_redis_error(otp_repo, redis_mock):
     """Should return 0 without raising when Redis fails during increment."""
     redis_mock.incr = AsyncMock(side_effect=RedisError("fail"))
     result = await otp_repo.incr_wrong_attempts("user@example.com")
     assert result == 0
+
 
 async def test_reset_wrong_attempts_calls_delete(otp_repo, redis_mock):
     """Should delete the wrong-attempts key containing 'wrong' in its name."""
@@ -202,6 +229,7 @@ async def test_reset_wrong_attempts_calls_delete(otp_repo, redis_mock):
     redis_mock.delete.assert_called_once()
     call_key = redis_mock.delete.call_args[0][0]
     assert "wrong" in call_key
+
 
 async def test_set_lock_calls_redis_set(otp_repo, redis_mock):
     """Should set a Redis lock key containing 'lock' with the specified TTL."""
@@ -211,11 +239,13 @@ async def test_set_lock_calls_redis_set(otp_repo, redis_mock):
     assert "lock" in call_args[0][0]
     assert call_args[1]["ex"] == 300
 
+
 async def test_get_lock_ttl_returns_remaining(otp_repo, redis_mock):
     """Should return the remaining TTL of the lock key in seconds."""
     redis_mock.ttl = AsyncMock(return_value=120)
     result = await otp_repo.get_lock_ttl("user@example.com")
     assert result == 120
+
 
 async def test_get_lock_ttl_returns_zero_when_no_lock(otp_repo, redis_mock):
     """Should return 0 when the lock key does not exist."""
@@ -223,16 +253,19 @@ async def test_get_lock_ttl_returns_zero_when_no_lock(otp_repo, redis_mock):
     result = await otp_repo.get_lock_ttl("user@example.com")
     assert result == 0
 
+
 async def test_get_lock_ttl_returns_zero_on_redis_error(otp_repo, redis_mock):
     """Should return 0 without raising when Redis fails during TTL lookup."""
     redis_mock.ttl = AsyncMock(side_effect=RedisError("fail"))
     result = await otp_repo.get_lock_ttl("user@example.com")
     assert result == 0
 
+
 def test_generate_secret_hash_returns_none_without_secret(cognito):
     """Should return None when the service has no client secret configured."""
     result = cognito.generate_secret_hash("user@example.com")
     assert result is None
+
 
 def test_generate_secret_hash_returns_string_with_secret():
     """Should return a non-empty HMAC string when a client secret is configured."""
@@ -241,12 +274,14 @@ def test_generate_secret_hash_returns_string_with_secret():
     assert isinstance(result, str)
     assert len(result) > 0
 
+
 async def test_send_reset_code_success(cognito):
     """Should call Cognito forgot_password once on a successful reset-code request."""
     cm, client = _make_cognito_client()
     with patch.object(cognito, "_get_client", return_value=cm):
         await cognito.send_reset_code("user@example.com")
     client.forgot_password.assert_called_once()
+
 
 async def test_send_reset_code_raises_cognito_error_on_failure(cognito):
     """Should raise CognitoError when Cognito returns any ClientError."""
@@ -256,12 +291,14 @@ async def test_send_reset_code_raises_cognito_error_on_failure(cognito):
         with pytest.raises(CognitoError):
             await cognito.send_reset_code("user@example.com")
 
+
 async def test_reset_password_success(cognito):
     """Should call Cognito confirm_forgot_password once on a successful password reset."""
     cm, client = _make_cognito_client()
     with patch.object(cognito, "_get_client", return_value=cm):
         await cognito.reset_password("user@example.com", "123456", "NewPass1!")
     client.confirm_forgot_password.assert_called_once()
+
 
 async def test_reset_password_code_mismatch_raises_validation(cognito):
     """Should raise ValidationException with 'confirmation_code' detail on CodeMismatchException."""
@@ -271,6 +308,7 @@ async def test_reset_password_code_mismatch_raises_validation(cognito):
             await cognito.reset_password("user@example.com", "wrong", "NewPass1!")
     assert "confirmation_code" in exc_info.value.details
 
+
 async def test_reset_password_expired_code_raises_validation(cognito):
     """Should raise ValidationException with 'confirmation_code' detail on ExpiredCodeException."""
     cm, _ = _make_cognito_client(side_effect=_cognito_error("ExpiredCodeException"))
@@ -278,6 +316,7 @@ async def test_reset_password_expired_code_raises_validation(cognito):
         with pytest.raises(ValidationException) as exc_info:
             await cognito.reset_password("user@example.com", "expired", "NewPass1!")
     assert "confirmation_code" in exc_info.value.details
+
 
 async def test_reset_password_user_not_found_raises_validation(cognito):
     """Should raise ValidationException with 'email' detail on UserNotFoundException."""
@@ -287,12 +326,14 @@ async def test_reset_password_user_not_found_raises_validation(cognito):
             await cognito.reset_password("ghost@example.com", "123456", "NewPass1!")
     assert "email" in exc_info.value.details
 
+
 async def test_reset_password_unknown_error_raises_validation(cognito):
     """Should raise ValidationException for any unrecognised Cognito error."""
     cm, _ = _make_cognito_client(side_effect=_cognito_error("InternalError"))
     with patch.object(cognito, "_get_client", return_value=cm):
         with pytest.raises(ValidationException):
             await cognito.reset_password("user@example.com", "123456", "NewPass1!")
+
 
 async def test_reset_password_with_token_success(cognito):
     """Should call Cognito admin_set_user_password once on a successful token-based reset."""
@@ -301,6 +342,7 @@ async def test_reset_password_with_token_success(cognito):
         await cognito.reset_password_with_token("user@example.com", "NewPass1!")
     client.admin_set_user_password.assert_called_once()
 
+
 async def test_reset_password_with_token_user_not_found_raises_validation(cognito):
     """Should raise ValidationException with 'email' detail when the user does not exist."""
     cm, _ = _make_cognito_client(side_effect=_cognito_error("UserNotFoundException"))
@@ -308,6 +350,7 @@ async def test_reset_password_with_token_user_not_found_raises_validation(cognit
         with pytest.raises(ValidationException) as exc_info:
             await cognito.reset_password_with_token("ghost@example.com", "NewPass1!")
     assert "email" in exc_info.value.details
+
 
 async def test_reset_password_with_token_other_error_raises_validation(cognito):
     """Should raise ValidationException with 'token' detail for any other Cognito error."""

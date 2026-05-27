@@ -7,6 +7,7 @@ from app.auth.schemas.base import CamelModel
 class SuccessMessageResponse(CamelModel):
     message: str
 
+
 class FieldError(CamelModel):
     key: str
     message: str

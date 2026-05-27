@@ -3,6 +3,8 @@ Unit tests for UserRepository, city_list, health endpoint,
 error_helpers, and error mapper.
 """
 
+from app.api.endpoints.health import healthcheck
+from app.api.services.city_list import get_cities_by_prefix
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
@@ -110,9 +112,6 @@ async def test_update_temporary_password_updates_existing_credential(repo, mock_
     mock_db.commit.assert_called_once()
 
 
-from app.api.services.city_list import get_cities_by_prefix
-
-
 async def test_get_cities_by_prefix_returns_list():
     """Should return a list containing matching city names."""
     mock_session = AsyncMock()
@@ -164,9 +163,6 @@ async def test_get_cities_by_prefix_raises_500_on_db_error():
             await get_cities_by_prefix("war")
 
     assert exc_info.value.status_code == 500
-
-
-from app.api.endpoints.health import healthcheck
 
 
 async def test_healthcheck_returns_all_ok():

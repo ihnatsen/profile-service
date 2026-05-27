@@ -37,4 +37,3 @@ async def get_cities(
     cities = await get_cities_by_prefix(prefix)
 
     return CityListResponse(cities=cities)
-

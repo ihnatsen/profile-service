@@ -83,7 +83,8 @@ async def test_temporary_password_template_contains_password():
 async def test_temporary_password_template_escapes_html_chars():
     """Should safely handle passwords containing HTML special characters."""
     subject, text, html = await temporary_password_template("2025-01-01", "Pass<>&\"!")
-    assert "<" not in html.split("temporary password is:")[1].split("Expires")[0] or "Pass&lt;" in html or "Pass<" not in html
+    assert "<" not in html.split("temporary password is:")[1].split("Expires")[
+                                 0] or "Pass&lt;" in html or "Pass<" not in html
 
 
 async def test_temporary_password_template_contains_date():

@@ -39,7 +39,8 @@ async def test_submit_inquiry_success(monkeypatch):
 
     monkeypatch.setattr(contact_us_endpoint.contact_us_service, "create_inquiry", create_inquiry_mock)
     monkeypatch.setattr(contact_us_endpoint.contact_us_service, "send_confirmation_email", send_confirmation_mock)
-    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "send_team_notification_email", send_team_notification_mock)
+    monkeypatch.setattr(contact_us_endpoint.contact_us_service,
+                        "send_team_notification_email", send_team_notification_mock)
 
     payload = CreateInquiryRequest(
         yourName=" John Doe ",
@@ -175,4 +176,3 @@ def test_create_inquiry_request_accepts_message_up_to_5000():
     )
 
     assert len(payload.message) == 5000
-

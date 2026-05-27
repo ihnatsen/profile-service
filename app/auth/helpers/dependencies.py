@@ -11,6 +11,7 @@ def get_cognito_service() -> CognitoService:
         region=settings.aws.region,
     )
 
+
 def get_profile_service() -> ProfileService:
     """
     Dependency injector for ProfileService.

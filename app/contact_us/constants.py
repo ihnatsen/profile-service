@@ -38,5 +38,8 @@ BANK_CONTACT_INFO = BankContactInfo(
     phone_display="800 802 802",
     email="hello@pretty.com",
     # Predefined URL per acceptance criteria.
-    google_maps_url="https://www.google.com/maps/search/?api=1&query=%C5%9Awi%C4%99tokrzyska%2011%2F21%2C%2000-919%20Warsaw%2C%20Poland",
+    google_maps_url=(
+        "https://www.google.com/maps/search/?api=1"
+        "&query=%C5%9Awi%C4%99tokrzyska%2011%2F21%2C%2000-919%20Warsaw%2C%20Poland"
+    ),
 )

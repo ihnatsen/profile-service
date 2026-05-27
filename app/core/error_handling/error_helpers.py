@@ -1,6 +1,7 @@
 from typing import Dict, List, Optional
 from app.auth.schemas.response import FieldErrorsGroup, FieldError
 
+
 def convert_details(
     details: Optional[Dict[str, List[FieldError]]]
 ) -> Optional[List[FieldErrorsGroup]]:

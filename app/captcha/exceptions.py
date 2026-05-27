@@ -16,4 +16,3 @@ class CaptchaInvalidError(CaptchaServiceError):
     def __init__(self, error_codes: list[str] | None = None):
         super().__init__("CAPTCHA validation failed")
         self.error_codes = error_codes or []
-
