@@ -35,26 +35,41 @@ from app.core.utils.db_validators import passport_exists, phone_exists
 from app.api.services.auth_service import AuthService
 
 
+def _consent_type_by_value(s: str) -> "ConsentType | None":
+    try:
+        return ConsentType(s)
+    except Exception:
+        return None
+
+
+def _consent_type_by_name(s: str) -> "ConsentType | None":
+    try:
+        return ConsentType[s.upper()]
+    except Exception:
+        return None
+
+
+def _consent_type_by_key(s: str) -> "ConsentType":
+    key = re.sub(r"[^0-9A-Za-z]+", "_", s).upper()
+    return ConsentType[key]
+
+
+def _to_consent_type_from_str(s: str) -> "ConsentType":
+    s = s.strip()
+    if not s:
+        raise ValueError("empty consent type")
+    return (
+        _consent_type_by_value(s)
+        or _consent_type_by_name(s)
+        or _consent_type_by_key(s)
+    )
+
+
 def _to_consent_type(val) -> "ConsentType":
     if isinstance(val, ConsentType):
         return val
     if isinstance(val, str):
-        s = val.strip()
-        if not s:
-            raise ValueError("empty consent type")
-        try:
-            return ConsentType(s)
-        except Exception:
-            pass
-        try:
-            return ConsentType[s.upper()]
-        except Exception:
-            pass
-        key = re.sub(r"[^0-9A-Za-z]+", "_", s).upper()
-        try:
-            return ConsentType[key]
-        except Exception:
-            pass
+        return _to_consent_type_from_str(val)
     raise ValueError(f"Invalid consent type: {val}")
 
 
@@ -103,45 +118,110 @@ def _build_api_address(addr) -> APIAddress:
     )
 
 
+def _raise_invalid_consent(at) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "agreements": [
+                    {
+                        "key": "validation.body.invalid",
+                        "message": f"Invalid consent type: {at}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _raise_missing_consents(missing: set) -> None:
+    missing_names = ", ".join(sorted([m.value for m in missing]))
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "agreements": [
+                    {
+                        "key": "validation.agreements.missing",
+                        "message": f"Missing required agreements: {missing_names}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _raise_invalid_address_type(atype) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "addresses": [
+                    {
+                        "key": "validation.body.invalid",
+                        "message": f"Invalid address type: {atype}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _process_billing_same_as_registration(
+    addresses_for_db: list, billing_same_as_registration: bool, api_billing
+) -> list:
+    from app.core.enums.profile_enums import AddressType
+    if not (billing_same_as_registration and api_billing is None):
+        return addresses_for_db
+    reg = next(
+        (a for a in addresses_for_db
+         if a.get("address_type") == AddressType.REGISTRATION),
+        None,
+    )
+    if reg is not None and not any(
+        a.get("address_type") == AddressType.BILLING
+        for a in addresses_for_db
+    ):
+        addresses_for_db.append({**reg, "address_type": AddressType.BILLING})
+    return addresses_for_db
+
+
 class ProfileService:
     """Service for handling profile business logic."""
+
+    def _process_agreement(
+        self, agreement, consents: list
+    ) -> list:
+        at = getattr(agreement, "type", None)
+        norm = re.sub(r"[^0-9A-Za-z]+", "_", str(at or "")).upper()
+        version = getattr(agreement, "version", None)
+
+        if _is_combined_privacy_terms(norm):
+            created_at = datetime.utcnow()
+            consents.append((ConsentType.PRIVACY_POLICY, created_at, version))
+            consents.append((ConsentType.TERMS_AND_CONDITIONS, created_at, version))
+            return consents
+
+        try:
+            ct = _to_consent_type(at)
+        except Exception:
+            _raise_invalid_consent(at)
+        consents.append((ct, datetime.utcnow(), version))
+        return consents
 
     def _prepare_consents(
         self, profile_data: CreateProfileRequest
     ) -> list[tuple["ConsentType", datetime, str | None]]:
-        """Normalize consents from the request."""
         consents: list[tuple["ConsentType", datetime, str | None]] = []
 
         for agreement in getattr(profile_data, "agreements", []) or []:
-            at = getattr(agreement, "type", None)
-            norm = re.sub(r"[^0-9A-Za-z]+", "_", str(at or "")).upper()
-            version = getattr(agreement, "version", None)
-
-            if _is_combined_privacy_terms(norm):
-                created_at = datetime.utcnow()
-                consents.append((ConsentType.PRIVACY_POLICY, created_at, version))
-                consents.append((ConsentType.TERMS_AND_CONDITIONS, created_at, version))
-                continue
-
-            try:
-                ct = _to_consent_type(at)
-            except Exception:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail={
-                        "code": "VALIDATION_ERROR",
-                        "message": "Validation Error",
-                        "details": {
-                            "agreements": [
-                                {
-                                    "key": "validation.body.invalid",
-                                    "message": f"Invalid consent type: {at}",
-                                }
-                            ]
-                        },
-                    },
-                )
-            consents.append((ct, datetime.utcnow(), version))
+            consents = self._process_agreement(agreement, consents)
 
         required = {ConsentType.BANKING_AGREEMENT}
         present = {c for c, _, __ in consents}
@@ -149,31 +229,29 @@ class ProfileService:
 
         missing = required - present
         if missing:
-            missing_names = ", ".join(sorted([m.value for m in missing]))
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail={
-                    "code": "VALIDATION_ERROR",
-                    "message": "Validation Error",
-                    "details": {
-                        "agreements": [
-                            {
-                                "key": "validation.agreements.missing",
-                                "message": f"Missing required agreements: {missing_names}",
-                            }
-                        ]
-                    },
-                },
-            )
+            _raise_missing_consents(missing)
 
         return consents
+
+    def _process_address(self, addr, addresses_for_db: list, api_registration, api_billing):
+        from app.core.enums.profile_enums import AddressType
+        atype = getattr(addr, "type", None)
+        if atype is None:
+            return addresses_for_db, api_registration, api_billing
+        t = str(atype).lower()
+        if t == "registration":
+            api_registration = _build_api_address(addr)
+            addresses_for_db.append(_build_address_db_dict(addr, AddressType.REGISTRATION))
+        elif t == "billing":
+            api_billing = _build_api_address(addr)
+            addresses_for_db.append(_build_address_db_dict(addr, AddressType.BILLING))
+        else:
+            _raise_invalid_address_type(atype)
+        return addresses_for_db, api_registration, api_billing
 
     async def _prepare_addresses(
         self, profile_data: CreateProfileRequest
     ) -> list[dict]:
-        """Prepare address dicts for DB persistence and run postal->city checks."""
-        from app.core.enums.profile_enums import AddressType
-
         addresses_for_db: list[dict] = []
         api_registration = None
         api_billing = None
@@ -182,36 +260,9 @@ class ProfileService:
         )
 
         for addr in getattr(profile_data, "addresses", []) or []:
-            atype = getattr(addr, "type", None)
-            if atype is None:
-                continue
-            t = str(atype).lower()
-            if t == "registration":
-                api_registration = _build_api_address(addr)
-                addresses_for_db.append(
-                    _build_address_db_dict(addr, AddressType.REGISTRATION)
-                )
-            elif t == "billing":
-                api_billing = _build_api_address(addr)
-                addresses_for_db.append(
-                    _build_address_db_dict(addr, AddressType.BILLING)
-                )
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail={
-                        "code": "VALIDATION_ERROR",
-                        "message": "Validation Error",
-                        "details": {
-                            "addresses": [
-                                {
-                                    "key": "validation.body.invalid",
-                                    "message": f"Invalid address type: {atype}",
-                                }
-                            ]
-                        },
-                    },
-                )
+            addresses_for_db, api_registration, api_billing = self._process_address(
+                addr, addresses_for_db, api_registration, api_billing
+            )
 
         if api_registration is not None:
             api_info = APIAddressInfo(
@@ -220,20 +271,9 @@ class ProfileService:
                 billingSameAsRegistration=bool(billing_same_as_registration),
             )
             await validate_and_save_address(api_info)
-
-            if billing_same_as_registration and api_billing is None:
-                reg = next(
-                    (a for a in addresses_for_db
-                     if a.get("address_type") == AddressType.REGISTRATION),
-                    None,
-                )
-                if reg is not None and not any(
-                    a.get("address_type") == AddressType.BILLING
-                    for a in addresses_for_db
-                ):
-                    addresses_for_db.append(
-                        {**reg, "address_type": AddressType.BILLING}
-                    )
+            addresses_for_db = _process_billing_same_as_registration(
+                addresses_for_db, billing_same_as_registration, api_billing
+            )
 
         return addresses_for_db
 

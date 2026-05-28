@@ -7,7 +7,7 @@ Isolates SQLAlchemy details from business logic (ProfileService).
 
 from datetime import datetime, date
 from uuid import UUID
-from typing import cast, Sequence, Tuple
+from typing import cast, Sequence, Tuple, NoReturn
 
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,21 +20,25 @@ from app.profile.models.address import Address as AddressModel
 from app.core.enums.profile_enums import AddressType, ConsentType, ProfileType
 
 
+def _coerce_address_type_from_str(raw_at: str) -> AddressType | str:
+    try:
+        return AddressType(raw_at)
+    except ValueError:
+        pass
+    try:
+        return AddressType[raw_at]
+    except Exception:
+        pass
+    return raw_at
+
+
 def _coerce_address_type(raw_at) -> AddressType | str | None:
     if raw_at is None:
         return None
     if isinstance(raw_at, AddressType):
         return raw_at
     if isinstance(raw_at, str):
-        try:
-            return AddressType(raw_at)
-        except ValueError:
-            pass
-        try:
-            return AddressType[raw_at]
-        except Exception:
-            pass
-        return raw_at
+        return _coerce_address_type_from_str(raw_at)
     return None
 
 
@@ -82,16 +86,6 @@ class UserRepository:
         return result.scalar_one_or_none()
 
     async def find_by_email(self, db: AsyncSession, email: str) -> User | None:
-        """
-        Find user by email address.
-
-        Args:
-            db: Database session
-            email: Email address to search
-
-        Returns:
-            User instance or None if not found
-        """
         result = await db.execute(
             select(User).where(func.lower(User.email) == email.lower())
         )
@@ -106,16 +100,7 @@ class UserRepository:
             setattr(credential, "temporary_password_hash", None)
             setattr(credential, "temporary_expires_at", None)
 
-    async def mark_user_as_permanent(
-        self, db: AsyncSession, email: str
-    ) -> User:
-        """Promote a temporary profile to permanent after password setup."""
-        user = await self.find_by_email(db, email)
-        if user is None:
-            raise RuntimeError(
-                "Password was updated in Cognito, but the local profile was not found."
-            )
-
+    async def _update_user_to_permanent(self, db: AsyncSession, user: User) -> User:
         try:
             user.profile_type = ProfileType.PERMANENT
             await self._clear_temporary_credentials(db, user)
@@ -130,6 +115,17 @@ class UserRepository:
             raise RuntimeError(
                 "Password was updated in Cognito, but the local profile could not be updated."
             ) from exc
+
+    async def mark_user_as_permanent(
+        self, db: AsyncSession, email: str
+    ) -> User:
+        """Promote a temporary profile to permanent after password setup."""
+        user = await self.find_by_email(db, email)
+        if user is None:
+            raise RuntimeError(
+                "Password was updated in Cognito, but the local profile was not found."
+            )
+        return await self._update_user_to_permanent(db, user)
 
     async def update_temporary_credentials(
         self,
@@ -165,7 +161,7 @@ class UserRepository:
                 pass
             raise
 
-    async def create_user_with_credentials(
+    async def _create_user_entities(
         self,
         db: AsyncSession,
         email: str,
@@ -174,75 +170,87 @@ class UserRepository:
         temp_password_hash: str,
         temp_expires_at: datetime,
         consents: Sequence[Tuple[ConsentType, datetime, str | None]],
-        first_name: str | None = None,
-        addresses: list[dict] | None = None,
-        last_name: str | None = None,
-        middle_name: str | None = None,
-        passport_id: str | None = None,
-        birth_date: date | None = None,
-        cognito_sub: str | None = None,
+        addresses: list[dict] | None,
+        first_name: str | None,
+        last_name: str | None,
+        middle_name: str | None,
+        passport_id: str | None,
+        birth_date: date | None,
+        cognito_sub: str | None,
     ) -> User:
-        """
-        Create user with authentication credentials and consents.
+        had_outer_tx = db.in_transaction()
+        tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
 
-        Encapsulates complex multi-table creation logic.
-        Implements US 1.1.5: Create temporary profile with credentials.
-        """
+        async with tx_ctx:
+            user = await self._persist_user(
+                db, email, phone, profile_type,
+                first_name=first_name, last_name=last_name,
+                middle_name=middle_name, passport_id=passport_id,
+                birth_date=birth_date, cognito_sub=cognito_sub,
+            )
+            await self._add_credentials(db, cast(UUID, user.id), temp_password_hash, temp_expires_at)
+            await self._add_consents(db, cast(UUID, user.id), consents)
+            if addresses:
+                await self._add_addresses(db, cast(UUID, user.id), addresses)
+
+        return user
+
+    async def _handle_integrity_error(
+            self, db: AsyncSession, exc: IntegrityError
+    ) -> NoReturn:
         try:
-            had_outer_tx = db.in_transaction()
-            tx_ctx = db.begin_nested() if had_outer_tx else db.begin()
+            await db.rollback()
+        except Exception:
+            pass
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "VALIDATION_ERROR",
+                "message": "Validation Error",
+                "details": _build_integrity_error_details(exc),
+            },
+        )
 
-            async with tx_ctx:
-                user = await self._persist_user(
-                    db,
-                    email,
-                    phone,
-                    profile_type,
-                    first_name=first_name,
-                    last_name=last_name,
-                    middle_name=middle_name,
-                    passport_id=passport_id,
-                    birth_date=birth_date,
-                    cognito_sub=cognito_sub,
-                )
-                await self._add_credentials(
-                    db,
-                    cast(UUID, user.id),
-                    temp_password_hash,
-                    temp_expires_at,
-                )
-                await self._add_consents(db, cast(UUID, user.id), consents)
-                if addresses:
-                    await self._add_addresses(
-                        db, cast(UUID, user.id), addresses
-                    )
+    async def _handle_sqlalchemy_error(self, db: AsyncSession) -> None:
+        import logging as _logging
+        try:
+            await db.rollback()
+        except Exception:
+            _logging.exception("Rollback failed")
+        _logging.exception("Failed to create user with credentials")
 
+    async def create_user_with_credentials(
+            self,
+            db: AsyncSession,
+            email: str,
+            phone: str,
+            profile_type: str,
+            temp_password_hash: str,
+            temp_expires_at: datetime,
+            consents: Sequence[Tuple[ConsentType, datetime, str | None]],
+            first_name: str | None = None,
+            addresses: list[dict] | None = None,
+            last_name: str | None = None,
+            middle_name: str | None = None,
+            passport_id: str | None = None,
+            birth_date: date | None = None,
+            cognito_sub: str | None = None,
+    ) -> User:
+        try:
+            user = await self._create_user_entities(
+                db, email, phone, profile_type,
+                temp_password_hash, temp_expires_at, consents, addresses,
+                first_name, last_name, middle_name, passport_id,
+                birth_date, cognito_sub,
+            )
             await self._commit_with_rollback(db)
             await db.refresh(user)
             return user
-
         except IntegrityError as exc:
-            try:
-                await db.rollback()
-            except Exception:
-                pass
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "VALIDATION_ERROR",
-                    "message": "Validation Error",
-                    "details": _build_integrity_error_details(exc),
-                },
-            )
-        except SQLAlchemyError:
-            try:
-                await db.rollback()
-            except Exception:
-                import logging as _logging
-                _logging.exception("Rollback failed")
-            import logging as _logging
-            _logging.exception("Failed to create user with credentials")
-            raise
+            await self._handle_integrity_error(db, exc)
+        except SQLAlchemyError as exc:
+            await self._handle_sqlalchemy_error(db)
+            raise exc
 
     async def _persist_user(
         self,
@@ -257,7 +265,6 @@ class UserRepository:
         birth_date: date | None = None,
         cognito_sub: str | None = None,
     ) -> User:
-        """Create and flush a User row, returning the user instance."""
         user = User(
             email=email,
             phone=phone,
@@ -280,7 +287,6 @@ class UserRepository:
         temp_password_hash: str,
         temp_expires_at: datetime,
     ) -> None:
-        """Add an AuthCredential row for the given user id."""
         cred = AuthCredential(
             user_id=user_id,
             temporary_password_hash=temp_password_hash,
@@ -294,7 +300,6 @@ class UserRepository:
         user_id: UUID | str,
         consents: Sequence[Tuple[ConsentType, datetime, str | None]],
     ) -> None:
-        """Persist consent records for the created user."""
         for consent_type, accepted_at, consent_version in consents:
             consent_record = Consent(
                 user_id=user_id,
@@ -310,7 +315,6 @@ class UserRepository:
         user_id: UUID | str,
         addresses: list[dict],
     ) -> None:
-        """Persist address records for the created user."""
         for addr in addresses:
             raw_at = addr.get("address_type") or addr.get("type")
             db_value = _normalize_address_type(raw_at)

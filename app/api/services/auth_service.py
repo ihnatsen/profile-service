@@ -150,12 +150,15 @@ def _handle_set_password_client_error(code: str, email: EmailStr) -> None:
     raise RuntimeError("Failed to set password")
 
 
-async def _validate_and_set_temporary_password(email: EmailStr, password: str) -> None:
+def _check_temporary_password(password: str) -> None:
     try:
         validate_password(password)
     except PasswordValidationError as e:
         logger.exception(f"Temporary password does not meet policy: {e.errors}")
         raise RuntimeError("Temporary password is invalid")
+
+
+async def _set_temporary_password_in_cognito(email: EmailStr, password: str) -> None:
     try:
         await admin_set_temporary_password_async(password, email)
     except ClientError as e:
@@ -163,6 +166,11 @@ async def _validate_and_set_temporary_password(email: EmailStr, password: str) -
             raise NotFoundException()
         logger.exception(f"Cognito error while updating temporary password: {e}")
         raise RuntimeError("Failed to update temporary password in Cognito")
+
+
+async def _validate_and_set_temporary_password(email: EmailStr, password: str) -> None:
+    _check_temporary_password(password)
+    await _set_temporary_password_in_cognito(email, password)
 
 
 def _validate_new_password(password: str, e: PasswordValidationError) -> None:
