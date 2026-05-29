@@ -49,4 +49,3 @@ def downgrade() -> None:
 
     op.drop_index("ix_customer_inquiries_user_email", table_name="customer_inquiries")
     op.drop_table("customer_inquiries")
-

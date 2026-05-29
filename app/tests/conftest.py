@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import app
 
+
 @pytest_asyncio.fixture
 async def async_client():
     async with AsyncClient(
@@ -14,6 +15,7 @@ async def async_client():
         base_url="http://test",
     ) as client:
         yield client
+
 
 @pytest.fixture
 def mock_account():

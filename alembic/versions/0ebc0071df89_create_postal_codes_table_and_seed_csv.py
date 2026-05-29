@@ -68,7 +68,6 @@ def upgrade() -> None:
                 }
             )
 
-
     if rows:
         conn.execute(
             sa.text(

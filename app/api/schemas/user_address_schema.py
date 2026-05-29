@@ -55,7 +55,6 @@ class AddressInfo(CamelModel):
     billing_address: Address | None = Field(None, alias="billingAddress")
     billing_same_as_registration: bool = Field(False, alias="billingSameAsRegistration")
 
-
     @model_validator(mode="after")
     def copy_billing_if_needed(self):
         if self.billing_same_as_registration:

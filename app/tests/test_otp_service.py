@@ -124,7 +124,8 @@ async def test_generate_raises_email_error_when_send_fails(otp_service):
         patch("app.otp.services.otp_service.TemporaryUserCache", return_value=_make_cache()),
         patch("app.otp.services.otp_service.generate_otp", return_value="123456"),
         patch("app.otp.services.otp_service.otp_email_template", return_value=("Subject", "text", "<html>")),
-        patch("app.otp.services.otp_service.async_send_email", new_callable=AsyncMock, side_effect=Exception("SMTP error")),
+        patch("app.otp.services.otp_service.async_send_email",
+              new_callable=AsyncMock, side_effect=Exception("SMTP error")),
     ):
         with pytest.raises(OTPEmailSendError):
             await otp_service.generate("user@example.com")

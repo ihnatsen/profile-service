@@ -27,15 +27,18 @@ class ForgotPasswordSchema(BaseModel):
 
         return value
 
+
 class ConfirmPasswordSchema(CamelModel):
     email: EmailStr
     code: str
     new_password: str
 
+
 class UserProfileInfo(CamelModel):
     email: str
     type: str
     is_blocked: bool
+
 
 class TokenPasswordResetSchema(CamelModel):
     token: str

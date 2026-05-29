@@ -75,4 +75,3 @@ async def submit_inquiry(
         message="Message sent",
         subtext="Our team will get back to you within 24 hours with a response.",
     )
-

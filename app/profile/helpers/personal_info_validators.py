@@ -82,7 +82,10 @@ def validate_passport(value: str) -> str:
     if not PASSPORT_REGEX.match(value):
         collector.add_error(
             reason=ErrorReason.INVALID,
-            message="Must be between 7 and 20 characters long. Passport ID must contain at least 3 digits and can contain capital Latin letters.",
+            message=(
+                "Must be between 7 and 20 characters long. "
+                "Passport ID must contain at least 3 digits and can contain capital Latin letters."
+            ),
         )
 
     collector.raise_if_errors()

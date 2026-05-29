@@ -29,7 +29,8 @@ async def test_create_user_returns_password_and_sub():
         "User": {"Attributes": [{"Name": "sub", "Value": "sub-abc-123"}]}
     }
     with (
-        patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch("app.api.services.auth_service.generate_auth_password",
+              new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -48,7 +49,8 @@ async def test_create_user_returns_password_and_sub():
 async def test_create_user_missing_sub_raises_runtime_and_rolls_back():
     """Missing sub from Cognito triggers rollback and RuntimeError."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch("app.api.services.auth_service.generate_auth_password",
+              new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -69,7 +71,8 @@ async def test_create_user_missing_sub_raises_runtime_and_rolls_back():
 async def test_create_user_username_exists_raises_validation():
     """AuthService raises ValidationException when Cognito reports username already exists."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch("app.api.services.auth_service.generate_auth_password",
+              new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -84,7 +87,8 @@ async def test_create_user_username_exists_raises_validation():
 async def test_create_user_cognito_error_raises_runtime():
     """AuthService raises RuntimeError when Cognito returns an unexpected error."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password", new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch("app.api.services.auth_service.generate_auth_password",
+              new_callable=AsyncMock, return_value="ValidPass1!"),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",

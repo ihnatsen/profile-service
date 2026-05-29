@@ -4,7 +4,6 @@ from app.captcha.services.captcha_service import CaptchaService
 from app.core.config import settings
 
 
-
 def get_captcha_service() -> CaptchaService:
     if not getattr(settings, "captcha_secret", None):
         raise HTTPException(

@@ -95,4 +95,3 @@ class ContactUsService:
 
 
 contact_us_service = ContactUsService()
-

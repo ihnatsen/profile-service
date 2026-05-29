@@ -121,8 +121,10 @@ async def test_request_reset_success_sends_email(service, mock_db):
     result.fetchall.return_value = []
     mock_db.execute = AsyncMock(return_value=result)
     with (
-        patch("app.auth.services.forgot_password_service.build_reset_link", return_value="https://example.com/reset?token=abc"),
-        patch("app.auth.services.forgot_password_service.password_reset_link_template", return_value=("Subject", "text", "<html>")),
+        patch("app.auth.services.forgot_password_service.build_reset_link",
+              return_value="https://example.com/reset?token=abc"),
+        patch("app.auth.services.forgot_password_service.password_reset_link_template",
+              return_value=("Subject", "text", "<html>")),
         patch("app.auth.services.forgot_password_service.async_send_email", new_callable=AsyncMock),
     ):
         await service.request_reset("user@example.com", mock_db)

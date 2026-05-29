@@ -29,4 +29,3 @@ app.include_router(registration_router)
 app.include_router(password_router)
 app.include_router(otp_router)
 app.include_router(captcha_router)
-

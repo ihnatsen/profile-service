@@ -33,4 +33,3 @@ async def get_cities_by_prefix(prefix: str) -> list[str]:
         )
 
     return cities
-

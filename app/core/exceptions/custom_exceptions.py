@@ -70,7 +70,6 @@ class UnauthorizedException(AppException):
         )
 
 
-
 class ResendRateLimitBase(AppException):
     """Base class for resend password rate-limit related errors."""
 

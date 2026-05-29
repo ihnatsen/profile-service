@@ -62,4 +62,3 @@ def inquiry_team_notification_template(
     </html>
     """
     return subject, text, html
-

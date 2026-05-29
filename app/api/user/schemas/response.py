@@ -12,4 +12,3 @@ class SetPasswordResponse(CamelModel):
 
 class SignOutResponse(CamelModel):
     message: str
-
