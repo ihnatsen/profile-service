@@ -212,10 +212,16 @@ async def test_send_temporary_password_email_unexpected_error_raises_runtime():
 async def test_authenticate_user_success():
     """AuthService returns Cognito authentication result on successful login."""
     fake_response = {"AuthenticationResult": {"AccessToken": "token"}}
-    with patch(
-        "app.api.services.auth_service.initiate_auth_async",
-        new_callable=AsyncMock,
-        return_value=fake_response,
+    mock_redis = AsyncMock()
+    mock_redis.exists.return_value = 0
+    mock_redis.delete = AsyncMock()
+    with (
+        patch("app.api.services.auth_service.get_redis", return_value=mock_redis),
+        patch(
+            "app.api.services.auth_service.initiate_auth_async",
+            new_callable=AsyncMock,
+            return_value=fake_response,
+        ),
     ):
         result = await AuthService.authenticate_user("user@example.com", "Pass1!")
     assert result == fake_response
@@ -223,10 +229,17 @@ async def test_authenticate_user_success():
 
 async def test_authenticate_user_not_authorized_raises_unauthorized():
     """AuthService raises UnauthorizedException when credentials are invalid."""
-    with patch(
-        "app.api.services.auth_service.initiate_auth_async",
-        new_callable=AsyncMock,
-        side_effect=_make_client_error("NotAuthorizedException"),
+    mock_redis = AsyncMock()
+    mock_redis.exists.return_value = 0
+    mock_redis.incr.return_value = 1
+    mock_redis.expire = AsyncMock()
+    with (
+        patch("app.api.services.auth_service.get_redis", return_value=mock_redis),
+        patch(
+            "app.api.services.auth_service.initiate_auth_async",
+            new_callable=AsyncMock,
+            side_effect=_make_client_error("NotAuthorizedException"),
+        ),
     ):
         with pytest.raises(UnauthorizedException):
             await AuthService.authenticate_user("user@example.com", "wrong")
@@ -234,10 +247,17 @@ async def test_authenticate_user_not_authorized_raises_unauthorized():
 
 async def test_authenticate_user_not_found_raises_unauthorized():
     """AuthService raises UnauthorizedException when the user does not exist."""
-    with patch(
-        "app.api.services.auth_service.initiate_auth_async",
-        new_callable=AsyncMock,
-        side_effect=_make_client_error("UserNotFoundException"),
+    mock_redis = AsyncMock()
+    mock_redis.exists.return_value = 0
+    mock_redis.incr.return_value = 1
+    mock_redis.expire = AsyncMock()
+    with (
+        patch("app.api.services.auth_service.get_redis", return_value=mock_redis),
+        patch(
+            "app.api.services.auth_service.initiate_auth_async",
+            new_callable=AsyncMock,
+            side_effect=_make_client_error("UserNotFoundException"),
+        ),
     ):
         with pytest.raises(UnauthorizedException):
             await AuthService.authenticate_user("ghost@example.com", "pass")
@@ -245,10 +265,15 @@ async def test_authenticate_user_not_found_raises_unauthorized():
 
 async def test_authenticate_user_other_error_raises_runtime():
     """AuthService raises RuntimeError on unexpected Cognito error during authentication."""
-    with patch(
-        "app.api.services.auth_service.initiate_auth_async",
-        new_callable=AsyncMock,
-        side_effect=_make_client_error("InternalError"),
+    mock_redis = AsyncMock()
+    mock_redis.exists.return_value = 0
+    with (
+        patch("app.api.services.auth_service.get_redis", return_value=mock_redis),
+        patch(
+            "app.api.services.auth_service.initiate_auth_async",
+            new_callable=AsyncMock,
+            side_effect=_make_client_error("InternalError"),
+        ),
     ):
         with pytest.raises(RuntimeError, match="Authentication failed"):
             await AuthService.authenticate_user("user@example.com", "pass")
