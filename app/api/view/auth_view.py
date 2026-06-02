@@ -46,7 +46,7 @@ def _handle_temp_password_error(e: Exception) -> None:
     if isinstance(e, NotFoundException):
         raise _http(status.HTTP_404_NOT_FOUND, "User not found")
     if isinstance(e, ValidationException):
-        raise _http(status.HTTP_409_CONFLICT, e.details)
+        raise e
     if isinstance(e, ValueError):
         raise _http(status.HTTP_409_CONFLICT, str(e))
     if isinstance(e, RuntimeError):
@@ -69,7 +69,7 @@ async def send_temporary_password_view(
 
 def _handle_login_error(e: Exception) -> None:
     if isinstance(e, UnauthorizedException):
-        raise _http(status.HTTP_401_UNAUTHORIZED, e.details)
+        raise e
     if isinstance(e, PermissionError):
         raise _http(status.HTTP_401_UNAUTHORIZED, str(e))
     if isinstance(e, LookupError):
@@ -101,12 +101,12 @@ async def _set_permanent_password(request: SetPasswordRequest) -> SetPasswordRes
 
 
 def _handle_set_password_error(e: Exception) -> None:
+    if isinstance(e, (UnauthorizedException, NotFoundException)):
+        raise e
     if isinstance(e, ValueError):
         raise _http(status.HTTP_400_BAD_REQUEST, e.args[0])
     if isinstance(e, PermissionError):
         raise _http(status.HTTP_401_UNAUTHORIZED, str(e))
-    if isinstance(e, LookupError):
-        raise _http(status.HTTP_404_NOT_FOUND, str(e))
     if isinstance(e, RuntimeError):
         raise _http(status.HTTP_500_INTERNAL_SERVER_ERROR, str(e))
     raise e
