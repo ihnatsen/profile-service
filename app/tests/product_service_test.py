@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from botocore.exceptions import ClientError  # type: ignore
 from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 
 from app.api.helper.dependencies import CurrentUser, get_current_user
 from app.api.schemas.product_schemas import ProductsResponse
@@ -318,7 +319,10 @@ async def test_get_current_user_valid_token():
         "app.api.helper.dependencies.get_user_async",
         AsyncMock(return_value={"Username": "user@example.com"}),
     ):
-        result = await get_current_user("Bearer valid-token")
+        result = await get_current_user(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials="valid-token"),
+            authorization=None,
+        )
 
     assert isinstance(result, CurrentUser)
     assert result.email == "user@example.com"
@@ -328,7 +332,7 @@ async def test_get_current_user_valid_token():
 @pytest.mark.asyncio
 async def test_get_current_user_missing_header_returns_401():
     with pytest.raises(HTTPException) as exc_info:
-        await get_current_user(None)
+        await get_current_user(None, authorization=None)
 
     assert exc_info.value.status_code == 401
 
@@ -336,9 +340,48 @@ async def test_get_current_user_missing_header_returns_401():
 @pytest.mark.asyncio
 async def test_get_current_user_invalid_format_returns_401():
     with pytest.raises(HTTPException) as exc_info:
-        await get_current_user("InvalidFormat token")
+        await get_current_user(None, authorization="InvalidFormat token")
 
     assert exc_info.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_get_current_user_accepts_lowercase_bearer_header():
+    with patch(
+        "app.api.helper.dependencies.get_user_async",
+        AsyncMock(return_value={"Username": "user@example.com"}),
+    ):
+        result = await get_current_user(None, authorization="bearer valid-token")
+
+    assert result.access_token == "valid-token"
+
+
+@pytest.mark.asyncio
+async def test_get_current_user_strips_double_bearer_prefix():
+    with patch(
+        "app.api.helper.dependencies.get_user_async",
+        AsyncMock(return_value={"Username": "user@example.com"}),
+    ):
+        result = await get_current_user(
+            HTTPAuthorizationCredentials(
+                scheme="Bearer", credentials="Bearer valid-token"
+            ),
+            authorization=None,
+        )
+
+    assert result.access_token == "valid-token"
+
+
+@pytest.mark.asyncio
+async def test_get_current_user_accepts_raw_jwt_header():
+    with patch(
+        "app.api.helper.dependencies.get_user_async",
+        AsyncMock(return_value={"Username": "user@example.com"}),
+    ):
+        jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig"
+        result = await get_current_user(None, authorization=jwt)
+
+    assert result.access_token == jwt
 
 
 @pytest.mark.asyncio
@@ -352,6 +395,9 @@ async def test_get_current_user_cognito_error_returns_401():
         ),
         pytest.raises(HTTPException) as exc_info,
     ):
-        await get_current_user("Bearer bad-token")
+        await get_current_user(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials="bad-token"),
+            authorization=None,
+        )
 
     assert exc_info.value.status_code == 401
