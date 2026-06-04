@@ -1,17 +1,17 @@
-from app.core.openapi import GATEWAY_BEARER_SCHEME, _align_bearer_security
+from app.core.openapi import GATEWAY_BEARER_SCHEME, _LEGACY_BEARER_SCHEME, _align_bearer_security
 
 
-def test_align_bearer_security_renames_scheme_and_operation_refs():
+def test_align_bearer_security_points_operations_at_gateway_scheme():
     schema = {
         "components": {
             "securitySchemes": {
-                "HTTPBearer": {"type": "http", "scheme": "bearer"},
+                _LEGACY_BEARER_SCHEME: {"type": "http", "scheme": "bearer"},
             }
         },
         "paths": {
             "/products/": {
                 "get": {
-                    "security": [{"HTTPBearer": []}],
+                    "security": [{_LEGACY_BEARER_SCHEME: []}],
                 }
             }
         },
@@ -19,8 +19,8 @@ def test_align_bearer_security_renames_scheme_and_operation_refs():
 
     _align_bearer_security(schema)
 
-    assert "HTTPBearer" not in schema["components"]["securitySchemes"]
-    assert schema["components"]["securitySchemes"][GATEWAY_BEARER_SCHEME]
+    assert _LEGACY_BEARER_SCHEME in schema["components"]["securitySchemes"]
     assert schema["paths"]["/products/"]["get"]["security"] == [
         {GATEWAY_BEARER_SCHEME: []}
     ]
+    assert GATEWAY_BEARER_SCHEME in schema["components"]["securitySchemes"]

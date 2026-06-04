@@ -9,12 +9,10 @@ from app.api.services.resend_temp_password_service import ResendTemporaryPasswor
 from app.core.db.deps import get_db
 from app.core.redis import redis_client
 from app.infrastructure.aws.cognito_services import get_user_async
-from app.core.openapi import GATEWAY_BEARER_SCHEME
 from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 
 http_bearer = HTTPBearer(
     auto_error=False,
-    scheme_name=GATEWAY_BEARER_SCHEME,
     description="Cognito access token (JWT only — do not include 'Bearer ').",
 )
 

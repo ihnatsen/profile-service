@@ -3,16 +3,19 @@
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-# Dev gateway prefixes each service's HTTPBearer scheme (e.g. profile_service_HTTPBearer)
-# but may leave operation security as HTTPBearer. Emit the prefixed name up front.
+from app.core.config import settings
+
+# Gateway prefixes HTTPBearer in components to profile_service_HTTPBearer but often
+# leaves operation security as HTTPBearer. Point operations at the prefixed name only.
 GATEWAY_BEARER_SCHEME = "profile_service_HTTPBearer"
 _LEGACY_BEARER_SCHEME = "HTTPBearer"
 
 
 def _align_bearer_security(schema: dict) -> None:
     schemes = schema.get("components", {}).get("securitySchemes", {})
-    if _LEGACY_BEARER_SCHEME in schemes and GATEWAY_BEARER_SCHEME not in schemes:
-        schemes[GATEWAY_BEARER_SCHEME] = schemes.pop(_LEGACY_BEARER_SCHEME)
+    bearer = schemes.get(_LEGACY_BEARER_SCHEME)
+    if bearer is None:
+        return
 
     for path_item in schema.get("paths", {}).values():
         for operation in path_item.values():
@@ -28,6 +31,11 @@ def _align_bearer_security(schema: dict) -> None:
                 }
                 for requirement in security
             ]
+
+    # Local /docs: operation references prefixed name; provide matching scheme definition.
+    # On ECS behind gateway, do not duplicate — gateway already creates the prefixed scheme.
+    if not settings.api_gateway_aggregated:
+        schemes[GATEWAY_BEARER_SCHEME] = bearer
 
 
 def setup_openapi(app: FastAPI) -> None:
