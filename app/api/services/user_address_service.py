@@ -36,22 +36,8 @@ async def validate_postal_matches_city(
 ) -> None:
     """
     Check that the given postal code belongs to the provided city.
-
-    This is a strict, DB-backed check: we query the `postal_codes`
-    table for all distinct city names associated with the provided
-    postal code, normalize both sides and require an exact match.
-
-    Errors raised:
-      - detail == "validation.postalCode.mismatch" when the postal
-        code is not present in the DB (or input is empty),
-      - detail == "validation.postalCode.mismatch" when the postal
-        exists but the provided city does not match any DB city for
-        that postal code.
     """
-
     if not postal or not city:
-        # Missing postal code OR city — treat as a postal-code mismatch
-        # so the caller can attach the error to the postalCode field.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.postalCode.mismatch",
@@ -61,20 +47,12 @@ async def validate_postal_matches_city(
     city_input = (city or "").strip()
 
     def _normalize(s: str) -> str:
-        """Normalize a string for comparison.
-
-        Steps: strip, lower-case, apply NFKD normalization and remove
-        combining (diacritic) characters. This makes comparisons like
-        "Łódź" -> "lodz" possible when matching against DB values.
-        """
-
         s = (s or "").strip().lower()
         s = unicodedata.normalize("NFKD", s)
         return "".join(ch for ch in s if not unicodedata.combining(ch))
 
     city_norm = _normalize(city_input)
 
-    # Query DB for all distinct cities that match the given postal code.
     query = text(
         """
         SELECT DISTINCT "City"
@@ -87,28 +65,50 @@ async def validate_postal_matches_city(
         result = await session.execute(query, {"postal": postal_norm})
         rows = result.scalars().all()
 
-    # Postal code not found -> postalCode mismatch
     if not rows:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.postalCode.mismatch",
         )
 
-    # Normalize DB city names and require an exact normalized match.
-    # This enforces strict DB-only matching: exonyms like 'Warsaw'
-    # will not match 'Warszawa' unless the DB contains 'Warsaw'.
     db_cities_norm = {_normalize(r) for r in rows}
     if city_norm not in db_cities_norm:
-        # The postal-code/city pair does not exist in the DB. The
-        # frontend expects this mismatch to be attached to postalCode.
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="validation.postalCode.mismatch",
         )
 
 
+def _collect_address_error(
+    e: HTTPException, prefix: str, errors: dict
+) -> None:
+    detail = getattr(e, "detail", None)
+    if detail == "validation.city":
+        errors[f"{prefix}.city"] = {
+            "key": "validation.city",
+            "message": ERROR_MESSAGES["validation.city"],
+        }
+    else:
+        errors[f"{prefix}.postalCode"] = {
+            "key": "validation.postalCode.mismatch",
+            "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
+        }
+
+
+async def _validate_billing_address(body: AddressInfo, errors: dict) -> None:
+    bill = body.billing_address
+    if bill is None:
+        return
+    if not ((bill.postal_code or "").strip() or (bill.city or "").strip()):
+        return
+    try:
+        await validate_postal_matches_city("Billing", bill.postal_code, bill.city)
+    except HTTPException as e:
+        _collect_address_error(e, "billingAddress", errors)
+
+
 async def validate_and_save_address(body: AddressInfo) -> None:
-    validation_errors = {}
+    validation_errors: dict[str, dict] = {}
 
     try:
         await validate_postal_matches_city(
@@ -117,42 +117,10 @@ async def validate_and_save_address(body: AddressInfo) -> None:
             body.registration_address.city,
         )
     except HTTPException as e:
-        detail = getattr(e, "detail", None)
-        if detail == "validation.city":
-            validation_errors["registrationAddress.city"] = {
-                "key": "validation.city",
-                "message": ERROR_MESSAGES["validation.city"],
-            }
-        else:
-            validation_errors["registrationAddress.postalCode"] = {
-                "key": "validation.postalCode.mismatch",
-                "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
-            }
+        _collect_address_error(e, "registrationAddress", validation_errors)
 
     if not body.billing_same_as_registration:
-        bill = body.billing_address
-        if bill is not None and (
-            (bill.postal_code or "").strip()
-            or (bill.city or "").strip()
-        ):
-            try:
-                await validate_postal_matches_city(
-                    "Billing",
-                    bill.postal_code,
-                    bill.city,
-                )
-            except HTTPException as e:
-                detail = getattr(e, "detail", None)
-                if detail == "validation.city":
-                    validation_errors["billingAddress.city"] = {
-                        "key": "validation.city",
-                        "message": ERROR_MESSAGES["validation.city"],
-                    }
-                else:
-                    validation_errors["billingAddress.postalCode"] = {
-                        "key": "validation.postalCode.mismatch",
-                        "message": ERROR_MESSAGES["validation.postalCode.mismatch"],
-                    }
+        await _validate_billing_address(body, validation_errors)
 
     if validation_errors:
         raise HTTPException(

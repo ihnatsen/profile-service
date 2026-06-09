@@ -28,7 +28,6 @@ client_secret = settings.aws.user_pool_client_secret
 
 
 def cognito_sub_from_admin_create_response(response: dict) -> str | None:
-    """Extract Cognito ``sub`` from AdminCreateUser response (backend source of truth)."""
     user = response.get("User")
     if not isinstance(user, dict):
         return None
@@ -170,24 +169,7 @@ def _delete_by_pool_usernames(usernames: list[str], identifier: str) -> bool:
     return True
 
 
-def admin_delete_user(identifier: str, cognito_sub: str | None = None) -> bool:
-    """Delete Cognito user by email, sub, or pool username.
-
-    Returns True if at least one Cognito user was deleted, False if not found.
-    Raises ClientError on non-not-found API failures.
-    """
-    for username in (identifier, cognito_sub):
-        if not username:
-            continue
-        try:
-            _admin_delete_user_by_username(username)
-            return True
-        except ClientError as exc:
-            code = exc.response.get("Error", {}).get("Code", "")
-            if code == UserErrorCode.USER_NOT_FOUND:
-                continue
-            raise
-
+def _find_pool_usernames_by_email(identifier: str) -> list[str]:
     pool_usernames: list[str] = []
     paginator = client.get_paginator("list_users")
     for page in paginator.paginate(
@@ -198,7 +180,33 @@ def admin_delete_user(identifier: str, cognito_sub: str | None = None) -> bool:
             pool_username = user.get("Username")
             if pool_username:
                 pool_usernames.append(pool_username)
+    return pool_usernames
 
+
+def _try_delete_by_username(username: str) -> bool:
+    try:
+        _admin_delete_user_by_username(username)
+        return True
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        if code == UserErrorCode.USER_NOT_FOUND:
+            return False
+        raise
+
+
+def admin_delete_user(identifier: str, cognito_sub: str | None = None) -> bool:
+    """Delete Cognito user by email, sub, or pool username.
+
+    Returns True if at least one Cognito user was deleted, False if not found.
+    Raises ClientError on non-not-found API failures.
+    """
+    for username in (identifier, cognito_sub):
+        if not username:
+            continue
+        if _try_delete_by_username(username):
+            return True
+
+    pool_usernames = _find_pool_usernames_by_email(identifier)
     return _delete_by_pool_usernames(pool_usernames, identifier)
 
 

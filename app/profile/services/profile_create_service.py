@@ -6,6 +6,7 @@ Separates view layer (routes) from business logic (domain operations).
 Database operations delegated to Repository layer.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -34,270 +35,331 @@ from app.core.utils.db_validators import passport_exists, phone_exists
 from app.api.services.auth_service import AuthService
 
 
+def _consent_type_by_value(s: str) -> "ConsentType | None":
+    try:
+        return ConsentType(s)
+    except Exception:
+        return None
+
+
+def _consent_type_by_name(s: str) -> "ConsentType | None":
+    try:
+        return ConsentType[s.upper()]
+    except Exception:
+        return None
+
+
+def _consent_type_by_key(s: str) -> "ConsentType":
+    key = re.sub(r"[^0-9A-Za-z]+", "_", s).upper()
+    return ConsentType[key]
+
+
+def _to_consent_type_from_str(s: str) -> "ConsentType":
+    s = s.strip()
+    if not s:
+        raise ValueError("empty consent type")
+    return (
+        _consent_type_by_value(s)
+        or _consent_type_by_name(s)
+        or _consent_type_by_key(s)
+    )
+
+
+def _to_consent_type(val) -> "ConsentType":
+    if isinstance(val, ConsentType):
+        return val
+    if isinstance(val, str):
+        return _to_consent_type_from_str(val)
+    raise ValueError(f"Invalid consent type: {val}")
+
+
+def _is_combined_privacy_terms(norm: str) -> bool:
+    return "PRIVACY_POLICY" in norm and ("TERM" in norm or "TERMS" in norm)
+
+
+def _ensure_terms_paired_with_privacy(
+    consents: list, present: set
+) -> tuple[list, set]:
+    if ConsentType.PRIVACY_POLICY not in present:
+        return consents, present
+    if ConsentType.TERMS_AND_CONDITIONS in present:
+        return consents, present
+    terms_to_add = [
+        (ConsentType.TERMS_AND_CONDITIONS, created_at, version)
+        for (c, created_at, version) in consents
+        if c == ConsentType.PRIVACY_POLICY
+    ]
+    if terms_to_add:
+        consents.extend(terms_to_add)
+        present = {c for c, _, __ in consents}
+    return consents, present
+
+
+def _build_address_db_dict(addr, address_type) -> dict:
+    return {
+        "address_type": address_type,
+        "street": addr.street,
+        "house_number": getattr(addr, "house_number", None),
+        "apartment": getattr(addr, "apartment", None),
+        "country": getattr(addr, "country", None),
+        "postal_code": getattr(addr, "postal_code", None),
+        "city": getattr(addr, "city", None),
+    }
+
+
+def _build_api_address(addr) -> APIAddress:
+    return APIAddress(
+        street=str(addr.street or ""),
+        houseNumber=str(getattr(addr, "house_number", "")),
+        apartment=str(getattr(addr, "apartment", "") or ""),
+        country=str(getattr(addr, "country", "Poland") or "Poland"),
+        postalCode=str(getattr(addr, "postal_code", "") or ""),
+        city=str(getattr(addr, "city", "") or ""),
+    )
+
+
+def _raise_invalid_consent(at) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "agreements": [
+                    {
+                        "key": "validation.body.invalid",
+                        "message": f"Invalid consent type: {at}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _raise_missing_consents(missing: set) -> None:
+    missing_names = ", ".join(sorted([m.value for m in missing]))
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "agreements": [
+                    {
+                        "key": "validation.agreements.missing",
+                        "message": f"Missing required agreements: {missing_names}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _raise_invalid_address_type(atype) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": "Validation Error",
+            "details": {
+                "addresses": [
+                    {
+                        "key": "validation.body.invalid",
+                        "message": f"Invalid address type: {atype}",
+                    }
+                ]
+            },
+        },
+    )
+
+
+def _process_billing_same_as_registration(
+    addresses_for_db: list, billing_same_as_registration: bool, api_billing
+) -> list:
+    from app.core.enums.profile_enums import AddressType
+    if not (billing_same_as_registration and api_billing is None):
+        return addresses_for_db
+    reg = next(
+        (a for a in addresses_for_db
+         if a.get("address_type") == AddressType.REGISTRATION),
+        None,
+    )
+    if reg is not None and not any(
+        a.get("address_type") == AddressType.BILLING
+        for a in addresses_for_db
+    ):
+        addresses_for_db.append({**reg, "address_type": AddressType.BILLING})
+    return addresses_for_db
+
+
 class ProfileService:
     """Service for handling profile business logic."""
+
+    def _process_agreement(
+        self, agreement, consents: list
+    ) -> list:
+        at = getattr(agreement, "type", None)
+        norm = re.sub(r"[^0-9A-Za-z]+", "_", str(at or "")).upper()
+        version = getattr(agreement, "version", None)
+
+        if _is_combined_privacy_terms(norm):
+            created_at = datetime.utcnow()
+            consents.append((ConsentType.PRIVACY_POLICY, created_at, version))
+            consents.append((ConsentType.TERMS_AND_CONDITIONS, created_at, version))
+            return consents
+
+        try:
+            ct = _to_consent_type(at)
+        except Exception:
+            _raise_invalid_consent(at)
+        consents.append((ct, datetime.utcnow(), version))
+        return consents
 
     def _prepare_consents(
         self, profile_data: CreateProfileRequest
     ) -> list[tuple["ConsentType", datetime, str | None]]:
-        """Normalize consents from the request into
-        (ConsentType, created_at, consent_version).
-
-        Converts incoming agreement.type into the ConsentType enum. If a
-        value is invalid an HTTP 422 is raised.
-        """
-        from app.core.enums.profile_enums import ConsentType
-        import re
-
-        def to_consent_type(val) -> "ConsentType":
-            if isinstance(val, ConsentType):
-                return val
-            if isinstance(val, str):
-                s = val.strip()
-                if not s:
-                    raise ValueError("empty consent type")
-                # Try direct value match (enum value)
-                try:
-                    return ConsentType(s)
-                except Exception:
-                    pass
-                # Try name lookup (case-insensitive)
-                try:
-                    return ConsentType[s.upper()]
-                except Exception:
-                    pass
-                # Normalize separators to underscore and try again
-                key = re.sub(r"[^0-9A-Za-z]+", "_", s).upper()
-                try:
-                    return ConsentType[key]
-                except Exception:
-                    pass
-            raise ValueError(f"Invalid consent type: {val}")
-
         consents: list[tuple["ConsentType", datetime, str | None]] = []
+
         for agreement in getattr(profile_data, "agreements", []) or []:
-            at = getattr(agreement, "type", None)
-            raw = at
-            # Normalize the incoming token for flexible matching of combined
-            # forms like "PRIVACY_POLICY_AND_TERMS_OF_USE" or variants.
-            norm = re.sub(r"[^0-9A-Za-z]+", "_", str(raw or "")).upper()
+            consents = self._process_agreement(agreement, consents)
 
-            # Detect combined form (privacy + terms) and add two consent
-            # records rather than trying to map it to a single enum value.
-            if (
-                "PRIVACY_POLICY" in norm
-                and ("TERM" in norm or "TERMS" in norm)
-            ):
-                created_at = datetime.utcnow()
-                version = getattr(agreement, "version", None)
-                consents.append((ConsentType.PRIVACY_POLICY, created_at, version))
-                consents.append((ConsentType.TERMS_AND_CONDITIONS, created_at, version))
-                continue
+        required = {ConsentType.BANKING_AGREEMENT}
+        present = {c for c, _, __ in consents}
+        consents, present = _ensure_terms_paired_with_privacy(consents, present)
 
-            try:
-                ct = to_consent_type(at)
-            except Exception:
+        missing = required - present
+        if missing:
+            _raise_missing_consents(missing)
+
+        return consents
+
+    def _process_address(self, addr, addresses_for_db: list, api_registration, api_billing):
+        from app.core.enums.profile_enums import AddressType
+        atype = getattr(addr, "type", None)
+        if atype is None:
+            return addresses_for_db, api_registration, api_billing
+        t = str(atype).lower()
+        if t == "registration":
+            api_registration = _build_api_address(addr)
+            addresses_for_db.append(_build_address_db_dict(addr, AddressType.REGISTRATION))
+        elif t == "billing":
+            api_billing = _build_api_address(addr)
+            addresses_for_db.append(_build_address_db_dict(addr, AddressType.BILLING))
+        else:
+            _raise_invalid_address_type(atype)
+        return addresses_for_db, api_registration, api_billing
+
+    async def _prepare_addresses(
+        self, profile_data: CreateProfileRequest
+    ) -> list[dict]:
+        addresses_for_db: list[dict] = []
+        api_registration = None
+        api_billing = None
+        billing_same_as_registration = getattr(
+            profile_data, "billing_same_as_registration", False
+        )
+
+        for addr in getattr(profile_data, "addresses", []) or []:
+            addresses_for_db, api_registration, api_billing = self._process_address(
+                addr, addresses_for_db, api_registration, api_billing
+            )
+
+        if api_registration is not None:
+            api_info = APIAddressInfo(
+                registrationAddress=api_registration,
+                billingAddress=api_billing,
+                billingSameAsRegistration=bool(billing_same_as_registration),
+            )
+            await validate_and_save_address(api_info)
+            addresses_for_db = _process_billing_same_as_registration(
+                addresses_for_db, billing_same_as_registration, api_billing
+            )
+
+        return addresses_for_db
+
+    async def _check_uniqueness(
+        self, db, pi, contact_phone, validation_key
+    ) -> None:
+        if pi and getattr(pi, "passport_id", None):
+            clean_pass = getattr(pi, "passport_id").replace(" ", "")
+            if await passport_exists(db, clean_pass):
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "code": "VALIDATION_ERROR",
                         "message": "Validation Error",
                         "details": {
-                            "agreements": [
+                            "passportId": [
                                 {
-                                    "key": "validation.body.invalid",
-                                    "message": f"Invalid consent type: {at}",
+                                    "key": validation_key,
+                                    "message": "User account with this passport ID already exists.",
                                 }
                             ]
                         },
                     },
                 )
-            # `consent_version` is optional and can be attached later when the
-            # API provides a source/version field.
-            consents.append((ct, datetime.utcnow(), getattr(agreement, "version", None)))
 
-        # Ensure required consents are present. For temporary profile
-        # creation the banking agreement must be accepted by the user.
-        # Assumption: BANKING_AGREEMENT is required for this flow. If you
-        # want to require additional agreements, update the `required`
-        # set accordingly.
-        required = {ConsentType.BANKING_AGREEMENT}
-        present = {c for c, _, __ in consents}
-
-        # If PRIVACY_POLICY is present but TERMS_AND_CONDITIONS isn't, add
-        # a TERMS_AND_CONDITIONS entry for each PRIVACY_POLICY consent so
-        # the DB contains both records (privacy + terms).
-        if ConsentType.PRIVACY_POLICY in present and (
-            ConsentType.TERMS_AND_CONDITIONS not in present
-        ):
-            terms_to_add = []
-            for (c, created_at, version) in consents:
-                if c == ConsentType.PRIVACY_POLICY:
-                    terms_to_add.append(
-                        (ConsentType.TERMS_AND_CONDITIONS, created_at, version)
-                    )
-            if terms_to_add:
-                consents.extend(terms_to_add)
-                present = {c for c, _, __ in consents}
-        missing = required - present
-        if missing:
-            missing_names = ", ".join(sorted([m.value for m in missing]))
+        if contact_phone and await phone_exists(db, contact_phone):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "code": "VALIDATION_ERROR",
                     "message": "Validation Error",
                     "details": {
-                        "agreements": [
+                        "phone": [
                             {
-                                "key": "validation.agreements.missing",
-                                "message": (
-                                    f"Missing required agreements: {missing_names}"
-                                ),
+                                "key": validation_key,
+                                "message": "User profile with this phone number already exists.",
                             }
                         ]
                     },
                 },
             )
 
-        return consents
-
-    async def _prepare_addresses(
-        self, profile_data: CreateProfileRequest
-    ) -> list[dict]:
-        """Prepare address dicts for DB persistence and run postal->city checks."""
-        addresses_for_db: list[dict] = []
-
-        from app.core.enums.profile_enums import AddressType
-
-        # Build API AddressInfo for centralized validation
-        api_registration = None
-        api_billing = None
-        # Read optional flag from request (defaults False)
-        billing_same_as_registration = getattr(profile_data, "billing_same_as_registration", False)
-
-        for addr in getattr(profile_data, "addresses", []) or []:
-            atype = getattr(addr, "type", None)
-            if atype is None:
-                continue
-            t = str(atype).lower()
-            # Only allow explicit address types. The API contract accepts
-            # just 'registration' and 'billing' — any other value is a
-            # client error and should be rejected with a structured
-            # validation response.
-            if t == "registration":
-                api_registration = APIAddress(
-                    street=str(addr.street or ""),
-                    houseNumber=str(getattr(addr, "house_number", "")),
-                    apartment=str(getattr(addr, "apartment", "") or ""),
-                    country=str(getattr(addr, "country", "Poland") or "Poland"),
-                    postalCode=str(getattr(addr, "postal_code", "") or ""),
-                    city=str(getattr(addr, "city", "") or ""),
-                )
-                addresses_for_db.append({
-                    "address_type": AddressType.REGISTRATION,
-                    "street": addr.street,
-                    "house_number": getattr(addr, "house_number", None),
-                    "apartment": getattr(addr, "apartment", None),
-                    "country": getattr(addr, "country", None),
-                    "postal_code": getattr(addr, "postal_code", None),
-                    "city": getattr(addr, "city", None),
-                })
-            elif t == "billing":
-                api_billing = APIAddress(
-                    street=str(addr.street or ""),
-                    houseNumber=str(getattr(addr, "house_number", "")),
-                    apartment=str(getattr(addr, "apartment", "") or ""),
-                    country=str(getattr(addr, "country", "Poland") or "Poland"),
-                    postalCode=str(getattr(addr, "postal_code", "") or ""),
-                    city=str(getattr(addr, "city", "") or ""),
-                )
-                addresses_for_db.append({
-                    "address_type": AddressType.BILLING,
-                    "street": addr.street,
-                    "house_number": getattr(addr, "house_number", None),
-                    "apartment": getattr(addr, "apartment", None),
-                    "country": getattr(addr, "country", None),
-                    "postal_code": getattr(addr, "postal_code", None),
-                    "city": getattr(addr, "city", None),
-                })
-            else:
-                # Unknown address type -> validation error
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail={
-                        "code": "VALIDATION_ERROR",
-                        "message": "Validation Error",
-                        "details": {
-                            "addresses": [
-                                {
-                                    "key": "validation.body.invalid",
-                                    "message": (
-                                        f"Invalid address type: {atype}"
-                                    ),
-                                }
-                            ]
-                        },
-                    },
-                )
-
-        # If we have at least registration (required by API AddressInfo)
-        if api_registration is not None:
-            # Pass the explicit flag from the request into the AddressInfo
-            # so the lower-level address validator can behave accordingly.
-            api_info = APIAddressInfo(
-                registrationAddress=api_registration,
-                billingAddress=api_billing,
-                billingSameAsRegistration=bool(billing_same_as_registration),
+    async def _create_db_user(
+        self, db, contact_email_str, contact_phone_str,
+        temp_hash, expires_at, consents, addresses_for_db,
+        pi, cognito_sub, contact_email_orig
+    ):
+        try:
+            return await user_repository.create_user_with_credentials(
+                db=db,
+                email=contact_email_str,
+                phone=contact_phone_str,
+                profile_type=ProfileType.TEMPORARY,
+                temp_password_hash=temp_hash,
+                temp_expires_at=expires_at,
+                consents=consents,
+                addresses=addresses_for_db,
+                first_name=getattr(pi, "first_name", None) if pi else None,
+                last_name=getattr(pi, "last_name", None) if pi else None,
+                middle_name=getattr(pi, "middle_name", None) if pi else None,
+                passport_id=getattr(pi, "passport_id", None) if pi else None,
+                birth_date=getattr(pi, "birth_date", None) if pi else None,
+                cognito_sub=cognito_sub,
             )
-            # This will raise HTTPException if validation fails
-            await validate_and_save_address(api_info)
-
-            # If client asked to copy registration -> billing, append a
-            # billing copy to the list we will persist (only if a billing
-            # row isn't already present).
-            if billing_same_as_registration and api_billing is None:
-                reg = next((a for a in addresses_for_db if a.get("address_type") == AddressType.REGISTRATION), None)
-                if reg is not None and not any(a.get("address_type") == AddressType.BILLING for a in addresses_for_db):
-                    bill_copy = {**reg, "address_type": AddressType.BILLING}
-                    addresses_for_db.append(bill_copy)
-
-        return addresses_for_db
+        except HTTPException:
+            raise
+        except Exception:
+            await AuthService.admin_delete_user(contact_email_orig, cognito_sub)
+            raise
 
     async def create_temporary_profile(
         self,
         profile_data: CreateProfileRequest,
         db: AsyncSession,
     ) -> CreateProfileResponse:
-        """
-        Create temporary user profile with 24-hour password.
-
-        Implements US 1.1.5 Scenario 2: Visitor accepts banking agreement.
-
-        Args:
-            profile_data: Profile creation request data
-            db: Database session
-
-        Returns:
-            CreateProfileResponse with user_id, email, message,
-            expires_at
-        """
-        # Contact info is nested under `contact`
-        # Constants for repeated validation keys
+        """Create temporary user profile with 24-hour password."""
         VALIDATION_BODY_DUPLICATE = "validation.body.duplicate"
 
         contact = getattr(profile_data, "contact", None)
         contact_email = getattr(contact, "email", None) if contact else None
         contact_phone = getattr(contact, "phone", None) if contact else None
-
-        # Narrow contact values to strings for validators/repository
         contact_email_str: str = contact_email or ""
         contact_phone_str: str = contact_phone or ""
 
-        # Check existing user (through Repository)
         existing = await user_repository.find_by_email(db, contact_email_str)
         if existing:
-            # Return structured validation error with 409 Conflict
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
@@ -317,70 +379,12 @@ class ProfileService:
                 },
             )
 
-        # Prepare consents and addresses
         consents = self._prepare_consents(profile_data)
         addresses_for_db = await self._prepare_addresses(profile_data)
-
-        # Create user via repository
-        # Extract personal info from the validated request model
         pi = getattr(profile_data, "personal_info", None)
 
-        # NOTE: Request-level validation (Pydantic) performs field validation
-        # for personal info, contact and address shapes. We rely on the
-        # request model to raise 422 for malformed input and keep only
-        # persistence/uniqueness checks here (passport/email/phone).
+        await self._check_uniqueness(db, pi, contact_phone, VALIDATION_BODY_DUPLICATE)
 
-        # Check passport uniqueness (if provided)
-        # Move uniqueness checks into a small helper to keep the
-        # cognitive complexity of the parent function low.
-        async def _check_uniqueness():
-            if pi and getattr(pi, "passport_id", None):
-                clean_pass = getattr(pi, "passport_id").replace(" ", "")
-                if await passport_exists(db, clean_pass):
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail={
-                            "code": "VALIDATION_ERROR",
-                            "message": "Validation Error",
-                            "details": {
-                                "passportId": [
-                                    {
-                                        "key": VALIDATION_BODY_DUPLICATE,
-                                        "message": (
-                                            "User account with this passport ID "
-                                            "already exists."
-                                        ),
-                                    }
-                                ]
-                            },
-                        },
-                    )
-
-            if contact_phone and await phone_exists(db, contact_phone):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail={
-                        "code": "VALIDATION_ERROR",
-                        "message": "Validation Error",
-                        "details": {
-                            "phone": [
-                                {
-                                    "key": VALIDATION_BODY_DUPLICATE,
-                                    "message": (
-                                        "User profile with this phone number "
-                                        "already exists."
-                                    ),
-                                }
-                            ]
-                        },
-                    },
-                )
-
-        await _check_uniqueness()
-
-        # Only create the Cognito user after all local validation and
-        # uniqueness checks succeed, so failed sign-up attempts do not leave
-        # external side effects behind.
         cognito_user = await AuthService.create_user_with_temporary_password(
             contact_email_str,
             allow_orphan_recovery=True,
@@ -416,60 +420,30 @@ class ProfileService:
             + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
         )
 
-        try:
-            result_user = await user_repository.create_user_with_credentials(
-                db=db,
-                email=contact_email_str,
-                phone=contact_phone_str,
-                profile_type=ProfileType.TEMPORARY,
-                temp_password_hash=temp_hash,
-                temp_expires_at=expires_at,
-                consents=consents,
-                addresses=addresses_for_db,
-                first_name=getattr(pi, "first_name", None) if pi else None,
-                last_name=getattr(pi, "last_name", None) if pi else None,
-                middle_name=getattr(pi, "middle_name", None) if pi else None,
-                passport_id=getattr(pi, "passport_id", None) if pi else None,
-                birth_date=getattr(pi, "birth_date", None) if pi else None,
-                cognito_sub=cognito_sub,
-            )
-        except HTTPException:
-            raise
-        except Exception:
-            await AuthService.admin_delete_user(contact_email_str, cognito_sub)
-            raise
+        result_user = await self._create_db_user(
+            db, contact_email_str, contact_phone_str,
+            temp_hash, expires_at, consents, addresses_for_db,
+            pi, cognito_sub, contact_email_str,
+        )
 
-        # Send temporary password email. If the email sending fails we
-        # propagate a 500 error to the client to indicate the operation
-        # didn't fully complete (user was created in Cognito and DB but
-        # notification failed).
         try:
             await AuthService.send_temporary_password_email(
                 contact_email_str, temp_pass
             )
         except Exception as e:
-            # Log and raise a 500 so caller knows notification failed.
             from app.logger import logger
-
-            logger.exception(
-                f"Failed to send temporary password email: {e}"
-            )
+            logger.exception(f"Failed to send temporary password email: {e}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=str(e),
             )
 
-        # Return minimal response (user id)
         return CreateProfileResponse(userId=str(result_user.id))
 
     async def get_user_by_email(
         self, email: str, db: Optional[AsyncSession] = None
     ) -> Optional[UserProfileInfo]:
-        """
-        Fetch user profile by email.
-
-        Returns UserProfileInfo schema or None if not found.
-        """
+        """Fetch user profile by email."""
         assert db is not None, "Database session is required"
 
         user = await user_repository.find_by_email(db, email)
