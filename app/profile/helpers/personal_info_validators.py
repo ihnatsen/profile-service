@@ -14,33 +14,28 @@ from app.core.utils.personal_info_constants import (
 )
 
 
+def _format_part(part: str) -> str:
+    if part in ALLOWED_SEPARATORS:
+        return part
+    if part:
+        return part[0].upper() + part[1:].lower()
+    return part
+
+
 def __format_name(value: str) -> str:
     if not value:
         return value
 
-    # Trim and collapse spaces
     value = " ".join(value.strip().split())
 
-    # Remove spaces around separators
     for sep in ["-", "'"]:
         value = re.sub(rf"\s*{sep}\s*", sep, value)
 
-    # Split by space, hyphen, apostrophe
     parts = re.split(r"([\-'\s])", value)
-
-    formatted_parts = []
-    for part in parts:
-        if part in ALLOWED_SEPARATORS:
-            formatted_parts.append(part)
-        elif part:
-            formatted_parts.append(part[0].upper() + part[1:].lower())
-    return "".join(formatted_parts)
+    return "".join(_format_part(p) for p in parts)
 
 
 def validate_name(value: str, field_name: str = "Name") -> str:
-    # Reject leading/trailing whitespace explicitly (frontend may send
-    # values with accidental leading spaces which should be considered
-    # invalid rather than silently trimmed).
     if value != value.strip():
         collector = ValidationErrorCollector()
         collector.add_error(
@@ -71,7 +66,6 @@ def validate_name(value: str, field_name: str = "Name") -> str:
             )
 
     collector.raise_if_errors()
-
     return formatted
 
 
@@ -89,27 +83,47 @@ def validate_passport(value: str) -> str:
         )
 
     collector.raise_if_errors()
-
     return value
 
 
-def validate_birth_date(value: str) -> str:
-    collector = ValidationErrorCollector()
-    # Enforce strict separator '\' and DD\MM\YYYY format
+def _validate_birth_date_format(value: str, collector: ValidationErrorCollector) -> None:
     if "\\" not in value:
         collector.add_error(
             reason=ErrorReason.INVALID,
             message="Date must use '\\' as separator and follow DD\\MM\\YYYY format.",
         )
-
-    # Reject any characters other than digits and backslash
     if re.search(r"[^0-9\\]", value):
         collector.add_error(
             reason=ErrorReason.DIGITS,
             message="Date of birth must contain only digits and backslashes.",
         )
 
-    # Validate basic DD\MM\YYYY structure using provided regex
+
+def _validate_birth_date_value(m, collector: ValidationErrorCollector) -> None:
+    from app.core.utils.personal_info_constants import MAX_BIRTHYEAR_RANGE_YEARS
+
+    try:
+        day = int(m.group(1))
+        month = int(m.group(2))
+        year = int(m.group(3))
+
+        today = date.today()
+        if not (today.year - MAX_BIRTHYEAR_RANGE_YEARS <= year <= today.year):
+            collector.add_error(
+                reason=ErrorReason.INVALID,
+                message=f"Year must be within the last {MAX_BIRTHYEAR_RANGE_YEARS} years.",
+            )
+        else:
+            _ = date(year, month, day)
+    except ValueError:
+        collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
+
+
+def validate_birth_date(value: str) -> str:
+    collector = ValidationErrorCollector()
+
+    _validate_birth_date_format(value, collector)
+
     m = BIRTHDATE_REGEX.match(value)
     if not m:
         collector.add_error(
@@ -117,34 +131,7 @@ def validate_birth_date(value: str) -> str:
             message="Invalid date format. Expected DD\\MM\\YYYY.",
         )
     else:
-        # Extract numeric parts and validate the actual calendar date
-        try:
-            day = int(m.group(1))
-            month = int(m.group(2))
-            year = int(m.group(3))
-
-            # Check year range: no earlier than MAX_BIRTHYEAR_RANGE_YEARS years ago,
-            # and not in the future.
-            from app.core.utils.personal_info_constants import (
-                MAX_BIRTHYEAR_RANGE_YEARS,
-            )
-
-            today = date.today()
-            if not (
-                today.year - MAX_BIRTHYEAR_RANGE_YEARS <= year <= today.year
-            ):
-                collector.add_error(
-                    reason=ErrorReason.INVALID,
-                    message=(
-                        f"Year must be within the last {MAX_BIRTHYEAR_RANGE_YEARS} years."
-                    ),
-                )
-            else:
-                # Validate day exists in month (this will raise ValueError for invalid dates)
-                _ = date(year, month, day)
-        except ValueError:
-            collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
+        _validate_birth_date_value(m, collector)
 
     collector.raise_if_errors()
-
     return value

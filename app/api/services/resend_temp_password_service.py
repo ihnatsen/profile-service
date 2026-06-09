@@ -8,8 +8,6 @@ from app.core.exceptions.custom_exceptions import NotFoundException
 from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY
 from app.core.exceptions.custom_exceptions import (
     InternalServerError,
-)
-from app.core.exceptions.custom_exceptions import (
     ResendCaptchaRequiredError,
     ResendSpamError,
     ResendCooldownError,
@@ -20,9 +18,7 @@ from app.profile.services.temporary_password_delivery import (
 
 
 class ResendTemporaryPasswordService:
-    """Service to handle resending temporary passwords with
-    rate limiting.
-    """
+    """Service to handle resending temporary passwords with rate limiting."""
 
     MAX_HOUR = MAX_ATTEMPTS_PER_HOUR
     MAX_DAY = MAX_ATTEMPTS_PER_DAY
@@ -34,76 +30,44 @@ class ResendTemporaryPasswordService:
         self.user_repository = user_repository
         self.logger = logging.getLogger(__name__)
 
-    async def resend_temporary_password(
-        self,
-        email: str,
-        captcha_token: str | None = None,
-        remote_ip: str | None = None,
-    ) -> bool:
-        """
-        Resend a temporary password to the user's email with rate limiting.
-        """
-        # Check if user exists (security: don't reveal if user doesn't exist)
-        user = await self.user_repository.get_by_email(email)
-        if not user:
-            # Return 404 when the user is not found by email
-            raise NotFoundException(message=ErrorMessage.USER_NOT_FOUND)
-
-        # Get current attempts for the email
-        attempts = await self.cache.attempts(email)
-        self.logger.debug("Resend attempts for %s: %s", email, attempts)
-
-        # 1) Hard limits: if user already exceeded allowed attempts (6th+),
-        # block immediately with TooManyRequestsError (429).
+    def _check_rate_limits(self, email: str, attempts: dict) -> None:
         if attempts["hour"] >= self.MAX_HOUR:
             self.logger.warning("Hourly limit exceeded for %s", email)
             raise ResendSpamError()
-
         if attempts["day"] >= self.MAX_DAY:
             self.logger.warning("Daily limit exceeded for %s", email)
             raise ResendSpamError()
 
-        # 2) CAPTCHA requirement only on the threshold attempt itself
-        # (the 5th in an hour or the 10th in a day). Use exact equality
-        # so only that attempt prompts CAPTCHA.
-        captcha_required = (
+    def _is_captcha_required(self, attempts: dict) -> bool:
+        return (
             (attempts["hour"] + 1) == self.MAX_HOUR
             or (attempts["day"] + 1) == self.MAX_DAY
         )
 
-        if captcha_required:
-            if not captcha_token:
-                self.logger.info("CAPTCHA required for %s", email)
-                raise ResendCaptchaRequiredError()
+    async def _validate_captcha(
+        self, email: str, captcha_token: str | None, remote_ip: str | None
+    ) -> None:
+        if not captcha_token:
+            self.logger.info("CAPTCHA required for %s", email)
+            raise ResendCaptchaRequiredError()
 
-            # Validate captcha lazily only when required.
-            try:
-                captcha_service = get_captcha_service()
-                result = await captcha_service.validate_captcha(
-                    response=captcha_token, remote_ip=remote_ip
-                )
-            except Exception:
-                self.logger.exception(
-                    "Captcha provider error while validating for %s", email
-                )
-                raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
+        try:
+            captcha_service = get_captcha_service()
+            result = await captcha_service.validate_captcha(
+                response=captcha_token, remote_ip=remote_ip
+            )
+        except Exception:
+            self.logger.exception(
+                "Captcha provider error while validating for %s", email
+            )
+            raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
 
-            if not result.success:
-                self.logger.warning("Invalid CAPTCHA for %s", email)
-                from app.core.exceptions.custom_exceptions import (
-                    ResendCaptchaInvalidError,
-                )
+        if not result.success:
+            self.logger.warning("Invalid CAPTCHA for %s", email)
+            from app.core.exceptions.custom_exceptions import ResendCaptchaInvalidError
+            raise ResendCaptchaInvalidError()
 
-                raise ResendCaptchaInvalidError()
-
-        # 3) Check if cooldown is active for this email
-        cooldown = await self.cache.get_cooldown(email)
-
-        if cooldown > 0:
-            # Cooldown is active, inform user to wait before trying again
-            self.logger.info("Cooldown active for %s: %s", email, cooldown)
-            raise ResendCooldownError(seconds=cooldown)
-
+    async def _deliver_password(self, email: str, user) -> None:
         try:
             await deliver_new_temporary_password(
                 self.user_repository.db,
@@ -112,12 +76,34 @@ class ResendTemporaryPasswordService:
             )
         except NotFoundException:
             raise
-        except RuntimeError:
-            raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
         except Exception:
             raise InternalServerError(message=ErrorMessage.INTERNAL_ERROR)
 
-        # Log the attempt in the cache
+    async def resend_temporary_password(
+        self,
+        email: str,
+        captcha_token: str | None = None,
+        remote_ip: str | None = None,
+    ) -> bool:
+        """Resend a temporary password to the user's email with rate limiting."""
+        user = await self.user_repository.get_by_email(email)
+        if not user:
+            raise NotFoundException(message=ErrorMessage.USER_NOT_FOUND)
+
+        attempts = await self.cache.attempts(email)
+        self.logger.debug("Resend attempts for %s: %s", email, attempts)
+
+        self._check_rate_limits(email, attempts)
+
+        if self._is_captcha_required(attempts):
+            await self._validate_captcha(email, captcha_token, remote_ip)
+
+        cooldown = await self.cache.get_cooldown(email)
+        if cooldown > 0:
+            self.logger.info("Cooldown active for %s: %s", email, cooldown)
+            raise ResendCooldownError(seconds=cooldown)
+
+        await self._deliver_password(email, user)
         await self.cache.add_attempt(email)
 
         return True

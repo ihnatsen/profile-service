@@ -31,9 +31,7 @@ from app.core.utils.user_utils import generate_auth_password
 
 
 class AuthService:
-    """
-    Service for user authentication and password management.
-    """
+    """Service for user authentication and password management."""
 
     @staticmethod
     def _unauthorized(message: str) -> UnauthorizedException:
@@ -268,7 +266,32 @@ class AuthService:
         password = await AuthService._generate_password()
 
         try:
-            response = await admin_create_user_async(password, email)
+            await admin_delete_user_async(str(email))
+        except ClientError as delete_exc:
+            delete_code = delete_exc.response.get("Error", {}).get("Code", "")
+            if delete_code != UserErrorCode.USER_NOT_FOUND:
+                logger.exception(
+                    "Failed to remove Cognito orphan for %s: %s", email, delete_exc
+                )
+                raise RuntimeError("Failed to remove orphaned Cognito user") from delete_exc
+
+    @staticmethod
+    async def _recover_orphan_and_recreate(email: EmailStr, password: str):
+        await AuthService._delete_orphan_user(email)
+        try:
+            return await admin_create_user_async(password, email)
+        except ClientError as retry_exc:
+            logger.exception("Cognito recreate failed after orphan recovery: %s", retry_exc)
+            raise RuntimeError(
+                "Failed to create user in Cognito after orphan recovery"
+            ) from retry_exc
+
+    @staticmethod
+    async def _create_cognito_user(
+        email: EmailStr, password: str, allow_orphan_recovery: bool
+    ):
+        try:
+            return await admin_create_user_async(password, email)
         except ClientError as e:
             response = await AuthService._handle_create_user_client_error(
                 e, password, email, allow_orphan_recovery

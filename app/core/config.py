@@ -83,6 +83,8 @@ class AppSettings(BaseSettings):
     captcha_secret: str = "default_secret"
     prod: bool = False
     debug: bool = True
+    # Set true on ECS when OpenAPI is merged by api-dev gateway (Swagger Authorize scheme names).
+    api_gateway_aggregated: bool = False
     email_skip_send: bool = False
 
     accounts_url: Optional[HttpUrl] = None

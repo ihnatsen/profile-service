@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from app.api.api import api
 from app.captcha.views.captcha_view import router as captcha_router
 from app.core.error_handling.exception_handler import register_exception_handlers
+from app.core.openapi import setup_openapi
 from app.profile.api_router import router as registration_router
 from app.auth.api_router import router as password_router
 from app.otp.views.otp_view import router as otp_router
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+setup_openapi(app)
 
 register_exception_handlers(app)
 app.include_router(api)

@@ -22,6 +22,32 @@ from app.profile.services.user_delete_service import user_delete_service
 logger = logging.getLogger(__name__)
 
 
+async def _get_expired_temporary_users(session, now, created_cutoff):
+    result = await session.execute(
+        select(User)
+        .outerjoin(AuthCredential, User.id == AuthCredential.user_id)
+        .where(User.profile_type == ProfileType.TEMPORARY)  # type: ignore[arg-type]
+        .where(
+            or_(
+                AuthCredential.temporary_expires_at <= now,  # type: ignore[arg-type]
+                (
+                    AuthCredential.temporary_expires_at.is_(None)  # type: ignore[union-attr]
+                    & (User.created_at <= created_cutoff)  # type: ignore[arg-type]
+                ),
+            )
+        )
+    )
+    return list(result.scalars().unique().all())
+
+
+async def _delete_cognito_and_collect_ids(users) -> list[UUID]:
+    ids_to_delete: list[UUID] = []
+    for user in users:
+        if await user_delete_service.delete_cognito_for_user_safe(user):
+            ids_to_delete.append(cast(UUID, user.id))
+    return ids_to_delete
+
+
 async def delete_expired_temporary_users() -> int:
     """Delete expired TEMPORARY users from Cognito then RDS.
 
@@ -32,29 +58,11 @@ async def delete_expired_temporary_users() -> int:
     created_cutoff = now - timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
 
     async with async_session_local() as session:
-        result = await session.execute(
-            select(User)
-            .outerjoin(AuthCredential, User.id == AuthCredential.user_id)
-            .where(User.profile_type == ProfileType.TEMPORARY)  # type: ignore[arg-type]
-            .where(
-                or_(
-                    AuthCredential.temporary_expires_at <= now,  # type: ignore[arg-type]
-                    (
-                        AuthCredential.temporary_expires_at.is_(None)  # type: ignore[union-attr]
-                        & (User.created_at <= created_cutoff)  # type: ignore[arg-type]
-                    ),
-                )
-            )
-        )
-        users = list(result.scalars().unique().all())
+        users = await _get_expired_temporary_users(session, now, created_cutoff)
         if not users:
             return 0
 
-        ids_to_delete: list[UUID] = []
-        for user in users:
-            if await user_delete_service.delete_cognito_for_user_safe(user):
-                ids_to_delete.append(cast(UUID, user.id))
-
+        ids_to_delete = await _delete_cognito_and_collect_ids(users)
         if not ids_to_delete:
             return 0
 

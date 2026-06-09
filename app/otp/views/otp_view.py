@@ -31,109 +31,126 @@ from app.core.utils import blocked_until
 router = APIRouter(prefix="/otp", tags=["OTP"])
 
 
-@router.post("/send")
-async def generate_otp_endpoint(
-    body: OTPGenerateRequest, redis: Annotated[Redis, Depends(get_redis)]
-) -> JSONResponse:
+def _internal_error_response(http_status=status.HTTP_500_INTERNAL_SERVER_ERROR) -> JSONResponse:
+    return JSONResponse(
+        {"code": "INTERNAL_ERROR", "message": "An internal server error occurred. Please try again later."},
+        status_code=http_status,
+    )
 
-    service = OTPService(redis)
-    try:
-        await service.generate(body.email, body.captcha_token)
-    except OTPStorageError:
+
+def _captcha_invalid_response() -> JSONResponse:
+    return JSONResponse(
+        {"code": "CAPTCHA_INVALID", "message": "Invalid CAPTCHA response",
+         "details": {"error_codes": ["invalid-input-response"]}},
+        status_code=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+def _locked_response(exc: OTPLockedError) -> JSONResponse:
+    return JSONResponse(
+        {"code": "USER_BLOCKED", "message": "Too many failed attempts. Please try again later.",
+         "details": {"blocked_until": blocked_until(exc.seconds)}},
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
+
+
+def _handle_captcha_exception(exc: Exception):
+    if isinstance(exc, ResendCaptchaRequiredError):
         return JSONResponse(
-            {
-                "code": "INTERNAL_ERROR",
-                "message": "An internal server error occurred. Please try again later.",
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-    except ResendCaptchaRequiredError:
-        return JSONResponse(
-            {
-                "code": "CAPTCHA_REQUIRED",
-                "message": "CAPTCHA verification required",
-                "details": {"captcha_site_key": "<site-key>"},
-            },
+            {"code": "CAPTCHA_REQUIRED", "message": "CAPTCHA verification required",
+             "details": {"captcha_site_key": "<site-key>"}},
             status_code=status.HTTP_400_BAD_REQUEST,
         )
-    except ResendCaptchaInvalidError:
+    if isinstance(exc, (ResendCaptchaInvalidError, CaptchaInvalidError)):
+        return _captcha_invalid_response()
+    if isinstance(exc, CaptchaTimeoutError):
         return JSONResponse(
-            {
-                "code": "CAPTCHA_INVALID",
-                "message": "Invalid CAPTCHA response",
-                "details": {"error_codes": ["invalid-input-response"]},
-            },
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
-    except ResendSpamError:
-        return JSONResponse(
-            {
-                "code": "RATE_LIMIT_EXCEEDED",
-                "message": "Too many attempts. Please try again later.",
-                "details": {"retry_after": 3600},
-            },
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-    except ResendCooldownError as e:
-        # Resend cooldown active; include seconds in response
-        return JSONResponse(
-            {
-                "code": "COOLDOWN_ACTIVE",
-                "message": f"Please wait {e.seconds} seconds before trying again",
-                "details": {"cooldown_seconds": e.seconds},
-            },
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-    except OTPLockedError as e:
-        return JSONResponse(
-            {
-                "code": "USER_BLOCKED",
-                "message": "Too many failed attempts. Please try again later.",
-                "details": {"blocked_until": blocked_until(e.seconds)},
-            },
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-    except CaptchaInvalidError:
-        return JSONResponse(
-            {
-                "code": "CAPTCHA_INVALID",
-                "message": "Invalid CAPTCHA response",
-                "details": {"error_codes": ["invalid-input-response"]},
-            },
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
-    except CaptchaTimeoutError:
-        return JSONResponse(
-            {
-                "code": "CAPTCHA_INVALID",
-                "message": "Captcha provider timeout",
-            },
+            {"code": "CAPTCHA_INVALID", "message": "Captcha provider timeout"},
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
         )
-    except CaptchaNetworkError:
+    if isinstance(exc, CaptchaNetworkError):
         return JSONResponse(
             {"code": "CAPTCHA_INVALID", "message": "Captcha provider error."},
             status_code=status.HTTP_502_BAD_GATEWAY,
         )
-    except OTPInvalidError:
-        # invalid email format or other invalid input
+    return None
+
+
+def _handle_rate_limit_exception(exc: Exception):
+    if isinstance(exc, ResendSpamError):
         return JSONResponse(
-            {"code": "OTP_INVALID", "message": "Invalid or expired OTP code"},
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            {"code": "RATE_LIMIT_EXCEEDED", "message": "Too many attempts. Please try again later.",
+             "details": {"retry_after": 3600}},
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
-    except OTPEmailSendError:
+    if isinstance(exc, ResendCooldownError):
         return JSONResponse(
-            {
-                "code": "INTERNAL_ERROR",
-                "message": "An internal server error occurred. Please try again later.",
-            },
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            {"code": "COOLDOWN_ACTIVE", "message": f"Please wait {exc.seconds} seconds before trying again",
+             "details": {"cooldown_seconds": exc.seconds}},
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
+    return None
+
+
+def _handle_otp_generate_error(exc: Exception):
+    if isinstance(exc, OTPStorageError):
+        return _internal_error_response()
+    if isinstance(exc, OTPLockedError):
+        return _locked_response(exc)
+    if isinstance(exc, OTPEmailSendError):
+        return _internal_error_response(status.HTTP_503_SERVICE_UNAVAILABLE)
+    return None
+
+
+def _handle_generate_exception(exc: Exception) -> JSONResponse:
+    otp_response = _handle_otp_generate_error(exc)
+    if otp_response is not None:
+        return otp_response
+    rate_limit_response = _handle_rate_limit_exception(exc)
+    if rate_limit_response is not None:
+        return rate_limit_response
+    captcha_response = _handle_captcha_exception(exc)
+    if captcha_response is not None:
+        return captcha_response
+    return _internal_error_response()
+
+
+def _get_attempts_remaining(exc: OTPInvalidError):
+    try:
+        return exc.attempts_remaining  # type: ignore[name-defined]
     except Exception:
+        return None
+
+
+def _handle_validate_exception(exc: Exception) -> JSONResponse:
+    if isinstance(exc, OTPNotFoundError):
         return JSONResponse(
-            {"code": "INTERNAL_ERROR", "message": "An internal server error occurred. Please try again later."},
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            {"code": "OTP_INVALID", "message": "Invalid or expired OTP code",
+             "details": {"attempts_remaining": None}},
+            status_code=status.HTTP_400_BAD_REQUEST,
         )
+    if isinstance(exc, OTPLockedError):
+        return _locked_response(exc)
+    if isinstance(exc, OTPInvalidError):
+        return JSONResponse(
+            {"code": "OTP_INVALID", "message": "Invalid or expired OTP code",
+             "details": {"attempts_remaining": _get_attempts_remaining(exc)}},
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    if isinstance(exc, OTPStorageError):
+        return _internal_error_response()
+    return _internal_error_response()
+
+
+@router.post("/send")
+async def generate_otp_endpoint(
+    body: OTPGenerateRequest, redis: Annotated[Redis, Depends(get_redis)]
+) -> JSONResponse:
+    service = OTPService(redis)
+    try:
+        await service.generate(body.email, body.captcha_token)
+    except Exception as exc:
+        return _handle_generate_exception(exc)
 
     return JSONResponse({"success": True}, status_code=status.HTTP_200_OK)
 
@@ -145,50 +162,7 @@ async def validate_otp_endpoint(
     service = OTPService(redis)
     try:
         await service.validate(body.email, body.code)
-    except OTPNotFoundError:
-        # expired
-        return JSONResponse(
-            {
-                "code": "OTP_INVALID",
-                "message": "Invalid or expired OTP code",
-                "details": {"attempts_remaining": None},
-            },
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
-    except OTPLockedError as e:
-        return JSONResponse(
-            {
-                "code": "USER_BLOCKED",
-                "message": "Too many failed attempts. Please try again later.",
-                "details": {"blocked_until": blocked_until(e.seconds)},
-            },
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-    except OTPInvalidError as e:
-        # invalid 6-digit code
-        # OTPInvalidError may carry attempts_remaining
-        attempts = None
-        try:
-            attempts = e.attempts_remaining  # type: ignore[name-defined]
-        except Exception:
-            attempts = None
-        return JSONResponse(
-            {
-                "code": "OTP_INVALID",
-                "message": "Invalid or expired OTP code",
-                "details": {"attempts_remaining": attempts},
-            },
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
-    except OTPStorageError:
-        return JSONResponse(
-            {"code": "INTERNAL_ERROR", "message": "An internal server error occurred. Please try again later."},
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-    except Exception:
-        return JSONResponse(
-            {"code": "INTERNAL_ERROR", "message": "An internal server error occurred. Please try again later."},
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception as exc:
+        return _handle_validate_exception(exc)
 
     return JSONResponse({"verified": True}, status_code=status.HTTP_200_OK)

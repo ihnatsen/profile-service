@@ -1,93 +1,305 @@
-# cards
+# Profile Service
 
+## Overview
+Profile Service is a FastAPI-based backend service responsible for user profile registration, authentication-related profile flows, password recovery, OTP verification, CAPTCHA validation, contact requests, and supporting integrations with PostgreSQL, Redis, Cognito, and email delivery.
 
+> Important:
+> Any changes to environment variables or runtime configuration must be introduced through a separate ticket to devops
+> "https://jsupport.andersenlab.com/servicedesk/customer/portal/3/group/27".
 
-## Getting started
+## Responsibilities
+The service is responsible for:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- creating temporary user profiles during sign-up
+- storing and updating personal, contact, consent, and address data
+- authenticating users and completing permanent password setup
+- handling sign-out and temporary password resend flows
+- managing forgot-password and password reset token flows
+- generating and verifying OTP codes with Redis-backed storage
+- validating CAPTCHA tokens
+- exposing contact-us, city list, accounts, product, and health endpoints
+- cleaning up expired temporary users on a scheduled basis
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Tech Stack
+- Python
+- FastAPI
+- SQLAlchemy
+- Alembic
+- PostgreSQL
+- Redis
+- Cognito / AWS
+- HTTPX
+- aioboto3
+- APScheduler
+- Poetry
+- Ruff
+- MyPy
+- Pytest
+- Docker / Docker Compose
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+## Project Structure
+```text
+profile-service/
+|-- alembic/
+|-- app/
+|   |-- api/
+|   |   |-- endpoints/
+|   |   |-- repository/
+|   |   |-- routers/
+|   |   |-- schemas/
+|   |   |-- services/
+|   |   |-- user/
+|   |   `-- view/
+|   |-- auth/
+|   |   |-- helpers/
+|   |   |-- models/
+|   |   |-- schemas/
+|   |   |-- services/
+|   |   `-- views/
+|   |-- captcha/
+|   |-- contact_us/
+|   |-- core/
+|   |   |-- db/
+|   |   |-- enums/
+|   |   |-- error_handling/
+|   |   |-- exceptions/
+|   |   |-- mappers/
+|   |   |-- tasks/
+|   |   `-- utils/
+|   |-- infrastructure/
+|   |   |-- aws/
+|   |   `-- redis/
+|   |-- otp/
+|   |   |-- helpers/
+|   |   |-- schemas/
+|   |   |-- services/
+|   |   `-- views/
+|   |-- profile/
+|   |   |-- helpers/
+|   |   |-- models/
+|   |   |-- schemas/
+|   |   |-- services/
+|   |   `-- views/
+|   |-- tasks/
+|   |-- templates/
+|   |-- tests/
+|   `-- main.py
+|-- .env.template
+|-- alembic.ini
+|-- docker-compose.yml
+|-- Dockerfile
+|-- poetry.lock
+|-- pyproject.toml
+`-- README.md
 ```
-cd existing_repo
-git remote add origin https://git.andersenlab.com/Andersen/pretty_2.0/pretty-py/cards.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://git.andersenlab.com/Andersen/pretty_2.0/pretty-py/cards/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+1. Clone the repository:
+   ```bash
+   git clone https://git.andersenlab.com/Andersen/pretty_2.0/pretty-py/profile-service.git
+   ```
+   or pull the latest changes:
+   ```bash
+   git pull
+   ```
+2. Create and activate a virtual environment.
+3. Install Poetry:
+   ```bash
+   pip install poetry
+   ```
+4. Install dependencies:
+   ```bash
+   poetry install
+   ```
+5. Create a local `.env` file based on `.env.template` and fill in the required values.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Running Locally
+You can start the service in one of the following ways.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### With Poetry
+```bash
+poetry run uvicorn app.main:app --reload --log-level debug --host 127.0.0.1 --port 8001
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### With Docker Compose
+```bash
+docker compose up
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Local Endpoints
+After startup, the following endpoints are available:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- Swagger UI: `/docs`
+- OpenAPI schema: `/openapi.json`
+- Health check: `/health`
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## Service Endpoints
+The service currently exposes these main endpoint groups:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- `GET /health`
+- `POST /auth/sign-up`
+- `POST /auth/send-temporary-password`
+- `POST /auth/sign-in`
+- `POST /auth/password/permanent`
+- `POST /auth/sign-out`
+- `POST /auth/password/recovery/initiate`
+- `POST /auth/password/recovery/validate-token`
+- `POST /auth/password/recovery/complete`
+- `POST /otp/send`
+- `POST /otp/verify`
+- `POST /captcha/validate`
+- `POST /registration/personal-info`
+- `POST /registration/contact-info`
+- `POST /registration/address`
+- `GET /address/cities`
+- `GET /products/`
+- `GET /accounts`
+- `GET /contact-us/ping`
+- `POST /contact-us`
 
-## License
-For open source projects, say how it is licensed.
+Hidden internal endpoint:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- `DELETE /internal/users/{email}` (requires `X-Admin-Api-Key`)
+
+## Functional Areas
+The service is organized around the following feature areas.
+
+### Registration and Profile Data
+- creates temporary profiles through sign-up
+- stores personal information, contact information, consent data, and addresses
+- supports staged registration endpoints under `/registration`
+
+### Authentication and Password Flows
+- signs users in with Cognito-backed authentication
+- completes permanent password setup
+- signs users out using access-token invalidation
+- resends temporary passwords
+- handles password recovery initiation, token validation, and reset completion
+
+### OTP and CAPTCHA
+- generates email OTP codes
+- stores OTP state in Redis with TTL and lockout rules
+- verifies OTP codes and tracks wrong attempts
+- validates CAPTCHA tokens before protected flows
+
+### Contact and Auxiliary Endpoints
+- accepts contact-us inquiries and marketing preferences
+- exposes city list data for addresses
+- proxies or serves product and accounts-related support endpoints used by other flows
+
+### Scheduled Maintenance
+- runs cleanup of expired temporary users on a cron schedule
+- starts an APScheduler job at service startup
+
+## Authentication Context
+The service integrates with Cognito and also uses internal authentication helpers for specific flows.
+
+Runtime behavior includes:
+
+- Cognito-backed sign-in, password setup, and sign-out
+- JWT metadata derived from AWS region and user pool settings
+- admin-protected internal delete endpoint via `X-Admin-Api-Key`
+
+## Redis and Background Jobs
+Redis is used for OTP and rate-limiting related flows.
+
+Typical Redis-backed OTP state includes:
+
+- `otp:<email>`
+- `user:<email>:otp:wrong`
+- `user:<email>:otp:lock`
+
+The service also starts a scheduled cleanup job for expired temporary users during application lifespan startup.
+
+## Database and Migrations
+The service uses PostgreSQL with SQLAlchemy and Alembic migrations.
+
+Current repository migration history includes profile and auth schema changes such as:
+
+- profile, auth, consent, and address table creation
+- UUID conversion migrations
+- user personal field additions
+- password reset token creation
+- contact-us inquiry and marketing subscription tables
+- `cognito_sub` support for users
+- account linkage and postal code data migrations
+
+Useful migration commands:
+
+```bash
+poetry run alembic upgrade head
+poetry run alembic revision --autogenerate -m "your_migration_name"
+```
+
+## Required Environment Variables
+Important runtime configuration includes:
+
+### PostgreSQL
+- `POSTGRES_HOST`
+- `POSTGRES_PORT`
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_DB`
+
+### Redis
+- `REDIS_HOST`
+- `REDIS_PORT`
+- `REDIS_DB`
+- `REDIS_PASSWORD`
+
+### AWS / Cognito
+- `AWS_REGION`
+- `AWS_USER_POOL_ID`
+- `AWS_USER_POOL_CLIENT_ID`
+- `AWS_USER_POOL_CLIENT_SECRET`
+
+### Application
+- `SECRET_KEY`
+- `SESSION_EXPIRE_SECONDS`
+- `DEFAULT_EMAIL_FROM`
+- `CAPTCHA_SECRET`
+- `EMAIL_SKIP_SEND`
+- `PROD`
+- `DEBUG`
+- `ADMIN_API_SECRET`
+
+Optional integration URLs:
+
+- `ACCOUNTS_URL`
+- `CARDS_URL`
+- `PROCESSING_CENTER_URL`
+- `PROFILE_SERVICE_URL`
+
+## Code Quality Checks
+Before pushing changes, run:
+
+```bash
+poetry run ruff check .
+poetry run ruff format .
+poetry run mypy .
+poetry run pytest
+```
+
+## Branching Workflow
+Before starting work:
+
+```bash
+git switch dev
+git pull
+```
+
+Then create a feature branch from the latest `dev`, for example:
+
+```bash
+git checkout -b fix/PRETTY02-1234-short-task-name
+```
+
+Push your branch:
+
+```bash
+git push -u origin fix/PRETTY02-1234-short-task-name
+```
+
+## Notes
+- This service is a FastAPI-based backend service, not a Django application.
+- IDE files and cache directories such as `.idea`, `.mypy_cache`, `.pytest_cache`, and `.ruff_cache` are local artifacts and are not part of the documented project architecture.
