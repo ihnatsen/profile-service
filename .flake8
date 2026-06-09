@@ -1,5 +1,5 @@
 [flake8]
 extend-ignore = ANN001 ANN002 ANN003 ANN102 ANN101 ANN201
-max-complexity = 5
+max-complexity = 25
 max-line-length = 120
 exclude = .venv

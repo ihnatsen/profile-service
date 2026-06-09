@@ -14,3 +14,7 @@ MAX_ATTEMPTS_PER_HOUR: int = 5
 MAX_ATTEMPTS_PER_DAY: int = 10
 # Time in seconds to wait before allowing another resend attempt after hitting the hourly limit
 COUNTDOWN_SECONDS: int = 30
+
+# Sign-in rate limiting
+MAX_SIGN_IN_ATTEMPTS: int = 5
+SIGN_IN_BLOCK_SECONDS: int = 15 * 60  # 15 minutes
