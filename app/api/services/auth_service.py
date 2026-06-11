@@ -1,6 +1,8 @@
 from datetime import datetime, timezone, timedelta
 from pydantic import EmailStr
 from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
+from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
+from app.otp.helpers.get_redis import get_redis
 
 from app.logger import logger
 from app.enums.user_enums import UserErrorCode
