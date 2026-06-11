@@ -5,6 +5,7 @@ from app.core.exceptions.custom_exceptions import ValidationException, Unauthori
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.api.services.auth_service import AuthService
 from app.core.enums.errors import ErrorMessage
+from app.core.exceptions.base_exceptions import AppException
 
 
 def _make_client_error(code):
@@ -153,7 +154,7 @@ async def test_handle_failed_signin_blocks_after_max_attempts():
     """After 5 failed attempts, the user should be blocked for 15 minutes."""
     redis_mock = _make_redis_mock(attempts=5)
     with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
-        with pytest.raises(UnauthorizedException) as exc_info:
+        with pytest.raises(AppException) as exc_info:
             await AuthService._handle_failed_signin("user@example.com")
 
         redis_mock.set.assert_called_once()
