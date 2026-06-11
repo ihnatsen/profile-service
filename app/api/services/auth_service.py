@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, timedelta
 from pydantic import EmailStr
 from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
+from fastapi import status
 from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
 from app.otp.helpers.get_redis import get_redis
 
@@ -24,8 +25,9 @@ from app.core.exceptions.custom_exceptions import (
     NotFoundException,
     ValidationException,
 )
+from app.core.exceptions.base_exceptions import AppException
 from app.core.error_handling.error_builder import ErrorDetailBuilder
-from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
+from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory, ErrorCode, ErrorMessage
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 
 
@@ -193,9 +195,10 @@ class AuthService:
         if not is_blocked:
             return
         ttl = await redis.ttl(block_key)
+        minutes = (ttl + 59) // 60
         AuthService._raise_unauthorized(
             ErrorField.CREDENTIALS,
-            f"Too many failed attempts. Try again after {ttl} seconds.",
+            f"Too many failed attempts. Try again after {minutes} minutes.",
         )
 
     @staticmethod
@@ -210,9 +213,10 @@ class AuthService:
         if attempts >= MAX_SIGN_IN_ATTEMPTS:
             await redis.set(block_key, 1, ex=SIGN_IN_BLOCK_SECONDS)
             await redis.delete(attempts_key)
-            AuthService._raise_unauthorized(
-                ErrorField.CREDENTIALS,
-                f"Too many failed attempts. Try again after {SIGN_IN_BLOCK_SECONDS // 60} minutes.",
+            raise AppException(
+                code=ErrorCode.RATE_LIMIT_EXCEEDED,
+                message=ErrorMessage.TOO_MANY_REQUESTS,
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             )
 
         AuthService._raise_unauthorized(
