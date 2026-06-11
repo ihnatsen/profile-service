@@ -217,7 +217,7 @@ class TestRequestValidationHandler:
             create_validation_error_with_city_error(),
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         response_body = response.body.decode()
         assert f'"code":"{ErrorConstants.VALIDATION_ERROR_CODE}"' in response_body
         assert '"message":"Validation Error"' in response_body

@@ -17,7 +17,7 @@ class ValidationException(AppException):
         super().__init__(
             code=ErrorCode.VALIDATION_ERROR,
             message=message,
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_400_BAD_REQUEST,
             details=details,
         )
 

@@ -11,6 +11,13 @@ class InitiateAuthRequest(CamelModel):
     email: EmailStr
     password: str
 
+    @field_validator("password")
+    @classmethod
+    def password_not_empty(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Password is required")
+        return v
+
 
 class SignOutRequest(CamelModel):
     accessToken: str
