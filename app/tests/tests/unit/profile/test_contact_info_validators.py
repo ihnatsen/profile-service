@@ -1,7 +1,7 @@
 import pytest
 
 from app.core.enums.errors import ErrorReason
-from app.tests.validation_error_collect_helper import collect_field_errors
+from app.tests.tests.unit.utils.validation_error_collect_helper import collect_field_errors
 from app.profile.helpers.contact_info_validators import (
     validate_email,
     validate_phone,
