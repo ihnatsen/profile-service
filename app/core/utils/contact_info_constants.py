@@ -26,7 +26,7 @@ ALLOWED_REGIONS = frozenset([
 # Email: local part must start with alnum, special chars (._-) only between
 # alnum groups. Domain labels allow letters/numbers/dashes, final TLD >=2
 EMAIL_REGEX = re.compile(
-    r"^[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*@"
+    r"^[A-Za-z0-9]+(?:[._+\-][A-Za-z0-9]+)*@"
     r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\.[A-Za-z]{2,})+$"
 )
 
