@@ -158,7 +158,7 @@ async def test_handle_failed_signin_blocks_after_max_attempts():
 
         redis_mock.set.assert_called_once()
         redis_mock.delete.assert_called_once()
-        assert "15 minutes" in str(exc_info.value.details)
+        assert exc_info.value.status_code == 429
 
 
 @pytest.mark.asyncio
