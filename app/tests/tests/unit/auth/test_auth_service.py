@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, patch
 
-from app.core.exceptions.custom_exceptions import ValidationException
+from app.core.exceptions.custom_exceptions import ValidationException, UnauthorizedException
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.api.services.auth_service import AuthService
 
@@ -10,6 +10,19 @@ def _make_client_error(code):
     from botocore.exceptions import ClientError
     return ClientError({"Error": {"Code": code, "Message": "Error"}}, "AdminCreateUser")
 
+
+def _make_redis_mock(*, is_blocked=False, attempts=1, ttl=900):
+    redis_mock = AsyncMock()
+    redis_mock.exists = AsyncMock(return_value=1 if is_blocked else 0)
+    redis_mock.ttl = AsyncMock(return_value=ttl)
+    redis_mock.incr = AsyncMock(return_value=attempts)
+    redis_mock.expire = AsyncMock()
+    redis_mock.set = AsyncMock()
+    redis_mock.delete = AsyncMock()
+    return redis_mock
+
+
+# ── Existing tests (unchanged) ─────────────────────────────────────────────────
 
 @pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
 @pytest.mark.asyncio
@@ -102,3 +115,59 @@ async def test_set_new_password_validation_error_raises_validation_exception():
     """Test that invalid password raises ValidationException."""
     with pytest.raises(ValidationException):
         await AuthService.set_new_password("test@example.com", "weak", "session")
+
+
+# ── Sign-in rate limiting tests ────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_check_signin_rate_limit_not_blocked():
+    """If the user is not blocked, no exception should be raised."""
+    redis_mock = _make_redis_mock(is_blocked=False)
+    with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
+        await AuthService._check_signin_rate_limit("user@example.com")
+
+
+@pytest.mark.asyncio
+async def test_check_signin_rate_limit_blocked_raises_unauthorized():
+    """If the user is blocked, UnauthorizedException should be raised."""
+    redis_mock = _make_redis_mock(is_blocked=True, ttl=900)
+    with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
+        with pytest.raises(UnauthorizedException):
+            await AuthService._check_signin_rate_limit("user@example.com")
+
+
+@pytest.mark.asyncio
+async def test_handle_failed_signin_increments_attempts():
+    """Each failed attempt should increment the attempts counter."""
+    redis_mock = _make_redis_mock(attempts=1)
+    with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
+        with pytest.raises(UnauthorizedException) as exc_info:
+            await AuthService._handle_failed_signin("user@example.com")
+
+        redis_mock.incr.assert_called_once()
+        redis_mock.expire.assert_called_once()
+        assert "Incorrect email or password" in str(exc_info.value.message)
+
+
+@pytest.mark.asyncio
+async def test_handle_failed_signin_blocks_after_max_attempts():
+    """After 5 failed attempts, the user should be blocked for 15 minutes."""
+    redis_mock = _make_redis_mock(attempts=5)
+    with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
+        with pytest.raises(UnauthorizedException) as exc_info:
+            await AuthService._handle_failed_signin("user@example.com")
+
+        redis_mock.set.assert_called_once()
+        redis_mock.delete.assert_called_once()
+        assert "15 minutes" in str(exc_info.value.details)
+
+
+@pytest.mark.asyncio
+async def test_handle_failed_signin_below_max_attempts_no_block():
+    """Below 5 failed attempts, the user should not be blocked."""
+    redis_mock = _make_redis_mock(attempts=3)
+    with patch("app.api.services.auth_service.get_redis", return_value=redis_mock):
+        with pytest.raises(UnauthorizedException):
+            await AuthService._handle_failed_signin("user@example.com")
+
+        redis_mock.set.assert_not_called()
