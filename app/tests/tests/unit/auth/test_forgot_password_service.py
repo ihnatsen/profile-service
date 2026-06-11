@@ -1,8 +1,3 @@
-"""
-Unit tests for ForgotPasswordService.
-DB session, CognitoService, and email are fully mocked.
-"""
-
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta, timezone
