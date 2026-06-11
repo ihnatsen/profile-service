@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, computed_field, field_validator
+from pydantic import HttpUrl, computed_field, field_validator, Field
 from typing import Optional
 from dotenv import load_dotenv
 
@@ -58,51 +58,40 @@ class PostgresSettings(CamelModel):
 
 # AWS settings from env
 class AwsSettings(CamelModel):
-    # Common Cognito fields
-    region: str
-    user_pool_id: str
-    user_pool_client_id: str
-    user_pool_client_secret: str
-    # Optional AWS credentials - some environments provide these as
-    # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. Keep them optional so
-    # they won't cause validation errors if present in the environment.
+    region: str = ""
+    user_pool_id: str = ""
+    user_pool_client_id: str = ""
+    user_pool_client_secret: str = ""
     access_key_id: Optional[str] = None
     secret_access_key: Optional[str] = None
 
 
 class AppSettings(BaseSettings):
-    redis: RedisSettings
-    postgres: PostgresSettings
-    aws: AwsSettings
-    secret_key: str
-    session_expire_seconds: int
-    default_email_from: str
-    # Contact Us / inquiries
-    # Optional per story note: team email configured later.
+    redis: RedisSettings = Field(default_factory=RedisSettings)
+    postgres: PostgresSettings = Field(default_factory=PostgresSettings)
+    aws: AwsSettings = Field(default_factory=AwsSettings)
+    secret_key: str = ""
+    session_expire_seconds: int = 3600
+    default_email_from: str = "noreply@example.com"
     customer_service_team_email: Optional[str] = None
     captcha_secret: str = "default_secret"
     prod: bool = False
     debug: bool = True
+    email_skip_send: bool = False
     # Set true on ECS when OpenAPI is merged by api-dev gateway (Swagger Authorize scheme names).
     api_gateway_aggregated: bool = False
-    email_skip_send: bool = False
 
     accounts_url: Optional[HttpUrl] = None
     cards_url: Optional[HttpUrl] = None
     processing_center_url: Optional[HttpUrl] = None
     profile_service_url: Optional[HttpUrl] = None
 
-    # Admin API (canonical user delete)
     admin_api_secret: str = ""
 
-    # Temporary password settings
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
-    # OTP settings
     OTP_TTL_SECONDS: int = 15 * 60
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 20
-    # reCAPTCHA verification URL (override for testing or alternate providers)
     captcha_verify_url: str = "https://www.google.com/recaptcha/api/siteverify"
-    # reCAPTCHA verification timeout (seconds)
     captcha_verify_timeout_seconds: float = 5.0
 
     @property
@@ -116,6 +105,8 @@ class AppSettings(BaseSettings):
     @property
     @computed_field
     def issuer(self) -> str:
+        if not self.aws.region or not self.aws.user_pool_id:
+            return ""
         return (
             "https://cognito-idp."
             f"{self.aws.region}.amazonaws.com/{self.aws.user_pool_id}"
@@ -124,7 +115,10 @@ class AppSettings(BaseSettings):
     @property
     @computed_field
     def jwks_url(self) -> str:
-        return f"{self.issuer}/.well-known/jwks.json"
+        issuer = self.issuer
+        if not issuer:
+            return ""
+        return f"{issuer}/.well-known/jwks.json"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -134,4 +128,4 @@ class AppSettings(BaseSettings):
     )
 
 
-settings = AppSettings()  # type: ignore[call-arg]
+settings = AppSettings()

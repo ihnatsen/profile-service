@@ -1,33 +1,30 @@
 from datetime import datetime, timezone, timedelta
-
-from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
 from pydantic import EmailStr
+from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
 
-from app.api.user.validators import PasswordValidationError, validate_password
-from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
-from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
-from app.core.error_handling.error_builder import ErrorDetailBuilder
-from app.core.exceptions.custom_exceptions import (
-    NotFoundException,
-    UnauthorizedException,
-    ValidationException,
-)
+from app.logger import logger
 from app.enums.user_enums import UserErrorCode
 from app.infrastructure.aws.cognito_services import (
     admin_create_user_async,
-    admin_delete_user_async,
     admin_set_temporary_password_async,
-    cognito_sub_from_admin_create_response,
-    global_sign_out_async,
-    initiate_auth_async,
     user_set_password_async,
+    initiate_auth_async,
+    global_sign_out_async,
+    admin_delete_user_async,
+    cognito_sub_from_admin_create_response,
 )
 from app.infrastructure.aws.email_service import email_service
-from app.logger import logger
-from app.otp.helpers.get_redis import get_redis
-from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.templates.email_template import temporary_password_template
 from app.core.utils.user_utils import generate_auth_password
+from app.api.user.validators import validate_password, PasswordValidationError
+from app.core.exceptions.custom_exceptions import (
+    UnauthorizedException,
+    NotFoundException,
+    ValidationException,
+)
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
 
 
 class AuthService:
@@ -279,17 +276,17 @@ class AuthService:
 
     @staticmethod
     async def authenticate_user(email: EmailStr, password: str):
-        await AuthService._check_signin_rate_limit(email)
-
         try:
-            result = await initiate_auth_async(email, password)
-            redis = get_redis()
-            await redis.delete(f"user:{email}:signin:attempts")
-            return result
+            return await initiate_auth_async(email, password)
         except ClientError as e:
             code = e.response["Error"]["Code"]
-            if code in (UserErrorCode.USER_NOT_AUTHORIZED, UserErrorCode.USER_NOT_FOUND):
-                await AuthService._handle_failed_signin(email)
+            if code in (
+                UserErrorCode.USER_NOT_AUTHORIZED,
+                UserErrorCode.USER_NOT_FOUND,
+            ):
+                AuthService._raise_unauthorized(
+                    ErrorField.CREDENTIALS, "Email or password is incorrect"
+                )
             logger.exception(f"Cognito auth error for {email}: {e}")
             raise RuntimeError("Authentication failed")
 

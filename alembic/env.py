@@ -1,12 +1,17 @@
 import asyncio
 from logging.config import fileConfig
+import sys
+from pathlib import Path
 
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+sys.path.append(str(Path(__file__).parent.parent))
+
 import models  # noqa: F401
+
 from app.core.config import settings
 from app.core.db.database import Base
 
@@ -16,7 +21,6 @@ config.set_main_option(
     "sqlalchemy.url",
     settings.postgres_url,
 )
-
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
@@ -24,12 +28,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """
-    Run migrations in offline mode.
-    """
-
     url = config.get_main_option("sqlalchemy.url")
-
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -52,10 +51,6 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    """
-    Run async migrations.
-    """
-
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
@@ -69,12 +64,7 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """
-    Run migrations in online mode.
-    """
-
     asyncio.run(run_async_migrations())
-
 
 if context.is_offline_mode():
     run_migrations_offline()

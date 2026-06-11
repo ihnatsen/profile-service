@@ -1,8 +1,3 @@
-"""
-Unit tests for OTPService.
-Redis and email dependencies are fully mocked.
-"""
-
 import pytest
 from unittest.mock import AsyncMock, patch
 
