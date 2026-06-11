@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 from app.core.exceptions.custom_exceptions import ValidationException, UnauthorizedException
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.api.services.auth_service import AuthService
+from app.core.enums.errors import ErrorMessage
 
 
 def _make_client_error(code):
@@ -21,8 +22,6 @@ def _make_redis_mock(*, is_blocked=False, attempts=1, ttl=900):
     redis_mock.delete = AsyncMock()
     return redis_mock
 
-
-# ── Existing tests (unchanged) ─────────────────────────────────────────────────
 
 @pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
 @pytest.mark.asyncio
@@ -146,7 +145,7 @@ async def test_handle_failed_signin_increments_attempts():
 
         redis_mock.incr.assert_called_once()
         redis_mock.expire.assert_called_once()
-        assert "Incorrect email or password" in str(exc_info.value.message)
+        assert exc_info.value.message == ErrorMessage.EMAIL_OR_PASSWORD_INCORRECT
 
 
 @pytest.mark.asyncio
