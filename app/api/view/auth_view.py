@@ -85,6 +85,10 @@ async def user_log_in_view(
     """Authenticate user and return login result."""
     await AuthService._check_signin_rate_limit(request.email)
     try:
+        async with async_session_local() as session:
+            user = await user_repository.find_by_email(session, str(request.email))
+        if user is None:
+            raise LookupError("Email doesn't exist. Please check and try again")
         result = await AuthService.authenticate_user(
             request.email, request.password
         )
