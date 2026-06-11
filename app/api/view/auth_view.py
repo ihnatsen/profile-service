@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import Response, status, HTTPException
 from app.api.services.auth_service import AuthService
 from app.core.db.database import async_session_local
-from app.core.exceptions.custom_exceptions import NotFoundException, ValidationException
+from app.core.exceptions.custom_exceptions import NotFoundException, ValidationException, UnauthorizedException
 from app.profile.services.temporary_password_delivery import deliver_new_temporary_password
 from app.profile.services.user_repository_service import user_repository
 from app.api.user.schemas.request import (
@@ -83,12 +83,16 @@ async def user_log_in_view(
     request: InitiateAuthRequest, response: Response
 ) -> LoginResponse:
     """Authenticate user and return login result."""
+    await AuthService._check_signin_rate_limit(request.email)
     try:
         result = await AuthService.authenticate_user(
             request.email, request.password
         )
         response.status_code = status.HTTP_200_OK
         return result
+    except UnauthorizedException:
+        await AuthService._handle_failed_signin(request.email)
+        raise
     except Exception as e:
         _handle_auth_errors(e)
         raise
