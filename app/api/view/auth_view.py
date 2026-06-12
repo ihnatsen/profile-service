@@ -46,7 +46,7 @@ def _handle_auth_errors(e: Exception) -> None:
     if isinstance(e, PermissionError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
     if isinstance(e, LookupError):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
     if isinstance(e, RuntimeError):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)

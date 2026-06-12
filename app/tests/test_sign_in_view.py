@@ -60,7 +60,7 @@ class TestUserLogInView:
         assert response.status_code == status.HTTP_200_OK
 
     @pytest.mark.asyncio
-    async def test_sign_in_email_not_found_returns_404(self, monkeypatch):
+    async def test_sign_in_email_not_found_returns_401(self, monkeypatch):
         monkeypatch.setattr(auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock())
         monkeypatch.setattr(auth_view_module.AuthService, "_handle_failed_signin", AsyncMock())
         mock_session = AsyncMock()
@@ -77,7 +77,7 @@ class TestUserLogInView:
         with pytest.raises(HTTPException) as exc_info:
             await user_log_in_view(request, response)
 
-        assert exc_info.value.status_code == status.HTTP_404_NOT_FOUND
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
 
     @pytest.mark.asyncio
     async def test_sign_in_wrong_password_raises_unauthorized(self, monkeypatch):
