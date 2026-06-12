@@ -1,34 +1,41 @@
 from datetime import datetime, timezone, timedelta
-from pydantic import EmailStr
+
 from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
 from fastapi import status
-from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
-from app.otp.helpers.get_redis import get_redis
+from pydantic import EmailStr
 
-from app.logger import logger
+from app.api.user.validators import PasswordValidationError, validate_password
+from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
+from app.core.enums.errors import (
+    ErrorCategory,
+    ErrorCode,
+    ErrorField,
+    ErrorMessage,
+    ErrorReason,
+)
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.exceptions.base_exceptions import AppException
+from app.core.exceptions.custom_exceptions import (
+    NotFoundException,
+    UnauthorizedException,
+    ValidationException,
+)
+from app.core.utils.user_utils import generate_auth_password
 from app.enums.user_enums import UserErrorCode
 from app.infrastructure.aws.cognito_services import (
     admin_create_user_async,
-    admin_set_temporary_password_async,
-    user_set_password_async,
-    initiate_auth_async,
-    global_sign_out_async,
     admin_delete_user_async,
+    admin_set_temporary_password_async,
     cognito_sub_from_admin_create_response,
+    global_sign_out_async,
+    initiate_auth_async,
+    user_set_password_async,
 )
 from app.infrastructure.aws.email_service import email_service
-from app.templates.email_template import temporary_password_template
-from app.core.utils.user_utils import generate_auth_password
-from app.api.user.validators import validate_password, PasswordValidationError
-from app.core.exceptions.custom_exceptions import (
-    UnauthorizedException,
-    NotFoundException,
-    ValidationException,
-)
-from app.core.exceptions.base_exceptions import AppException
-from app.core.error_handling.error_builder import ErrorDetailBuilder
-from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory, ErrorCode, ErrorMessage
+from app.logger import logger
+from app.otp.helpers.get_redis import get_redis
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
+from app.templates.email_template import temporary_password_template
 
 
 class AuthService:
@@ -57,45 +64,63 @@ class AuthService:
                 logger.exception(
                     "Failed to remove Cognito orphan for %s: %s", email, delete_exc
                 )
-                raise RuntimeError("Failed to remove orphaned Cognito user") from delete_exc
+                raise RuntimeError(
+                    "Failed to remove orphaned Cognito user"
+                ) from delete_exc
 
     @staticmethod
-    async def _recover_orphan_and_recreate(email: EmailStr, password: str):
-        await AuthService._delete_orphan_user(email)
+    async def _recreate_cognito_user(password: str, email: EmailStr) -> dict:
         try:
             return await admin_create_user_async(password, email)
         except ClientError as retry_exc:
-            logger.exception("Cognito recreate failed after orphan recovery: %s", retry_exc)
+            logger.exception(
+                "Cognito recreate failed after orphan recovery: %s", retry_exc
+            )
             raise RuntimeError(
                 "Failed to create user in Cognito after orphan recovery"
             ) from retry_exc
 
     @staticmethod
+    async def _recover_orphan_and_recreate(password: str, email: EmailStr) -> dict:
+        await AuthService._delete_orphan_user(email)
+        return await AuthService._recreate_cognito_user(password, email)
+
+    @staticmethod
+    async def _handle_create_user_client_error(
+        e: ClientError, password: str, email: EmailStr, allow_orphan_recovery: bool
+    ) -> dict:
+        code = e.response["Error"]["Code"]
+        if code != UserErrorCode.USERNAME_EXISTS:
+            logger.exception(f"Cognito error: {e}")
+            raise RuntimeError("Failed to create user in Cognito")
+
+        if allow_orphan_recovery:
+            return await AuthService._recover_orphan_and_recreate(password, email)
+
+        logger.warning(f"User already exists: {email}")
+        raise ValidationException(
+            details={
+                ErrorField.EMAIL: [
+                    ErrorDetailBuilder.create(
+                        ErrorCategory.VALIDATION,
+                        ErrorField.EMAIL,
+                        ErrorReason.ALREADY_EXISTS,
+                        "User already exists",
+                    )
+                ]
+            }
+        )
+
+    @staticmethod
     async def _create_cognito_user(
         email: EmailStr, password: str, allow_orphan_recovery: bool
-    ):
+    ) -> dict:
         try:
             return await admin_create_user_async(password, email)
         except ClientError as e:
-            code = e.response["Error"]["Code"]
-            if code == UserErrorCode.USERNAME_EXISTS:
-                if allow_orphan_recovery:
-                    return await AuthService._recover_orphan_and_recreate(email, password)
-                logger.warning(f"User already exists: {email}")
-                raise ValidationException(
-                    details={
-                        ErrorField.EMAIL: [
-                            ErrorDetailBuilder.create(
-                                ErrorCategory.VALIDATION,
-                                ErrorField.EMAIL,
-                                ErrorReason.ALREADY_EXISTS,
-                                "User already exists",
-                            )
-                        ]
-                    }
-                )
-            logger.exception(f"Cognito error: {e}")
-            raise RuntimeError("Failed to create user in Cognito")
+            return await AuthService._handle_create_user_client_error(
+                e, password, email, allow_orphan_recovery
+            )
 
     @staticmethod
     async def _extract_cognito_sub(response, email: EmailStr) -> str:
@@ -153,7 +178,9 @@ class AuthService:
         if code == UserErrorCode.USER_NOT_AUTHORIZED:
             AuthService._raise_unauthorized(ErrorField.CREDENTIALS, "Unauthorized")
         if code == UserErrorCode.USER_NOT_FOUND:
-            AuthService._raise_not_found(ErrorField.CREDENTIALS, "Email or password is incorrect")
+            AuthService._raise_not_found(
+                ErrorField.CREDENTIALS, "Email or password is incorrect"
+            )
         logger.exception(f"Cognito error while setting password for {email}: {code}")
         raise RuntimeError("Failed to set password")
 
@@ -185,7 +212,9 @@ class AuthService:
         except ParamValidationError:
             raise PermissionError("Wrong session")
         except ClientError as e:
-            AuthService._handle_set_password_client_error(e.response["Error"]["Code"], email)
+            AuthService._handle_set_password_client_error(
+                e.response["Error"]["Code"], email
+            )
 
     @staticmethod
     async def _check_signin_rate_limit(email: EmailStr) -> None:
@@ -231,7 +260,9 @@ class AuthService:
     ) -> CognitoUserCreated:
         """Create Cognito user with temporary password."""
         password = await AuthService._generate_and_validate_password()
-        response = await AuthService._create_cognito_user(email, password, allow_orphan_recovery)
+        response = await AuthService._create_cognito_user(
+            email, password, allow_orphan_recovery
+        )
         cognito_sub = await AuthService._extract_cognito_sub(response, email)
 
         logger.info(f"User {email} created with temporary password")
@@ -282,17 +313,20 @@ class AuthService:
 
     @staticmethod
     async def authenticate_user(email: EmailStr, password: str):
+        await AuthService._check_signin_rate_limit(email)
+
         try:
-            return await initiate_auth_async(email, password)
+            result = await initiate_auth_async(email, password)
+            redis = get_redis()
+            await redis.delete(f"user:{email}:signin:attempts")
+            return result
         except ClientError as e:
             code = e.response["Error"]["Code"]
             if code in (
                 UserErrorCode.USER_NOT_AUTHORIZED,
                 UserErrorCode.USER_NOT_FOUND,
             ):
-                AuthService._raise_unauthorized(
-                    ErrorField.CREDENTIALS, "Email or password is incorrect"
-                )
+                await AuthService._handle_failed_signin(email)
             logger.exception(f"Cognito auth error for {email}: {e}")
             raise RuntimeError("Authentication failed")
 
