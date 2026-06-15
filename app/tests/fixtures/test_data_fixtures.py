@@ -1,5 +1,6 @@
-import pytest
 import uuid
+
+import pytest
 
 
 @pytest.fixture
@@ -8,6 +9,7 @@ def entity_factory():
         data = {"id": str(uuid.uuid4())}
         data.update(kwargs)
         return data
+
     return _factory
 
 
@@ -69,6 +71,7 @@ def complete_address_info(valid_address_data):
             "billingAddress": billing_data or valid_address_data,
             "billingSameAsRegistration": billing_same,
         }
+
     return _make
 
 
@@ -79,7 +82,7 @@ def sample_user_data():
         "phone": "+48123456789",
         "first_name": "John",
         "last_name": "Doe",
-        "cognito_sub": "sub-123"
+        "cognito_sub": "sub-123",
     }
 
 

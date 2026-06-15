@@ -1,9 +1,9 @@
 import asyncio
 
 from fastapi import APIRouter
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from redis.exceptions import RedisError
 
 from app.core.db.database import async_session_local
 from app.core.redis import redis_client

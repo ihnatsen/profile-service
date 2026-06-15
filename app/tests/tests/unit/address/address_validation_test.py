@@ -5,17 +5,20 @@ from starlette import status
 
 from app.api.schemas.user_address_schema import AddressInfo
 from app.api.services import user_address_service
-
-from app.tests.fixtures.constants import ErrorConstants, RedisKeyConstants, RouteConstants
+from app.tests.fixtures.constants import (
+    ErrorConstants,
+    RedisKeyConstants,
+    RouteConstants,
+)
 from app.tests.tests.helpers.error_builders import (
-    create_validation_error_with_city_error,
-    create_http_exception_with_structured_detail,
     create_expected_error_detail,
+    create_http_exception_with_structured_detail,
+    create_validation_error_with_city_error,
 )
 
 
 class TestPostalCodeValidation:
-    
+
     @pytest.mark.asyncio
     async def test_validate_postal_matches_city_returns_postal_mismatch_for_city_postal_pair(
         self, monkeypatch, fake_db_session
@@ -78,7 +81,7 @@ class TestPostalCodeValidation:
 
 
 class TestValidateAndSaveAddress:
-    
+
     @pytest.mark.asyncio
     async def test_validate_and_save_address_uses_postal_code_field_for_mismatch(
         self, monkeypatch, complete_address_info
@@ -115,17 +118,21 @@ class TestValidateAndSaveAddress:
             "validate_postal_matches_city",
             _no_error,
         )
-        
+
         body = AddressInfo.model_validate(complete_address_info())
 
         await user_address_service.validate_and_save_address(body)
 
     @pytest.mark.asyncio
     async def test_billing_mismatch_raises_for_billing_address_postal_field(
-        self, monkeypatch, complete_address_info, billing_address_data, valid_address_data
+        self,
+        monkeypatch,
+        complete_address_info,
+        billing_address_data,
+        valid_address_data,
     ):
         call_count = 0
-        
+
         async def _raise_on_billing(*_args, **_kwargs):
             nonlocal call_count
             call_count += 1
@@ -140,12 +147,12 @@ class TestValidateAndSaveAddress:
             "validate_postal_matches_city",
             _raise_on_billing,
         )
-        
+
         body = AddressInfo.model_validate(
             complete_address_info(
                 registration_data=valid_address_data,
                 billing_data=billing_address_data,
-                billing_same=False
+                billing_same=False,
             )
         )
 
@@ -153,11 +160,14 @@ class TestValidateAndSaveAddress:
             await user_address_service.validate_and_save_address(body)
 
         assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert ErrorConstants.BILLING_ADDRESS_POSTAL_CODE in exc_info.value.detail["details"]
+        assert (
+            ErrorConstants.BILLING_ADDRESS_POSTAL_CODE
+            in exc_info.value.detail["details"]
+        )
 
 
 class TestHTTPExceptionHandler:
-    
+
     @pytest.mark.asyncio
     async def test_http_exception_handler_unwraps_structured_payload(
         self, exception_handlers, mock_request
@@ -190,7 +200,7 @@ class TestHTTPExceptionHandler:
 
 
 class TestRequestValidationHandler:
-    
+
     @pytest.mark.asyncio
     async def test_request_validation_handler_returns_frontend_friendly_city_payload(
         self, exception_handlers, mock_request
@@ -225,7 +235,7 @@ class TestRequestValidationHandler:
 
 
 class TestTempAddressRedisOperations:
-    
+
     @pytest.mark.asyncio
     async def test_save_temp_address_stores_data_in_redis(
         self, monkeypatch, mock_redis_client, complete_address_info
@@ -288,4 +298,6 @@ def test_expected_payload_shape_for_postal_mismatch_reference():
         },
     }
     assert expected_payload["code"] == ErrorConstants.VALIDATION_ERROR_CODE
-    assert ErrorConstants.REGISTRATION_ADDRESS_POSTAL_CODE in expected_payload["details"]
+    assert (
+        ErrorConstants.REGISTRATION_ADDRESS_POSTAL_CODE in expected_payload["details"]
+    )

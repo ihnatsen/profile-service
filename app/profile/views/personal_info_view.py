@@ -1,16 +1,14 @@
-from fastapi import APIRouter, status
-from fastapi import Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.error_handling.error_model import ErrorDetail
-from app.core.utils.db_validators import passport_exists
-from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.db.deps import get_db
+from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
+from app.core.error_handling.error_builder import ErrorDetailBuilder
+from app.core.error_handling.error_model import ErrorDetail
+from app.core.exceptions.custom_exceptions import ConflictException
+from app.core.utils.db_validators import passport_exists
 from app.profile.schemas.personal_info.request import PersonalInfoRequest
 from app.profile.schemas.personal_info.response import PersonalInfoResponse
-from app.core.exceptions.custom_exceptions import ConflictException
-from app.core.enums.errors import ErrorField, ErrorReason, ErrorCategory
-
 
 router = APIRouter(prefix="/registration")
 
@@ -38,9 +36,7 @@ async def input_personal_info(
 ):
     if await passport_exists(session, payload.passport_id):
         raise ConflictException(
-            details={
-                ErrorField.PASSPORT_ID: [build_passport_conflict_error()]
-            }
+            details={ErrorField.PASSPORT_ID: [build_passport_conflict_error()]}
         )
 
     return PersonalInfoResponse(valid=True)

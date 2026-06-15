@@ -12,6 +12,7 @@ class OTPNotFoundError(OTPError):
 
 class OTPInvalidError(OTPError):
     """Raised when the provided OTP is invalid."""
+
     def __init__(
         self,
         message: str = "Invalid OTP code",

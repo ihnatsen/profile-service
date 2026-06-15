@@ -3,21 +3,21 @@ Unit tests for UserRepository, city_list, health endpoint,
 error_helpers, and error mapper.
 """
 
-from app.api.endpoints.health import healthcheck
-from app.api.services.city_list import get_cities_by_prefix
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 
+from app.api.endpoints.health import healthcheck
 from app.api.repository.user_repository import UserRepository
-from app.core.exceptions.custom_exceptions import NotFoundException
-from app.core.error_handling.error_helpers import convert_details
-from app.core.mappers.error import validation_exception_handler
+from app.api.services.city_list import get_cities_by_prefix
 from app.auth.schemas.response import FieldError
+from app.core.error_handling.error_helpers import convert_details
+from app.core.exceptions.custom_exceptions import NotFoundException
+from app.core.mappers.error import validation_exception_handler
 
 
 @pytest.fixture
@@ -57,7 +57,9 @@ async def test_get_by_email_returns_none_when_not_found(repo, mock_db):
     assert user is None
 
 
-async def test_update_temporary_password_raises_not_found_when_user_missing(repo, mock_db):
+async def test_update_temporary_password_raises_not_found_when_user_missing(
+    repo, mock_db
+):
     """Should raise NotFoundException when the user_id does not exist in the DB."""
     mock_db.get = AsyncMock(return_value=None)
 
@@ -301,6 +303,7 @@ async def test_validation_exception_handler_maps_field_names():
 
     response = await validation_exception_handler(request, exc)
     import json
+
     content = json.loads(response.body)
     assert "registrationAddress" in str(content["details"])
 
@@ -321,5 +324,6 @@ async def test_validation_exception_handler_unknown_key():
 
     response = await validation_exception_handler(request, exc)
     import json
+
     content = json.loads(response.body)
     assert content["code"] == "VALIDATION_ERROR"

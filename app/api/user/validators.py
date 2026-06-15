@@ -11,9 +11,11 @@ class PasswordValidationError(Exception):
 
 def validate_password(password: str) -> bool:
     if not PASSWORD_REGEX.fullmatch(password):
-        raise PasswordValidationError([
-            "Password must be 6-20 characters, contain at least one uppercase letter, "
-            "one lowercase letter, one digit, and one special character: "
-            "@ ! $ ? * ( ) [ ] { } ' \" ; : \\ / < > , . _ -"
-        ])
+        raise PasswordValidationError(
+            [
+                "Password must be 6-20 characters, contain at least one uppercase letter, "
+                "one lowercase letter, one digit, and one special character: "
+                "@ ! $ ? * ( ) [ ] { } ' \" ; : \\ / < > , . _ -"
+            ]
+        )
     return True

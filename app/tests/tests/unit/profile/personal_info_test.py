@@ -1,11 +1,12 @@
-import pytest
 from unittest.mock import AsyncMock
 
-from app.profile.views import personal_info_view
+import pytest
+
+from app.core.enums.errors import ErrorField
+from app.core.exceptions.custom_exceptions import ConflictException
 from app.profile.schemas.personal_info.request import PersonalInfoRequest
 from app.profile.schemas.personal_info.response import PersonalInfoResponse
-from app.core.exceptions.custom_exceptions import ConflictException
-from app.core.enums.errors import ErrorField
+from app.profile.views import personal_info_view
 
 
 @pytest.mark.asyncio

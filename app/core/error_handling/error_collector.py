@@ -1,6 +1,7 @@
 from typing import List, Set, Tuple
-from app.core.exceptions.base_exceptions import FieldValidationError
+
 from app.core.enums.errors import ErrorReason
+from app.core.exceptions.base_exceptions import FieldValidationError
 
 
 class ValidationErrorCollector:

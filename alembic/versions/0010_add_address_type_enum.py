@@ -7,7 +7,6 @@ Create Date: 2026-02-27 12:00:00.000000
 
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision = "0010_add_address_type_enum"
 down_revision = "0009_add_timestamps_to_addresses"

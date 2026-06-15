@@ -7,8 +7,4 @@ class ResendTemporaryPasswordResponse(CamelModel):
     message: str
 
     class Config:
-        json_schema_extra = {
-            "example": {
-                "message": "Password resent successfully"
-            }
-        }
+        json_schema_extra = {"example": {"message": "Password resent successfully"}}

@@ -4,16 +4,17 @@ OTPRepo, and CognitoService.
 All Redis and AWS dependencies are fully mocked.
 """
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 from botocore.exceptions import ClientError
 from redis import RedisError
 
-from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
-from app.otp.helpers.repo import OTPRepo
-from app.otp.exceptions import OTPStorageError
 from app.auth.services.cognito_service import CognitoService
 from app.core.exceptions.custom_exceptions import ValidationException
+from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
+from app.otp.exceptions import OTPStorageError
+from app.otp.helpers.repo import OTPRepo
 
 
 @pytest.fixture
@@ -286,6 +287,7 @@ async def test_send_reset_code_success(cognito):
 async def test_send_reset_code_raises_cognito_error_on_failure(cognito):
     """Should raise CognitoError when Cognito returns any ClientError."""
     from app.auth.exceptions import CognitoError
+
     cm, _ = _make_cognito_client(side_effect=_cognito_error("SomeError", "failed"))
     with patch.object(cognito, "_get_client", return_value=cm):
         with pytest.raises(CognitoError):

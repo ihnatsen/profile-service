@@ -3,19 +3,24 @@ Unit tests for ResendTemporaryPasswordService, user_utils, and db_validators.
 All external dependencies are fully mocked.
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.api.services.resend_temp_password_service import ResendTemporaryPasswordService
 from app.core.exceptions.custom_exceptions import (
-    NotFoundException,
-    ResendSpamError,
-    ResendCooldownError,
-    ResendCaptchaRequiredError,
     InternalServerError,
+    NotFoundException,
+    ResendCaptchaRequiredError,
+    ResendCooldownError,
+    ResendSpamError,
 )
-from app.core.utils.user_utils import generate_auth_password, generate_secret_hash, hash_password
-from app.core.utils.db_validators import passport_exists, email_exists, phone_exists
+from app.core.utils.db_validators import email_exists, passport_exists, phone_exists
+from app.core.utils.user_utils import (
+    generate_auth_password,
+    generate_secret_hash,
+    hash_password,
+)
 
 
 def _make_cache(hour=0, day=0, cooldown=0):
@@ -69,6 +74,7 @@ async def test_resend_raises_not_found_when_user_missing():
 async def test_resend_raises_spam_when_hourly_limit_exceeded():
     """Should raise ResendSpamError when the hourly attempt limit is reached."""
     from app.core.constants import MAX_ATTEMPTS_PER_HOUR
+
     svc = ResendTemporaryPasswordService(
         cache=_make_cache(hour=MAX_ATTEMPTS_PER_HOUR),
         user_repository=_make_user_repo(),
@@ -80,6 +86,7 @@ async def test_resend_raises_spam_when_hourly_limit_exceeded():
 async def test_resend_raises_spam_when_daily_limit_exceeded():
     """Should raise ResendSpamError when the daily attempt limit is reached."""
     from app.core.constants import MAX_ATTEMPTS_PER_DAY
+
     svc = ResendTemporaryPasswordService(
         cache=_make_cache(day=MAX_ATTEMPTS_PER_DAY),
         user_repository=_make_user_repo(),
@@ -91,6 +98,7 @@ async def test_resend_raises_spam_when_daily_limit_exceeded():
 async def test_resend_raises_captcha_required_at_threshold():
     """Should raise ResendCaptchaRequiredError when attempts reach the captcha threshold and no token is provided."""
     from app.core.constants import MAX_ATTEMPTS_PER_HOUR
+
     svc = ResendTemporaryPasswordService(
         cache=_make_cache(hour=MAX_ATTEMPTS_PER_HOUR - 1),
         user_repository=_make_user_repo(),
@@ -161,6 +169,7 @@ async def test_resend_raises_internal_error_when_email_fails():
 async def test_resend_raises_internal_error_when_captcha_service_throws():
     """Should raise InternalServerError when the captcha service itself raises an exception."""
     from app.core.constants import MAX_ATTEMPTS_PER_HOUR
+
     svc = ResendTemporaryPasswordService(
         cache=_make_cache(hour=MAX_ATTEMPTS_PER_HOUR - 1),
         user_repository=_make_user_repo(),
@@ -209,7 +218,10 @@ async def test_resend_success_with_valid_captcha():
     mock_captcha.validate_captcha = AsyncMock(return_value=MagicMock(success=True))
 
     with (
-        patch("app.api.services.resend_temp_password_service.get_captcha_service", return_value=mock_captcha),
+        patch(
+            "app.api.services.resend_temp_password_service.get_captcha_service",
+            return_value=mock_captcha,
+        ),
         patch(
             "app.api.services.resend_temp_password_service.deliver_new_temporary_password",
             new_callable=AsyncMock,

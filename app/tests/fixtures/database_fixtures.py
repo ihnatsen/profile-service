@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 class FakeResult:
@@ -41,4 +42,5 @@ def mock_db_session():
 def fake_db_session():
     def _create(rows):
         return FakeSession(rows)
+
     return _create

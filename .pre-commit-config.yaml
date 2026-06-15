@@ -3,15 +3,19 @@ repos:
     rev: 24.3.0
     hooks:
       - id: black
+        exclude: ^alembic/
   - repo: https://github.com/PyCQA/isort
     rev: 5.13.2
     hooks:
       - id: isort
         args: ["--profile", "black"]
+        exclude: ^alembic/
   - repo: https://github.com/PyCQA/flake8
     rev: 7.3.0
     hooks:
       - id: flake8
+        args: ["--max-line-length=120"]
+        exclude: ^alembic/
   - repo: local
     hooks:
       - id: mypy

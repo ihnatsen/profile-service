@@ -5,9 +5,9 @@ Revises: 0017_password_reset_tokens
 Create Date: 2026-05-15
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "37460802d4f4"

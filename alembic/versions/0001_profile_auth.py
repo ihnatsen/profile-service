@@ -5,10 +5,11 @@ Revises:
 Create Date: 2025-12-31 00:00:00.000000
 """
 
-from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 from sqlalchemy import inspect
+from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0001_profile_auth"
@@ -56,18 +57,15 @@ def upgrade() -> None:
 
     # Create reusable ENUM types that won't auto-create
     profile_type_enum = postgresql.ENUM(
-        'temporary',
-        'permanent',
-        name='profile_type_enum',
-        create_type=False
+        "temporary", "permanent", name="profile_type_enum", create_type=False
     )
 
     consent_type_enum = postgresql.ENUM(
-        'BANKING_AGREEMENT',
-        'PRIVACY_POLICY',
-        'TERMS_AND_CONDITIONS',
-        name='consent_type_enum',
-        create_type=False
+        "BANKING_AGREEMENT",
+        "PRIVACY_POLICY",
+        "TERMS_AND_CONDITIONS",
+        name="consent_type_enum",
+        create_type=False,
     )
 
     # --- USERS (PROFILE) ---

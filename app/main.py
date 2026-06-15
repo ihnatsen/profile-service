@@ -1,15 +1,17 @@
 from contextlib import asynccontextmanager
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler  # type: ignore[import-untyped]
+from apscheduler.schedulers.asyncio import (
+    AsyncIOScheduler,  # type: ignore[import-untyped]
+)
 from fastapi import FastAPI
 
 from app.api.api import api
+from app.auth.api_router import router as password_router
 from app.captcha.views.captcha_view import router as captcha_router
 from app.core.error_handling.exception_handler import register_exception_handlers
 from app.core.openapi import setup_openapi
-from app.profile.api_router import router as registration_router
-from app.auth.api_router import router as password_router
 from app.otp.views.otp_view import router as otp_router
+from app.profile.api_router import router as registration_router
 from app.tasks.cleanup import delete_expired_temporary_users
 
 

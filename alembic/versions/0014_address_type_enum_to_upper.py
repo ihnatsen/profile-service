@@ -7,7 +7,6 @@ Create Date: 2026-03-11 00:00:00.000000
 
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision = "0014_address_type_enum_to_upper"
 down_revision = "0013_replace_profile_type_enum"
@@ -36,10 +35,7 @@ def upgrade() -> None:
 
     # Create new enum type with uppercase labels
     op.execute(
-        (
-            "CREATE TYPE address_type_enum AS ENUM ('REGISTRATION', "
-            "'BILLING');"
-        )
+        ("CREATE TYPE address_type_enum AS ENUM ('REGISTRATION', " "'BILLING');")
     )
 
     # Convert column back to the new enum, mapping lowercase values to UPPER
@@ -61,10 +57,7 @@ def downgrade() -> None:
     )
     op.execute("DROP TYPE IF EXISTS address_type_enum;")
     op.execute(
-        (
-            "CREATE TYPE address_type_enum AS ENUM ('registration', "
-            "'billing');"
-        )
+        ("CREATE TYPE address_type_enum AS ENUM ('registration', " "'billing');")
     )
     op.execute(
         (

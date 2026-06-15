@@ -2,7 +2,6 @@
 
 from alembic import op
 
-
 revision = "0013_replace_profile_type_enum"
 down_revision = "0012_add_updated_at_to_users"
 branch_labels = None
@@ -11,19 +10,13 @@ depends_on = None
 
 def upgrade() -> None:
     # 1. Rename old enum
-    op.execute(
-        "ALTER TYPE profile_type_enum RENAME TO profile_type_enum_old;"
-    )
+    op.execute("ALTER TYPE profile_type_enum RENAME TO profile_type_enum_old;")
 
     # 2. Create new enum with correct values
-    op.execute(
-        "CREATE TYPE profile_type_enum AS ENUM ('TEMPORARY', 'PERMANENT');"
-    )
+    op.execute("CREATE TYPE profile_type_enum AS ENUM ('TEMPORARY', 'PERMANENT');")
 
     # 3. Remove existing default to avoid casting issues
-    op.execute(
-        "ALTER TABLE users ALTER COLUMN profile_type DROP DEFAULT;"
-    )
+    op.execute("ALTER TABLE users ALTER COLUMN profile_type DROP DEFAULT;")
 
     # 4. Alter column to use new enum (convert existing values to UPPER)
     op.execute(
@@ -43,15 +36,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(
-        "ALTER TYPE profile_type_enum RENAME TO profile_type_enum_old;"
-    )
-    op.execute(
-        "CREATE TYPE profile_type_enum AS ENUM ('temporary', 'permanent');"
-    )
-    op.execute(
-        "ALTER TABLE users ALTER COLUMN profile_type DROP DEFAULT;"
-    )
+    op.execute("ALTER TYPE profile_type_enum RENAME TO profile_type_enum_old;")
+    op.execute("CREATE TYPE profile_type_enum AS ENUM ('temporary', 'permanent');")
+    op.execute("ALTER TABLE users ALTER COLUMN profile_type DROP DEFAULT;")
     op.execute(
         "ALTER TABLE users ALTER COLUMN profile_type "
         "TYPE profile_type_enum "

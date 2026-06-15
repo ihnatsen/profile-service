@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from httpx import HTTPError, TimeoutException  # type: ignore[import]
 
-from app.captcha.exceptions import CaptchaServiceError, CaptchaInvalidError
+from app.captcha.exceptions import CaptchaInvalidError, CaptchaServiceError
 from app.captcha.helpers.deps import get_captcha_service
 from app.captcha.schemas.request import CaptchaValidationRequest
 from app.captcha.schemas.response import CaptchaValidationResponse
@@ -29,7 +29,9 @@ def _handle_captcha_exception(e: Exception) -> None:
     if isinstance(e, (HTTPError, CaptchaServiceError)):
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Cannot reach CAPTCHA service" if isinstance(e, HTTPError) else str(e),
+            detail=(
+                "Cannot reach CAPTCHA service" if isinstance(e, HTTPError) else str(e)
+            ),
         ) from e
     raise e
 
@@ -49,8 +51,9 @@ async def validate_captcha(
     try:
         return await service.validate_captcha(
             response=data.response,
-            remote_ip=(data.remote_ip
-                       or (request.client.host if request.client else None)),
+            remote_ip=(
+                data.remote_ip or (request.client.host if request.client else None)
+            ),
         )
     except Exception as e:
         _handle_captcha_exception(e)

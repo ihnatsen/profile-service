@@ -8,17 +8,19 @@ Unit tests for small utility modules:
 - auth schemas
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 from fastapi import HTTPException
 
 from app.api.schemas.user_response_schema import AddressResponse, AddressSubmitResponse
+from app.api.user.validators import PasswordValidationError
+from app.api.user.validators import validate_password as api_validate_password
+from app.auth.exceptions import CognitoError
 from app.auth.helpers.password_validator import validate_password
 from app.auth.helpers.reset_link import build_reset_link
-from app.core.enums.contact_enum import ErrorCode
-from app.auth.exceptions import CognitoError
 from app.auth.schemas.base import UserProfileInfo
-from app.api.user.validators import validate_password as api_validate_password, PasswordValidationError
+from app.core.enums.contact_enum import ErrorCode
 
 
 def test_address_response_with_none():
@@ -106,7 +108,9 @@ def test_user_profile_info_fields():
 
 def test_user_profile_info_blocked():
     """Should correctly reflect is_blocked=True for a blocked user."""
-    obj = UserProfileInfo(email="blocked@example.com", type="TEMPORARY", is_blocked=True)
+    obj = UserProfileInfo(
+        email="blocked@example.com", type="TEMPORARY", is_blocked=True
+    )
     assert obj.is_blocked is True
 
 

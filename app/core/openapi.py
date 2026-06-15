@@ -26,7 +26,9 @@ def _align_bearer_security(schema: dict) -> None:
                 continue
             operation["security"] = [
                 {
-                    (GATEWAY_BEARER_SCHEME if name == _LEGACY_BEARER_SCHEME else name): scopes
+                    (
+                        GATEWAY_BEARER_SCHEME if name == _LEGACY_BEARER_SCHEME else name
+                    ): scopes
                     for name, scopes in requirement.items()
                 }
                 for requirement in security

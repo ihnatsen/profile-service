@@ -1,16 +1,19 @@
+from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from fastapi import HTTPException, status
+
 from app.core.db.database import async_session_local
 
 
 async def get_cities_by_prefix(prefix: str) -> list[str]:
-    sql = text("""
+    sql = text(
+        """
         SELECT DISTINCT "City"
         FROM "postal_codes"
         WHERE LOWER("City") LIKE :prefix
         ORDER BY "City"
-    """)
+    """
+    )
 
     try:
         async with async_session_local() as session:

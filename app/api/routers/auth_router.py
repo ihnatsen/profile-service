@@ -1,26 +1,22 @@
 from fastapi import APIRouter, Response
 
-from app.api.view.auth_view import (
-    send_temporary_password_view,
-    user_log_in_view,
-    set_password_view,
-    sign_out_view,
-)
-
-
-from app.api.user.schemas.user import LoginResponse
 from app.api.user.schemas.request import (
-    SendTemporaryPasswordRequest,
     InitiateAuthRequest,
+    SendTemporaryPasswordRequest,
     SetPasswordRequest,
     SignOutRequest,
 )
-
-
 from app.api.user.schemas.response import (
     SendTemporaryPasswordResponse,
     SetPasswordResponse,
     SignOutResponse,
+)
+from app.api.user.schemas.user import LoginResponse
+from app.api.view.auth_view import (
+    send_temporary_password_view,
+    set_password_view,
+    sign_out_view,
+    user_log_in_view,
 )
 
 router = APIRouter(prefix="/auth", tags=["User"])

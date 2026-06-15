@@ -5,8 +5,9 @@ Revises: 0003
 Create Date: 2026-02-11 00:00:00.000000
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0004_convert_ids_to_uuid"
@@ -26,9 +27,7 @@ def upgrade() -> None:
     )
     op.add_column(
         "auth_credentials",
-        sa.Column(
-            "user_id_uuid", sa.UUID(as_uuid=True), nullable=True
-        ),
+        sa.Column("user_id_uuid", sa.UUID(as_uuid=True), nullable=True),
     )
     op.add_column(
         "consents",
@@ -36,9 +35,7 @@ def upgrade() -> None:
     )
 
     # 2) Populate users.id_uuid
-    op.execute(
-        "UPDATE users SET id_uuid = uuid_generate_v4() WHERE id_uuid IS NULL;"
-    )
+    op.execute("UPDATE users SET id_uuid = uuid_generate_v4() WHERE id_uuid IS NULL;")
 
     # 3) Populate related tables user_id_uuid by joining on old integer id
     op.execute(
@@ -92,9 +89,7 @@ def upgrade() -> None:
 
     # 7) Rename uuid columns to replace old names
     op.alter_column("users", "id_uuid", new_column_name="id")
-    op.alter_column(
-        "auth_credentials", "user_id_uuid", new_column_name="user_id"
-    )
+    op.alter_column("auth_credentials", "user_id_uuid", new_column_name="user_id")
     op.alter_column("consents", "user_id_uuid", new_column_name="user_id")
 
     # 8) Create primary key and foreign keys
@@ -121,16 +116,12 @@ def downgrade() -> None:
     # Downgrade is destructive and must be handled with care.
 
     # 1) Add back integer id and user_id columns as nullable
-    op.add_column(
-        "users", sa.Column("id_old", sa.Integer(), nullable=True)
-    )
+    op.add_column("users", sa.Column("id_old", sa.Integer(), nullable=True))
     op.add_column(
         "auth_credentials",
         sa.Column("user_id_old", sa.Integer(), nullable=True),
     )
-    op.add_column(
-        "consents", sa.Column("user_id_old", sa.Integer(), nullable=True)
-    )
+    op.add_column("consents", sa.Column("user_id_old", sa.Integer(), nullable=True))
 
     # Note: We cannot reliably convert UUID back to old integers automatically.
     # Keep placeholders to allow manual migration if needed.
@@ -144,9 +135,7 @@ def downgrade() -> None:
 
     # 3) Rename columns back (keep UUIDs in place)
     op.alter_column("consents", "user_id", new_column_name="user_id_uuid")
-    op.alter_column(
-        "auth_credentials", "user_id", new_column_name="user_id_uuid"
-    )
+    op.alter_column("auth_credentials", "user_id", new_column_name="user_id_uuid")
     op.alter_column("users", "id", new_column_name="id_uuid")
 
     # 4) Leave id_old and user_id_old as manual conversion targets

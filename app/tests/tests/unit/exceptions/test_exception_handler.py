@@ -3,6 +3,7 @@ Unit tests for exception_handler.py
 """
 
 from unittest.mock import MagicMock
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
@@ -63,8 +64,13 @@ def test_http_exception_handler_structured_detail_on_address_path():
             detail={
                 "code": "VALIDATION_ERROR",
                 "message": "Validation failed",
-                "details": {"postalCode": {"key": "validation.postalCode.format", "message": "Wrong format"}},
-            }
+                "details": {
+                    "postalCode": {
+                        "key": "validation.postalCode.format",
+                        "message": "Wrong format",
+                    }
+                },
+            },
         )
 
     client = TestClient(app, raise_server_exceptions=False)
@@ -86,7 +92,7 @@ def test_http_exception_handler_non_address_path_returns_detail():
                 "code": "VALIDATION_ERROR",
                 "message": "Validation failed",
                 "details": {},
-            }
+            },
         )
 
     client = TestClient(app, raise_server_exceptions=False)
@@ -107,8 +113,9 @@ def test_validation_exception_handler_field_validation_error():
         @field_validator("name")
         @classmethod
         def validate_name(cls, v):
-            from app.core.error_handling.error_collector import ValidationErrorCollector
             from app.core.enums.errors import ErrorReason
+            from app.core.error_handling.error_collector import ValidationErrorCollector
+
             collector = ValidationErrorCollector()
             collector.add_error(reason=ErrorReason.INVALID, message="Invalid name")
             collector.raise_if_errors()

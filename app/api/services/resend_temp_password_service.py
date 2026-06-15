@@ -1,17 +1,17 @@
 import logging
 
-from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.api.repository.user_repository import UserRepository
 from app.captcha.helpers.deps import get_captcha_service
+from app.core.constants import MAX_ATTEMPTS_PER_DAY, MAX_ATTEMPTS_PER_HOUR
 from app.core.enums.errors import ErrorMessage
-from app.core.exceptions.custom_exceptions import NotFoundException
-from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY
 from app.core.exceptions.custom_exceptions import (
     InternalServerError,
+    NotFoundException,
     ResendCaptchaRequiredError,
-    ResendSpamError,
     ResendCooldownError,
+    ResendSpamError,
 )
+from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.profile.services.temporary_password_delivery import (
     deliver_new_temporary_password,
 )
@@ -23,9 +23,7 @@ class ResendTemporaryPasswordService:
     MAX_HOUR = MAX_ATTEMPTS_PER_HOUR
     MAX_DAY = MAX_ATTEMPTS_PER_DAY
 
-    def __init__(
-        self, cache: TemporaryUserCache, user_repository: UserRepository
-    ):
+    def __init__(self, cache: TemporaryUserCache, user_repository: UserRepository):
         self.cache = cache
         self.user_repository = user_repository
         self.logger = logging.getLogger(__name__)
@@ -39,10 +37,9 @@ class ResendTemporaryPasswordService:
             raise ResendSpamError()
 
     def _is_captcha_required(self, attempts: dict) -> bool:
-        return (
-            (attempts["hour"] + 1) == self.MAX_HOUR
-            or (attempts["day"] + 1) == self.MAX_DAY
-        )
+        return (attempts["hour"] + 1) == self.MAX_HOUR or (
+            attempts["day"] + 1
+        ) == self.MAX_DAY
 
     async def _validate_captcha(
         self, email: str, captcha_token: str | None, remote_ip: str | None
@@ -65,6 +62,7 @@ class ResendTemporaryPasswordService:
         if not result.success:
             self.logger.warning("Invalid CAPTCHA for %s", email)
             from app.core.exceptions.custom_exceptions import ResendCaptchaInvalidError
+
             raise ResendCaptchaInvalidError()
 
     async def _deliver_password(self, email: str, user) -> None:

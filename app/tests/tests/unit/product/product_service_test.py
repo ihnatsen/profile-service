@@ -1,5 +1,5 @@
-from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError
@@ -18,6 +18,7 @@ def mock_response():
         resp.json = MagicMock(return_value=data)
         resp.raise_for_status = MagicMock()
         return resp
+
     return _make
 
 
@@ -29,6 +30,7 @@ def mock_http_client():
         client.__aenter__ = AsyncMock(return_value=client)
         client.__aexit__ = AsyncMock(return_value=False)
         return client
+
     return _make
 
 
@@ -44,6 +46,7 @@ def mock_settings():
         s.cards_url = cards_url
         s.processing_center_url = processing_center_url
         return s
+
     return _make
 
 
@@ -102,8 +105,13 @@ def mock_loan():
 
 @pytest.mark.asyncio
 async def test_get_products_returns_all_products(
-    mock_response, mock_http_client, mock_settings,
-    mock_account, mock_card, mock_deposit, mock_loan,
+    mock_response,
+    mock_http_client,
+    mock_settings,
+    mock_account,
+    mock_card,
+    mock_deposit,
+    mock_loan,
 ):
     client = mock_http_client(
         mock_response([mock_account]),
@@ -127,11 +135,14 @@ async def test_get_products_returns_all_products(
 
 @pytest.mark.asyncio
 async def test_get_products_returns_empty_when_urls_not_configured(mock_settings):
-    with patch("app.api.services.card_service.settings", mock_settings(
-        accounts_url=None,
-        cards_url=None,
-        processing_center_url=None,
-    )):
+    with patch(
+        "app.api.services.card_service.settings",
+        mock_settings(
+            accounts_url=None,
+            cards_url=None,
+            processing_center_url=None,
+        ),
+    ):
         result = await ProductService.get_products("test-token")
 
     assert result == ProductsResponse()
@@ -139,8 +150,13 @@ async def test_get_products_returns_empty_when_urls_not_configured(mock_settings
 
 @pytest.mark.asyncio
 async def test_get_products_bearer_token_forwarded_to_services(
-    mock_response, mock_http_client, mock_settings,
-    mock_account, mock_card, mock_deposit, mock_loan,
+    mock_response,
+    mock_http_client,
+    mock_settings,
+    mock_account,
+    mock_card,
+    mock_deposit,
+    mock_loan,
 ):
     client = mock_http_client(
         mock_response([mock_account]),
@@ -161,8 +177,12 @@ async def test_get_products_bearer_token_forwarded_to_services(
 
 @pytest.mark.asyncio
 async def test_get_products_graceful_degradation_when_one_service_fails(
-    mock_response, mock_http_client, mock_settings,
-    mock_account, mock_deposit, mock_loan,
+    mock_response,
+    mock_http_client,
+    mock_settings,
+    mock_account,
+    mock_deposit,
+    mock_loan,
 ):
     client = mock_http_client(
         mock_response([mock_account]),
@@ -289,7 +309,9 @@ async def test_fetch_deposits_url_joined_correctly_with_trailing_slash(mock_resp
 
 
 @pytest.mark.asyncio
-async def test_fetch_deposits_url_joined_correctly_without_trailing_slash(mock_response):
+async def test_fetch_deposits_url_joined_correctly_without_trailing_slash(
+    mock_response,
+):
     client = AsyncMock()
     client.get = AsyncMock(return_value=mock_response([]))
 
@@ -444,7 +466,9 @@ async def test_get_current_user_cognito_error_returns_401():
     assert exc_info.value.status_code == 401
 
 
-@pytest.mark.skip(reason="This test expects a different function signature that doesn't match current implementation")
+@pytest.mark.skip(
+    reason="This test expects a different function signature that doesn't match current implementation"
+)
 @pytest.mark.asyncio
 async def test_get_current_user_missing_header_returns_401():
     with pytest.raises(HTTPException) as exc_info:
@@ -452,7 +476,9 @@ async def test_get_current_user_missing_header_returns_401():
     assert exc_info.value.status_code == 401
 
 
-@pytest.mark.skip(reason="This test expects a different function signature that doesn't match current implementation")
+@pytest.mark.skip(
+    reason="This test expects a different function signature that doesn't match current implementation"
+)
 @pytest.mark.asyncio
 async def test_get_current_user_invalid_scheme_returns_401():
     with pytest.raises(HTTPException) as exc_info:

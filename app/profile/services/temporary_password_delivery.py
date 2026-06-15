@@ -6,9 +6,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.services.auth_service import AuthService
+from app.api.user.validators import validate_password
 from app.core.config import settings
 from app.core.utils.user_utils import generate_auth_password, hash_password
-from app.api.user.validators import validate_password
 from app.profile.services.user_repository_service import user_repository
 
 

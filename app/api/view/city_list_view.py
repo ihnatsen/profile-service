@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Query
 from starlette import status
-from app.api.services.city_list import get_cities_by_prefix
+
 from app.api.schemas.city import CityListResponse
+from app.api.services.city_list import get_cities_by_prefix
 
 router = APIRouter(prefix="/address/cities", tags=["City"])
 
@@ -15,9 +16,7 @@ router = APIRouter(prefix="/address/cities", tags=["City"])
             "description": "Cities found",
             "content": {
                 "application/json": {
-                    "example": {
-                        "cities": ["Wadowice", "Walce", "Warszawa"]
-                    }
+                    "example": {"cities": ["Wadowice", "Walce", "Warszawa"]}
                 }
             },
         },

@@ -1,15 +1,20 @@
-import pytest
 from unittest.mock import AsyncMock, patch
 
-from app.core.exceptions.custom_exceptions import ValidationException, UnauthorizedException
-from app.profile.schemas.user_lifecycle import CognitoUserCreated
+import pytest
+
 from app.api.services.auth_service import AuthService
 from app.core.enums.errors import ErrorMessage
 from app.core.exceptions.base_exceptions import AppException
+from app.core.exceptions.custom_exceptions import (
+    UnauthorizedException,
+    ValidationException,
+)
+from app.profile.schemas.user_lifecycle import CognitoUserCreated
 
 
 def _make_client_error(code):
     from botocore.exceptions import ClientError
+
     return ClientError({"Error": {"Code": code, "Message": "Error"}}, "AdminCreateUser")
 
 
@@ -24,7 +29,9 @@ def _make_redis_mock(*, is_blocked=False, attempts=1, ttl=900):
     return redis_mock
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_returns_password_and_sub():
     """AuthService returns password and cognito sub on successful user creation."""
@@ -32,8 +39,11 @@ async def test_create_user_returns_password_and_sub():
         "User": {"Attributes": [{"Name": "sub", "Value": "sub-abc-123"}]}
     }
     with (
-        patch("app.api.services.auth_service.generate_auth_password",
-              new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch(
+            "app.api.services.auth_service.generate_auth_password",
+            new_callable=AsyncMock,
+            return_value="ValidPass1!",
+        ),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -49,13 +59,18 @@ async def test_create_user_returns_password_and_sub():
         )
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_missing_sub_raises_runtime_and_rolls_back():
     """Missing sub from Cognito triggers rollback and RuntimeError."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password",
-              new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch(
+            "app.api.services.auth_service.generate_auth_password",
+            new_callable=AsyncMock,
+            return_value="ValidPass1!",
+        ),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -68,19 +83,22 @@ async def test_create_user_missing_sub_raises_runtime_and_rolls_back():
         ) as mock_rollback,
     ):
         with pytest.raises(RuntimeError, match="sub"):
-            await AuthService.create_user_with_temporary_password(
-                "user@example.com"
-            )
+            await AuthService.create_user_with_temporary_password("user@example.com")
         mock_rollback.assert_called_once()
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_username_exists_raises_validation():
     """AuthService raises ValidationException when Cognito reports username already exists."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password",
-              new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch(
+            "app.api.services.auth_service.generate_auth_password",
+            new_callable=AsyncMock,
+            return_value="ValidPass1!",
+        ),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -92,13 +110,18 @@ async def test_create_user_username_exists_raises_validation():
             await AuthService.create_user_with_temporary_password("user@example.com")
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_cognito_error_raises_runtime():
     """AuthService raises RuntimeError when Cognito returns an unexpected error."""
     with (
-        patch("app.api.services.auth_service.generate_auth_password",
-              new_callable=AsyncMock, return_value="ValidPass1!"),
+        patch(
+            "app.api.services.auth_service.generate_auth_password",
+            new_callable=AsyncMock,
+            return_value="ValidPass1!",
+        ),
         patch("app.api.services.auth_service.validate_password"),
         patch(
             "app.api.services.auth_service.admin_create_user_async",
@@ -118,6 +141,7 @@ async def test_set_new_password_validation_error_raises_validation_exception():
 
 
 # ── Sign-in rate limiting tests ────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_check_signin_rate_limit_not_blocked():

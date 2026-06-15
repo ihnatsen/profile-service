@@ -1,7 +1,7 @@
-from app.logger import logger
-from redis.asyncio import Redis
 from redis import RedisError
+from redis.asyncio import Redis
 
+from app.logger import logger
 from app.otp.exceptions import OTPStorageError
 
 
@@ -27,9 +27,7 @@ class OTPRepo:
         try:
             return await self.redis.delete(key)
         except RedisError as e:
-            logger.exception(
-                "Failed to delete OTP from Redis for key: %s", key
-            )
+            logger.exception("Failed to delete OTP from Redis for key: %s", key)
             raise OTPStorageError("Failed to delete OTP from Redis") from e
 
     # OTP-specific attempt/lock helpers
@@ -46,9 +44,7 @@ class OTPRepo:
                 await self.redis.expire(key, window)
             return int(count)
         except RedisError:
-            logger.exception(
-                "Failed to increment wrong attempts for %s", email
-            )
+            logger.exception("Failed to increment wrong attempts for %s", email)
             return 0
 
     async def reset_wrong_attempts(self, email: str) -> None:

@@ -1,14 +1,15 @@
 import json
 import unicodedata
-from fastapi import HTTPException
-from starlette import status
-from sqlalchemy import text
 
-from app.core.redis import redis_client
+from fastapi import HTTPException
+from sqlalchemy import text
+from starlette import status
+
 from app.api.schemas.user_address_schema import AddressInfo
 from app.core.config import settings
 from app.core.db.database import async_session_local
 from app.core.mappers.error import ERROR_MESSAGES
+from app.core.redis import redis_client
 
 
 async def save_temp_address(session_id: str, data: AddressInfo) -> None:
@@ -79,9 +80,7 @@ async def validate_postal_matches_city(
         )
 
 
-def _collect_address_error(
-    e: HTTPException, prefix: str, errors: dict
-) -> None:
+def _collect_address_error(e: HTTPException, prefix: str, errors: dict) -> None:
     detail = getattr(e, "detail", None)
     if detail == "validation.city":
         errors[f"{prefix}.city"] = {

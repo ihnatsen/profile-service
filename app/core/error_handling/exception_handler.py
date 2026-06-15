@@ -3,10 +3,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette import status
 
+from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
+from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.exceptions.base_exceptions import AppException, FieldValidationError
 from app.core.exceptions.custom_exceptions import ValidationException
-from app.core.enums.errors import ErrorCategory, ErrorReason, ErrorField
-from app.core.error_handling.error_builder import ErrorDetailBuilder
 from app.core.mappers.error import ERROR_MESSAGES
 
 
@@ -23,7 +23,11 @@ def _get_field_and_path(loc: tuple) -> tuple[str, str]:
     )
     for item in reversed(loc):
         if isinstance(item, str) and item not in (
-            "body", "query", "path", "header", "cookie"
+            "body",
+            "query",
+            "path",
+            "header",
+            "cookie",
         ):
             field = item
             break
@@ -52,9 +56,7 @@ def _handle_field_validation_error(
         )
 
 
-def _handle_single_error(
-    field: str, error: dict, ctx_error, details: dict
-) -> None:
+def _handle_single_error(field: str, error: dict, ctx_error, details: dict) -> None:
     try:
         reason = ctx_error.reason if ctx_error else ErrorReason.INVALID
     except AttributeError:
@@ -104,9 +106,15 @@ async def _app_exception_handler(_request: Request, exc: AppException):
 
 
 async def _http_exception_handler(request: Request, exc: HTTPException):
-    if _is_registration_address_path(request) and isinstance(exc.detail, dict) and {
-        "code", "message", "details",
-    }.issubset(exc.detail.keys()):
+    if (
+        _is_registration_address_path(request)
+        and isinstance(exc.detail, dict)
+        and {
+            "code",
+            "message",
+            "details",
+        }.issubset(exc.detail.keys())
+    ):
         return JSONResponse(status_code=exc.status_code, content=exc.detail)
 
     return JSONResponse(

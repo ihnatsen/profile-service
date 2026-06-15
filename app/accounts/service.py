@@ -4,10 +4,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.models import Account
-from app.accounts.schemas import (
-    AccountListResponse,
-    AccountResponse,
-)
+from app.accounts.schemas import AccountListResponse, AccountResponse
 
 
 class AccountService:
@@ -34,9 +31,7 @@ class AccountService:
                     accountName=str(acc.name),
                     productName=str(acc.product_name),
                     status=str(acc.status),
-                    accountNumber=self._mask_account_number(
-                        str(acc.account_number)
-                    ),
+                    accountNumber=self._mask_account_number(str(acc.account_number)),
                     availableFunds=float(acc.balance),
                     currency=str(acc.currency),
                 )

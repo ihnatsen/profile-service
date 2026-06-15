@@ -5,8 +5,9 @@ Revises: 0010_add_address_type_enum, 0ebc0071df89
 Create Date: 2026-03-03 12:00:00.000000
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0011_add_user_personal_fields"
@@ -55,17 +56,15 @@ def upgrade() -> None:
     # Add updated_at timestamp to users (if missing).
     try:
         inspector = sa.inspect(op.get_bind())
-        existing_cols = {c["name"] for c in inspector.get_columns(
-            "users"
-        )}
+        existing_cols = {c["name"] for c in inspector.get_columns("users")}
     except Exception:
         existing_cols = set()
 
-    if 'updated_at' not in existing_cols:
+    if "updated_at" not in existing_cols:
         op.add_column(
-            'users',
+            "users",
             sa.Column(
-                'updated_at',
+                "updated_at",
                 sa.DateTime(timezone=True),
                 nullable=False,
                 server_default=sa.func.now(),
@@ -82,10 +81,7 @@ def upgrade() -> None:
     except Exception:
         names = set()
 
-    if (
-        "uq_users_passport_id" not in names
-        and "ix_users_passport_id" not in names
-    ):
+    if "uq_users_passport_id" not in names and "ix_users_passport_id" not in names:
         op.create_index(
             "ix_users_passport_id",
             "users",
@@ -102,7 +98,7 @@ def downgrade() -> None:
 
     # Drop timestamp column if present, then personal fields
     try:
-        op.drop_column('users', 'updated_at')
+        op.drop_column("users", "updated_at")
     except Exception:
         pass
 

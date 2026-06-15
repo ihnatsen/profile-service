@@ -5,12 +5,13 @@ Revises: 0001_profile_auth
 Create Date: 2026-01-07 10:23:34.360110
 """
 
-from typing import Sequence, Union
-from pathlib import Path
 import csv
+from pathlib import Path
+from typing import Sequence, Union
+
+import sqlalchemy as sa
 
 from alembic import op
-import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "0ebc0071df89"
@@ -40,8 +41,7 @@ def upgrade() -> None:
 
     # 2️⃣ CSV PATH (Docker + local compatible)
     csv_path = (
-        Path(__file__).resolve()
-        .parents[2]
+        Path(__file__).resolve().parents[2]
         / "app"
         / "db"
         / "data"

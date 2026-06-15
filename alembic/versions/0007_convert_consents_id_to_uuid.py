@@ -5,9 +5,9 @@ Revises: add_timestamps_to_consents
 Create Date: 2026-02-11 17:00:00.000000
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0007_convert_consents_id_to_uuid"

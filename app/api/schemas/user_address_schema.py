@@ -1,11 +1,12 @@
-from pydantic import field_validator, model_validator, Field
+from pydantic import Field, field_validator, model_validator
+
 from app.auth.schemas.base import CamelModel
 from app.core.validators.address_validators import (
-    validate_city,
-    validate_street,
-    validate_house_number,
     validate_apartment,
+    validate_city,
+    validate_house_number,
     validate_postal_code,
+    validate_street,
 )
 
 

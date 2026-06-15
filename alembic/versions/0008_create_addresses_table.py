@@ -5,9 +5,9 @@ Revises: 0007_convert_consents_id_to_uuid
 Create Date: 2026-02-23 12:00:00.000000
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0008_create_addresses_table"
@@ -56,4 +56,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("addresses")
     # Optionally drop enum type; keep for safety in downgrade placeholder
-    op.execute('DROP TYPE IF EXISTS address_type_enum;')
+    op.execute("DROP TYPE IF EXISTS address_type_enum;")

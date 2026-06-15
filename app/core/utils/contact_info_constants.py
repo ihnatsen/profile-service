@@ -1,6 +1,5 @@
 import re
 
-
 # Length validations
 EMAIL_MIN_LENGTH = 6
 EMAIL_MAX_LENGTH = 55
@@ -9,18 +8,20 @@ PHONE_MIN_LENGTH = 11
 PHONE_MAX_LENGTH = 15
 
 # Allowed country/region codes (ISO 3166-1 alpha-2)
-ALLOWED_REGIONS = frozenset([
-    "BE",
-    "FR",
-    "DE",
-    "IT",
-    "PL",
-    "ES",
-    "SE",
-    "GB",
-    "CZ",
-    "BG",
-])
+ALLOWED_REGIONS = frozenset(
+    [
+        "BE",
+        "FR",
+        "DE",
+        "IT",
+        "PL",
+        "ES",
+        "SE",
+        "GB",
+        "CZ",
+        "BG",
+    ]
+)
 
 # Regex patterns
 # Email: local part must start with alnum, special chars (._-) only between

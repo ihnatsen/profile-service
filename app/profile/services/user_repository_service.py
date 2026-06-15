@@ -5,19 +5,18 @@ Encapsulates database operations for User and related entities.
 Isolates SQLAlchemy details from business logic (ProfileService).
 """
 
-from datetime import datetime, date
+from datetime import date, datetime
+from typing import NoReturn, Sequence, Tuple, cast
 from uuid import UUID
-from typing import cast, Sequence, Tuple, NoReturn
 
-from sqlalchemy import select, func
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.profile.models import AuthCredential, Consent, User
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError
-from fastapi import HTTPException
-
-from app.profile.models.address import Address as AddressModel
 from app.core.enums.profile_enums import AddressType, ConsentType, ProfileType
+from app.profile.models import AuthCredential, Consent, User
+from app.profile.models.address import Address as AddressModel
 
 
 def _coerce_address_type_from_str(raw_at: str) -> AddressType | str:
@@ -80,9 +79,7 @@ class UserRepository:
     async def find_by_cognito_sub(
         self, db: AsyncSession, cognito_sub: str
     ) -> User | None:
-        result = await db.execute(
-            select(User).where(User.cognito_sub == cognito_sub)
-        )
+        result = await db.execute(select(User).where(User.cognito_sub == cognito_sub))
         return result.scalar_one_or_none()
 
     async def find_by_email(self, db: AsyncSession, email: str) -> User | None:
@@ -116,9 +113,7 @@ class UserRepository:
                 "Password was updated in Cognito, but the local profile could not be updated."
             ) from exc
 
-    async def mark_user_as_permanent(
-        self, db: AsyncSession, email: str
-    ) -> User:
+    async def mark_user_as_permanent(self, db: AsyncSession, email: str) -> User:
         """Promote a temporary profile to permanent after password setup."""
         user = await self.find_by_email(db, email)
         if user is None:
@@ -183,12 +178,20 @@ class UserRepository:
 
         async with tx_ctx:
             user = await self._persist_user(
-                db, email, phone, profile_type,
-                first_name=first_name, last_name=last_name,
-                middle_name=middle_name, passport_id=passport_id,
-                birth_date=birth_date, cognito_sub=cognito_sub,
+                db,
+                email,
+                phone,
+                profile_type,
+                first_name=first_name,
+                last_name=last_name,
+                middle_name=middle_name,
+                passport_id=passport_id,
+                birth_date=birth_date,
+                cognito_sub=cognito_sub,
             )
-            await self._add_credentials(db, cast(UUID, user.id), temp_password_hash, temp_expires_at)
+            await self._add_credentials(
+                db, cast(UUID, user.id), temp_password_hash, temp_expires_at
+            )
             await self._add_consents(db, cast(UUID, user.id), consents)
             if addresses:
                 await self._add_addresses(db, cast(UUID, user.id), addresses)
@@ -196,7 +199,7 @@ class UserRepository:
         return user
 
     async def _handle_integrity_error(
-            self, db: AsyncSession, exc: IntegrityError
+        self, db: AsyncSession, exc: IntegrityError
     ) -> NoReturn:
         try:
             await db.rollback()
@@ -213,6 +216,7 @@ class UserRepository:
 
     async def _handle_sqlalchemy_error(self, db: AsyncSession) -> None:
         import logging as _logging
+
         try:
             await db.rollback()
         except Exception:
@@ -220,28 +224,38 @@ class UserRepository:
         _logging.exception("Failed to create user with credentials")
 
     async def create_user_with_credentials(
-            self,
-            db: AsyncSession,
-            email: str,
-            phone: str,
-            profile_type: str,
-            temp_password_hash: str,
-            temp_expires_at: datetime,
-            consents: Sequence[Tuple[ConsentType, datetime, str | None]],
-            first_name: str | None = None,
-            addresses: list[dict] | None = None,
-            last_name: str | None = None,
-            middle_name: str | None = None,
-            passport_id: str | None = None,
-            birth_date: date | None = None,
-            cognito_sub: str | None = None,
+        self,
+        db: AsyncSession,
+        email: str,
+        phone: str,
+        profile_type: str,
+        temp_password_hash: str,
+        temp_expires_at: datetime,
+        consents: Sequence[Tuple[ConsentType, datetime, str | None]],
+        first_name: str | None = None,
+        addresses: list[dict] | None = None,
+        last_name: str | None = None,
+        middle_name: str | None = None,
+        passport_id: str | None = None,
+        birth_date: date | None = None,
+        cognito_sub: str | None = None,
     ) -> User:
         try:
             user = await self._create_user_entities(
-                db, email, phone, profile_type,
-                temp_password_hash, temp_expires_at, consents, addresses,
-                first_name, last_name, middle_name, passport_id,
-                birth_date, cognito_sub,
+                db,
+                email,
+                phone,
+                profile_type,
+                temp_password_hash,
+                temp_expires_at,
+                consents,
+                addresses,
+                first_name,
+                last_name,
+                middle_name,
+                passport_id,
+                birth_date,
+                cognito_sub,
             )
             await self._commit_with_rollback(db)
             await db.refresh(user)
@@ -322,14 +336,10 @@ class UserRepository:
                 user_id=user_id,
                 address_type=db_value,
                 street=addr.get("street"),
-                house_number=(
-                    addr.get("house_number") or addr.get("houseNumber")
-                ),
+                house_number=(addr.get("house_number") or addr.get("houseNumber")),
                 apartment=addr.get("apartment"),
                 country=addr.get("country", "Poland"),
-                postal_code=(
-                    addr.get("postal_code") or addr.get("postalCode")
-                ),
+                postal_code=(addr.get("postal_code") or addr.get("postalCode")),
                 city=addr.get("city"),
             )
             db.add(addr_record)

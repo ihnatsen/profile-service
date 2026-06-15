@@ -1,20 +1,24 @@
-import pytest
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
+from app.api.services.auth_service import AuthService
 from app.core.exceptions.custom_exceptions import ValidationException
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
-from app.api.services.auth_service import AuthService
 
 
 def _username_exists():
     from botocore.exceptions import ClientError
+
     return ClientError(
         {"Error": {"Code": "UsernameExistsException", "Message": "User exists"}},
-        "AdminCreateUser"
+        "AdminCreateUser",
     )
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_raises_validation_when_no_orphan_recovery():
     """Default behaviour: existing Cognito user blocks creation with 409."""
@@ -36,20 +40,18 @@ async def test_create_user_raises_validation_when_no_orphan_recovery():
         patch("app.api.services.auth_service.validate_password"),
     ):
         with pytest.raises(ValidationException):
-            await AuthService.create_user_with_temporary_password(
-                "user@example.com"
-            )
+            await AuthService.create_user_with_temporary_password("user@example.com")
         mock_delete.assert_not_called()
 
 
-@pytest.mark.skip(reason="Temporarily skipped - auth service refactoring needs test updates")
+@pytest.mark.skip(
+    reason="Temporarily skipped - auth service refactoring needs test updates"
+)
 @pytest.mark.asyncio
 async def test_create_user_recovers_orphan_when_flag_enabled():
     """Sign-up path: delete the Cognito orphan and recreate."""
     create_calls = []
-    cognito_response = {
-        "User": {"Attributes": [{"Name": "sub", "Value": "sub-new"}]}
-    }
+    cognito_response = {"User": {"Attributes": [{"Name": "sub", "Value": "sub-new"}]}}
 
     async def _create(password, email):
         create_calls.append(email)

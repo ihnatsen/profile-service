@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from app.core.db.deps import get_db
 from app.accounts.schemas import AccountListResponse
 from app.accounts.service import account_service
+from app.core.db.deps import get_db
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
 

@@ -1,7 +1,8 @@
-import time
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
+
 from app.core.constants import COUNTDOWN_SECONDS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only

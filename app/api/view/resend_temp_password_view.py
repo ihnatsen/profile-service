@@ -1,24 +1,16 @@
-from starlette.status import HTTP_204_NO_CONTENT
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, Request
+from fastapi import APIRouter, Depends, Request, Response
+from starlette.status import HTTP_204_NO_CONTENT
 
-from app.api.helper.dependencies import (
-    get_resend_temp_password_service,
-)
-from app.api.services import (
-    resend_temp_password_service,
-)
-from app.api.schemas.resend_temp_password_schemas import (
-    request as resend_request,
-)
+from app.api.helper.dependencies import get_resend_temp_password_service
+from app.api.schemas.resend_temp_password_schemas import request as resend_request
+from app.api.services import resend_temp_password_service
 
 ResendTemporaryPasswordService = (
     resend_temp_password_service.ResendTemporaryPasswordService
 )
-ResendTemporaryPasswordRequest = (
-    resend_request.ResendTemporaryPasswordRequest
-)
+ResendTemporaryPasswordRequest = resend_request.ResendTemporaryPasswordRequest
 
 router = APIRouter(prefix="/auth", tags=["User"])
 

@@ -12,11 +12,11 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
+from app.core.exceptions.custom_exceptions import NotFoundException
 from app.profile.models import User
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.profile.services.profile_create_service import ProfileService
 from app.profile.services.user_delete_service import user_delete_service
-from app.core.exceptions.custom_exceptions import NotFoundException
 
 
 @pytest.mark.asyncio
@@ -32,7 +32,9 @@ async def test_sign_up_rolls_back_cognito_when_db_insert_fails():
 
     with (
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
-        patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
+        patch.object(
+            ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])
+        ),
         patch(
             "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),
@@ -69,9 +71,7 @@ async def test_sign_up_rolls_back_cognito_when_db_insert_fails():
         with pytest.raises(RuntimeError, match="db down"):
             await service.create_temporary_profile(payload, db)
 
-    mock_cognito_rollback.assert_awaited_once_with(
-        "new@example.com", "sub-abc"
-    )
+    mock_cognito_rollback.assert_awaited_once_with("new@example.com", "sub-abc")
 
 
 @pytest.mark.asyncio
@@ -88,7 +88,9 @@ async def test_sign_up_rejects_duplicate_cognito_sub_before_db_insert():
 
     with (
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
-        patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
+        patch.object(
+            ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])
+        ),
         patch(
             "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),
@@ -146,7 +148,9 @@ async def test_sign_up_does_not_rollback_cognito_on_http_409_from_db():
 
     with (
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
-        patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
+        patch.object(
+            ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])
+        ),
         patch(
             "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),

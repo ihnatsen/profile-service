@@ -1,6 +1,7 @@
 # ============ Error Constants ============
 class ErrorConstants:
     """Constants for error messages to avoid duplication"""
+
     VALIDATION_FAILS = "Validation fails"
     POSTAL_CODE_MISMATCH = "validation.postalCode.mismatch"
     INVALID_POSTAL_CODE = "Invalid postal code for this city"
@@ -14,6 +15,7 @@ class ErrorConstants:
 # ============ Redis Key Constants ============
 class RedisKeyConstants:
     """Constants for Redis key patterns"""
+
     REGISTRATION_ADDRESS_KEY = "registration:{}:address"
     OTP_KEY_PATTERN = "otp:{}"
     OTP_LOCK_KEY_PATTERN = "otp:lock:{}"
@@ -23,6 +25,7 @@ class RedisKeyConstants:
 # ============ Route Constants ============
 class RouteConstants:
     """Constants for route paths"""
+
     ADDRESS_REGISTRATION_PATH = "/registration/address"
     AUTH_SIGN_IN_PATH = "/auth/sign-in"
     AUTH_SIGN_UP_PATH = "/auth/sign-up"
@@ -33,6 +36,7 @@ class RouteConstants:
 # ============ HTTP Status Constants ============
 class HttpStatusConstants:
     """HTTP status codes for tests"""
+
     OK = 200
     CREATED = 201
     BAD_REQUEST = 400
@@ -47,6 +51,7 @@ class HttpStatusConstants:
 # ============ Test Data Constants ============
 class TestDataConstants:
     """Common test data values"""
+
     TEST_EMAIL = "user@example.com"
     TEST_PHONE = "+48123456789"
     VALID_POSTAL_CODE = "00-001"
