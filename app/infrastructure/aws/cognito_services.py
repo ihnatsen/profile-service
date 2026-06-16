@@ -163,18 +163,38 @@ def _delete_by_pool_usernames(usernames: list[str], identifier: str) -> bool:
     return True
 
 
+def _is_access_denied(exc: ClientError) -> bool:
+    code = exc.response.get("Error", {}).get("Code", "")
+    return code in ("AccessDeniedException", "AccessDenied")
+
+
 def _find_pool_usernames_by_email(identifier: str) -> list[str]:
-    pool_usernames: list[str] = []
-    paginator = client.get_paginator("list_users")
-    for page in paginator.paginate(
-        UserPoolId=user_pool_id,
-        Filter=f'email = "{identifier}"',
-    ):
-        for user in page.get("Users", []):
-            pool_username = user.get("Username")
-            if pool_username:
-                pool_usernames.append(pool_username)
-    return pool_usernames
+    """Return Cognito pool usernames matching ``identifier`` email.
+
+    When ``ListUsers`` is denied (common on ECS task roles with only
+    ``AdminDeleteUser``), treat as no matches so callers can proceed after
+    direct username deletes already returned not-found.
+    """
+    try:
+        pool_usernames: list[str] = []
+        paginator = client.get_paginator("list_users")
+        for page in paginator.paginate(
+            UserPoolId=user_pool_id,
+            Filter=f'email = "{identifier}"',
+        ):
+            for user in page.get("Users", []):
+                pool_username = user.get("Username")
+                if pool_username:
+                    pool_usernames.append(pool_username)
+        return pool_usernames
+    except ClientError as exc:
+        if _is_access_denied(exc):
+            logger.warning(
+                "ListUsers denied for %s; skipping email lookup fallback",
+                identifier,
+            )
+            return []
+        raise
 
 
 def _try_delete_by_username(username: str) -> bool:
