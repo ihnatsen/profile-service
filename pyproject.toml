@@ -57,4 +57,4 @@ dev = [
 ]
 [tool.ruff]
 [tool.ruff.lint.per-file-ignores]
-"app/tests/*" = ["E402"]
+"tests/*" = ["E402"]

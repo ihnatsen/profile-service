@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.db.database import async_session_local
 from app.core.enums.profile_enums import ProfileType
 from app.profile.models import AuthCredential, User
-from app.profile.services.user_delete_service import user_delete_service
+from app.services.profile.user_delete_service import user_delete_service
 
 logger = logging.getLogger(__name__)
 

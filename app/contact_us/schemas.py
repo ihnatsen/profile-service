@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.profile.helpers.contact_info_validators import validate_email
+from app.core.validators.profile.contact_info_validators import validate_email
 
 
 class ContactUsInfoResponse(BaseModel):

@@ -3,10 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, Request
 
-from app.api.helper.dependencies import (
+from app.api.deps.dependencies import (
     get_resend_temp_password_service,
 )
-from app.api.services import (
+from app.services.api import (
     resend_temp_password_service,
 )
 from app.api.schemas.resend_temp_password_schemas import (

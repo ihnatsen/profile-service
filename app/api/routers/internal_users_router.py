@@ -7,7 +7,7 @@ from starlette import status
 
 from app.api.deps.admin_auth import verify_admin_api_key
 from app.core.db.deps import get_db
-from app.profile.services.user_delete_service import user_delete_service
+from app.services.profile.user_delete_service import user_delete_service
 
 router = APIRouter(
     prefix="/internal/users",

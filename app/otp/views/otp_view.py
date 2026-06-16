@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends
 from starlette import status
 from starlette.responses import JSONResponse
 from redis.asyncio import Redis
-from app.otp.exceptions import (
+from app.core.exceptions.otp_exceptions import (
     OTPNotFoundError,
     OTPInvalidError,
     OTPStorageError,
     OTPEmailSendError,
     OTPLockedError,
 )
-from app.captcha.exceptions import (
+from app.core.exceptions.captcha_exceptions import (
     CaptchaInvalidError,
     CaptchaNetworkError,
     CaptchaTimeoutError,
@@ -24,7 +24,7 @@ from app.core.exceptions.custom_exceptions import (
 )
 from app.otp.helpers.get_redis import get_redis
 from app.otp.schemas.request import OTPValidateRequest, OTPGenerateRequest
-from app.otp.services.otp_service import OTPService
+from app.services.otp.otp_service import OTPService
 from app.core.utils import blocked_until
 
 
