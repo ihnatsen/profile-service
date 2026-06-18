@@ -18,6 +18,7 @@ from app.core.exceptions.custom_exceptions import NotFoundException
 from app.core.error_handling.error_helpers import convert_details
 from app.core.mappers.error import validation_exception_handler
 from app.auth.schemas.response import FieldError
+from app.tests.factories.factories import UserFactory
 
 
 @pytest.fixture
@@ -38,7 +39,7 @@ def repo(mock_db):
 
 async def test_get_by_email_returns_user(repo, mock_db):
     """Should return the user object when a matching email is found."""
-    fake_user = MagicMock()
+    fake_user = UserFactory.build()
     result = MagicMock()
     result.scalar_one_or_none.return_value = fake_user
     mock_db.execute = AsyncMock(return_value=result)
@@ -71,7 +72,7 @@ async def test_update_temporary_password_raises_not_found_when_user_missing(repo
 
 async def test_update_temporary_password_creates_credential_when_missing(repo, mock_db):
     """Should create a new credential record when none exists for the user."""
-    fake_user = MagicMock()
+    fake_user = UserFactory.build()
     mock_db.get = AsyncMock(return_value=fake_user)
 
     result = MagicMock()
@@ -91,7 +92,7 @@ async def test_update_temporary_password_creates_credential_when_missing(repo, m
 
 async def test_update_temporary_password_updates_existing_credential(repo, mock_db):
     """Should update the existing credential in place without adding a new record."""
-    fake_user = MagicMock()
+    fake_user = UserFactory.build()
     mock_db.get = AsyncMock(return_value=fake_user)
 
     existing_cred = MagicMock()

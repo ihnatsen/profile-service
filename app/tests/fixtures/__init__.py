@@ -30,7 +30,6 @@ from .http_fixtures import (
     exception_handlers,
 )
 from .test_data_fixtures import (
-    entity_factory,
     mock_account,
     mock_card,
     sample_user_data,
@@ -64,7 +63,6 @@ __all__ = [
     'mock_response',
     'mock_request',
     'exception_handlers',
-    'entity_factory',
     'mock_account',
     'mock_card',
     'sample_user_data',

@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.profile.services.user_repository_service import UserRepository
 from app.core.enums.profile_enums import ConsentType, AddressType
+from app.tests.factories.factories import UserFactory
 
 
 @pytest.fixture
@@ -45,7 +46,7 @@ def _make_consents(*types):
 
 async def test_find_by_email_returns_user(repo, mock_db):
     """Should return the user object when a matching email is found."""
-    fake_user = MagicMock()
+    fake_user = UserFactory.build()
     result_mock = MagicMock()
     result_mock.scalar_one_or_none.return_value = fake_user
     mock_db.execute = AsyncMock(return_value=result_mock)

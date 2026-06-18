@@ -3,19 +3,19 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.accounts.models import Account
 from app.accounts.schemas import (
     AccountListResponse,
     AccountResponse,
 )
 from app.accounts.service import AccountService
+from app.tests.factories.factories import AccountFactory
 
 service = AccountService()
 
 
 @pytest.mark.asyncio
 async def test_get_accounts_returns_accounts():
-    mock_account = Account(
+    mock_account = AccountFactory.build(
         name="Main Account",
         product_name="Savings",
         status="ACTIVE",
@@ -118,7 +118,7 @@ def test_account_list_response_schema():
 
 
 def test_account_model_fields():
-    account = Account(
+    account = AccountFactory.build(
         user_id=1,
         name="Main",
         product_name="Savings",
