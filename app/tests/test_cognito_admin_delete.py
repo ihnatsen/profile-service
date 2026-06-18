@@ -7,8 +7,8 @@ from botocore.exceptions import ClientError
 
 from app.enums.user_enums import UserErrorCode
 from app.infrastructure.aws import cognito_services
-from app.profile.models import User
 from app.profile.services.user_delete_service import user_delete_service
+from app.tests.factories.factories import UserFactory
 
 
 def _client_error(code: str, operation: str = "Test") -> ClientError:
@@ -58,9 +58,7 @@ def test_admin_delete_user_list_users_other_errors_still_raise():
 @pytest.mark.asyncio
 async def test_delete_cognito_for_user_safe_succeeds_when_list_users_denied():
     """Cleanup may remove RDS rows when Cognito user is already gone."""
-    user = User()
-    user.email = "orphan@example.com"
-    user.cognito_sub = "sub-orphan"
+    user = UserFactory.build(email="orphan@example.com", cognito_sub="sub-orphan")
 
     with patch(
         "app.profile.services.user_delete_service.AuthService.admin_delete_user",

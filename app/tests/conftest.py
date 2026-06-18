@@ -51,7 +51,6 @@ from fixtures.auth_fixtures import (
     mock_redis_client,
 )
 from fixtures.test_data_fixtures import (
-    entity_factory,
     mock_account,
     mock_card,
     sample_user_data,
@@ -60,8 +59,20 @@ from fixtures.test_data_fixtures import (
     billing_address_data,
     complete_address_info,
 )
+from app.tests.factories.factories import (
+    UserFactory,
+    AuthCredentialFactory,
+    AddressFactory,
+    ConsentFactory,
+    AccountFactory,
+)
 
 __all__ = [
+    'UserFactory',
+    'AuthCredentialFactory',
+    'AddressFactory',
+    'ConsentFactory',
+    'AccountFactory',
     'ErrorConstants',
     'RedisKeyConstants',
     'RouteConstants',
@@ -77,7 +88,6 @@ __all__ = [
     'mock_cognito_service',
     'username_exists_error',
     'mock_redis_client',
-    'entity_factory',
     'mock_account',
     'mock_card',
     'sample_user_data',
