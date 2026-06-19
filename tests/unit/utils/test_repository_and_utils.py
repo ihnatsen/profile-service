@@ -18,7 +18,7 @@ from app.core.exceptions.custom_exceptions import NotFoundException
 from app.core.error_handling.error_helpers import convert_details
 from app.core.mappers.error import validation_exception_handler
 from app.auth.schemas.response import FieldError
-from app.tests.factories.factories import UserFactory
+from tests.factories.factories import UserFactory
 
 
 @pytest.fixture

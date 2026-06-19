@@ -8,7 +8,7 @@ from app.accounts.schemas import (
     AccountResponse,
 )
 from app.services.accounts.service import AccountService
-from app.tests.factories.factories import AccountFactory
+from tests.factories.factories import AccountFactory
 
 service = AccountService()
 

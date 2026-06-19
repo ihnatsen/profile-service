@@ -1,6 +1,6 @@
 import pytest
 
-from app.tests.factories.factories import (
+from tests.factories.factories import (
     UserFactory,
     AddressFactory,
     AccountDictFactory,

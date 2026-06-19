@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.services.profile.user_repository_service import UserRepository
 from app.core.enums.profile_enums import ConsentType, AddressType
-from app.tests.factories.factories import UserFactory
+from tests.factories.factories import UserFactory
 
 
 @pytest.fixture

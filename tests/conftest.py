@@ -59,7 +59,7 @@ from fixtures.test_data_fixtures import (
     billing_address_data,
     complete_address_info,
 )
-from app.tests.factories.factories import (
+from tests.factories.factories import (
     UserFactory,
     AuthCredentialFactory,
     AddressFactory,

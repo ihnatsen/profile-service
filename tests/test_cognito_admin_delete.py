@@ -8,7 +8,7 @@ from botocore.exceptions import ClientError
 from app.core.enums.user_enums import UserErrorCode
 from app.infrastructure.aws import cognito_services
 from app.services.profile.user_delete_service import user_delete_service
-from app.tests.factories.factories import UserFactory
+from tests.factories.factories import UserFactory
 
 
 def _client_error(code: str, operation: str = "Test") -> ClientError:
