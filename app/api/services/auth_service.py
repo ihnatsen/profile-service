@@ -238,14 +238,16 @@ class AuthService:
         try:
             block_key = f"user:{email}:signin:blocked"
             is_blocked = await redis.exists(block_key)
-            if not is_blocked:
-                return
-            ttl = await redis.ttl(block_key)
-            minutes = (ttl + 59) // 60
-            AuthService._raise_unauthorized(
-                ErrorField.CREDENTIALS,
-                f"Too many failed attempts. Try again after {minutes} minutes.",
-            )
+            if is_blocked:
+                ttl = await redis.ttl(block_key)
+                minutes = (ttl + 59) // 60
+                AuthService._raise_unauthorized(
+                    ErrorField.CREDENTIALS,
+                    f"Too many failed attempts. Try again after {minutes} minutes.",
+                )
+        except UnauthorizedException:
+            # Re-raise UnauthorizedException - don't swallow it
+            raise
         except Exception as e:
             logger.warning(f"Redis error in rate limiting: {e}. Skipping check.")
             return
@@ -279,8 +281,12 @@ class AuthService:
             AuthService._raise_unauthorized(
                 ErrorField.CREDENTIALS, "Incorrect email or password"
             )
+        except AppException:
+            raise
+        except UnauthorizedException:
+            raise
         except Exception as e:
-            logger.warning(f"Redis error handling failed signin: {e}. Skipping.")
+            logger.warning(f"Redis error handling failed signin: {e}. Falling back to default.")
             AuthService._raise_unauthorized(
                 ErrorField.CREDENTIALS, "Incorrect email or password"
             )

@@ -21,6 +21,8 @@ def _make_redis_mock(*, is_blocked=False, attempts=1, ttl=900):
     redis_mock.expire = AsyncMock()
     redis_mock.set = AsyncMock()
     redis_mock.delete = AsyncMock()
+    # Make ping work
+    redis_mock.ping = AsyncMock(return_value=True)
     return redis_mock
 
 
