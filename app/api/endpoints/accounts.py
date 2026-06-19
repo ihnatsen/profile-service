@@ -12,6 +12,8 @@ from app.accounts.service import account_service
 
 logger = logging.getLogger(__name__)
 
+# IMPORTANT: Use the exact scheme name from the aggregated OpenAPI
+# Based on your OpenAPI, it's "profile_service_HTTPBearer"
 security = HTTPBearer(scheme_name="profile_service_HTTPBearer")
 
 router = APIRouter(
@@ -24,17 +26,18 @@ router = APIRouter(
     "/{user_id}",
     response_model=AccountListResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Security(security)],
+    dependencies=[Security(security)],  # Tells Swagger to send the token
 )
 async def get_accounts(
     user_id: UUID,
     limit: int = Query(10, ge=1, le=50),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
-    credentials: HTTPAuthorizationCredentials = Security(security),  # Validates the token
+    credentials: HTTPAuthorizationCredentials = Security(security),  # Validates token
 ):
     logger.info(f"🔍 accounts endpoint called with user_id: {user_id}")
-    logger.info(f"✅ Token received: {credentials.credentials[:20]}...")
+    if credentials:
+        logger.info(f"✅ Token received: {credentials.credentials[:20]}...")
     
     result = await account_service.get_accounts(
         db=db,
