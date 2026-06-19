@@ -1,7 +1,7 @@
 import asyncio
 from typing import Any
 
-from app.otp.services.email_service import email_service
+from app.services.otp.email_service import email_service
 
 
 async def async_send_email(

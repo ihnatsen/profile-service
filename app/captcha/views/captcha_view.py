@@ -3,11 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from httpx import HTTPError, TimeoutException  # type: ignore[import]
 
-from app.captcha.exceptions import CaptchaServiceError, CaptchaInvalidError
-from app.captcha.helpers.deps import get_captcha_service
+from app.core.exceptions.captcha_exceptions import CaptchaServiceError, CaptchaInvalidError
+from app.core.validators.captcha.deps import get_captcha_service
 from app.captcha.schemas.request import CaptchaValidationRequest
 from app.captcha.schemas.response import CaptchaValidationResponse
-from app.captcha.services.captcha_service import CaptchaService
+from app.services.captcha.captcha_service import CaptchaService
 
 router = APIRouter(prefix="/captcha", tags=["CAPTCHA"])
 

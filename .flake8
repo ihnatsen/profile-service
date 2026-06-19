@@ -3,3 +3,5 @@ extend-ignore = ANN001 ANN002 ANN003 ANN102 ANN101 ANN201
 max-complexity = 25
 max-line-length = 120
 exclude = .venv
+per-file-ignores =
+    app/tests/*.py: E402

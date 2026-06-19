@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.helper.dependencies import CurrentUser, get_current_user
+from app.api.deps.dependencies import CurrentUser, get_current_user
 from app.api.schemas.product_schemas import ProductsResponse
-from app.api.services.card_service import ProductService
+from app.services.api.card_service import ProductService
 
 router = APIRouter(prefix="/products", tags=["products"])
 

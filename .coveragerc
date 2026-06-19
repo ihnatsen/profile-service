@@ -2,7 +2,6 @@
 source = app
 omit =
     alembic/*
-    app/tests/*
     tests/*
     .venv/*
     venv/*
@@ -11,7 +10,6 @@ omit =
 [report]
 omit =
     alembic/*
-    app/tests/*
     tests/*
     .venv/*
     venv/*

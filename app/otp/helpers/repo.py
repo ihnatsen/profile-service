@@ -2,7 +2,7 @@ from app.logger import logger
 from redis.asyncio import Redis
 from redis import RedisError
 
-from app.otp.exceptions import OTPStorageError
+from app.core.exceptions.otp_exceptions import OTPStorageError
 
 
 class OTPRepo:
