@@ -5,9 +5,9 @@ Revises: 0011_add_user_personal_fields
 Create Date: 2026-03-03 12:30:00.000000
 """
 
+from alembic import op
 import sqlalchemy as sa
 
-from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "0012_add_updated_at_to_users"

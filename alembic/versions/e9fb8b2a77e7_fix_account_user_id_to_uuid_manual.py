@@ -5,23 +5,20 @@ Revises: cebeafb555fc
 Create Date: 2026-01-05 19:30:00.000000
 
 """
-
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = "e9fb8b2a77e7"
-down_revision = "cebeafb555fc"
+revision = 'e9fb8b2a77e7'
+down_revision = 'cebeafb555fc'
 branch_labels = None
 depends_on = None
-
 
 def upgrade():
     # Drop foreign key if it exists
     op.execute("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_user_id_fkey")
-
+    
     # First, check what kind of data we have
-    op.execute(
-        """
+    op.execute("""
         DO $$
         DECLARE
             column_type text;
@@ -32,13 +29,11 @@ def upgrade():
             
             RAISE NOTICE 'Current user_id column type: %', column_type;
         END $$;
-    """
-    )
-
+    """)
+    
     # Convert to text first, then to UUID
     # This handles both integer IDs and existing UUID strings
-    op.execute(
-        """
+    op.execute("""
         ALTER TABLE accounts 
         ALTER COLUMN user_id TYPE UUID 
         USING (
@@ -54,32 +49,24 @@ def upgrade():
                     (LPAD(REGEXP_REPLACE(user_id::TEXT, '[^0-9]', '', 'g'), 32, '0'))::UUID
             END
         )
-    """
-    )
-
+    """)
+    
     # Re-add the foreign key constraint
-    op.execute(
-        """
+    op.execute("""
         ALTER TABLE accounts 
         ADD CONSTRAINT accounts_user_id_fkey 
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    """
-    )
-
+    """)
 
 def downgrade():
     op.execute("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_user_id_fkey")
-    op.execute(
-        """
+    op.execute("""
         ALTER TABLE accounts 
         ALTER COLUMN user_id TYPE INTEGER 
         USING (user_id::TEXT)::INTEGER
-    """
-    )
-    op.execute(
-        """
+    """)
+    op.execute("""
         ALTER TABLE accounts 
         ADD CONSTRAINT accounts_user_id_fkey 
         FOREIGN KEY (user_id) REFERENCES users(id)
-    """
-    )
+    """)

@@ -5,9 +5,9 @@ Revises: rev002
 Create Date: 2026-02-11 16:40:00.000000
 """
 
+from alembic import op
 import sqlalchemy as sa
 
-from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "rev001"
@@ -46,7 +46,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Downgrade back to integer id is destructive; keep placeholder columns
-    op.add_column("auth_credentials", sa.Column("id_old", sa.Integer(), nullable=True))
+    op.add_column(
+        "auth_credentials", sa.Column("id_old", sa.Integer(), nullable=True)
+    )
     # Note: we won't try to convert UUID back to integer automatically
     op.drop_constraint("auth_credentials_pkey", "auth_credentials", type_="primary")
     op.alter_column("auth_credentials", "id", new_column_name="id_uuid")

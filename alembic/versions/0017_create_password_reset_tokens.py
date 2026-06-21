@@ -6,7 +6,6 @@ Create Date: 2026-04-22 00:00:00.000000
 """
 
 import sqlalchemy as sa
-
 from alembic import op
 
 revision = "0017_password_reset_tokens"
@@ -30,12 +29,8 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
-    op.create_index(
-        "ix_password_reset_tokens_token", "password_reset_tokens", ["token"]
-    )
-    op.create_index(
-        "ix_password_reset_tokens_email", "password_reset_tokens", ["email"]
-    )
+    op.create_index("ix_password_reset_tokens_token", "password_reset_tokens", ["token"])
+    op.create_index("ix_password_reset_tokens_email", "password_reset_tokens", ["email"])
 
 
 def downgrade() -> None:
