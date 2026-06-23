@@ -2,7 +2,7 @@ from fastapi import APIRouter, Body
 from starlette import status
 from app.api.schemas.user_address_schema import AddressInfo
 from app.api.schemas.user_response_schema import AddressSubmitResponse
-from app.services.api.user_address_service import validate_and_save_address
+from app.api.services.user_address_service import validate_and_save_address
 
 router = APIRouter(prefix="/registration")
 

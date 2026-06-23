@@ -5,13 +5,13 @@ from starlette import status
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contact_us_constants import BANK_CONTACT_INFO
+from app.contact_us.constants import BANK_CONTACT_INFO
 from app.contact_us.schemas import (
     ContactUsInfoResponse,
     CreateInquiryRequest,
     CreateInquiryResponse,
 )
-from app.services.contact_us.service import contact_us_service
+from app.contact_us.service import contact_us_service
 from app.core.config import settings
 from app.core.db.deps import get_db
 

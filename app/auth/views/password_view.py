@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Body, Depends
 
-from app.core.validators.auth.dependencies import get_cognito_service, get_profile_service
-from app.core.validators.auth.password_validator import validate_password
+from app.auth.helpers.dependencies import get_cognito_service, get_profile_service
+from app.auth.helpers.password_validator import validate_password
 from app.auth.schemas.base import ForgotPasswordSchema, TokenPasswordResetSchema
 from app.auth.schemas.response import SuccessMessageResponse
-from app.services.auth.cognito_service import CognitoService
-from app.services.auth.forgot_password_service import ForgotPasswordService
+from app.auth.services.cognito_service import CognitoService
+from app.auth.services.forgot_password_service import ForgotPasswordService
 from app.core.db.database import async_session_local
-from app.services.profile.profile_create_service import ProfileService
+from app.profile.services.profile_create_service import ProfileService
 
 router = APIRouter(prefix="/auth/password/recovery", tags=["Authentication"])
 
