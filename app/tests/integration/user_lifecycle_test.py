@@ -14,8 +14,8 @@ from fastapi import HTTPException
 
 from app.profile.models import User
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
-from app.services.profile.profile_create_service import ProfileService
-from app.services.profile.user_delete_service import user_delete_service
+from app.profile.services.profile_create_service import ProfileService
+from app.profile.services.user_delete_service import user_delete_service
 from app.core.exceptions.custom_exceptions import NotFoundException
 
 
@@ -34,19 +34,19 @@ async def test_sign_up_rolls_back_cognito_when_db_insert_fails():
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
         patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_email",
+            "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),
         ),
         patch(
-            "app.services.profile.profile_create_service.passport_exists",
+            "app.profile.services.profile_create_service.passport_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.phone_exists",
+            "app.profile.services.profile_create_service.phone_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.create_user_with_temporary_password",
+            "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new=AsyncMock(
                 return_value=CognitoUserCreated(
                     temporary_password="temp-pass", cognito_sub="sub-abc"
@@ -54,15 +54,15 @@ async def test_sign_up_rolls_back_cognito_when_db_insert_fails():
             ),
         ),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_cognito_sub",
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
             new=AsyncMock(return_value=None),
         ),
         patch(
-            "app.services.profile.profile_create_service.user_repository.create_user_with_credentials",
+            "app.profile.services.profile_create_service.user_repository.create_user_with_credentials",
             new=AsyncMock(side_effect=RuntimeError("db down")),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.admin_delete_user",
+            "app.profile.services.profile_create_service.AuthService.admin_delete_user",
             new_callable=AsyncMock,
         ) as mock_cognito_rollback,
     ):
@@ -90,19 +90,19 @@ async def test_sign_up_rejects_duplicate_cognito_sub_before_db_insert():
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
         patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_email",
+            "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),
         ),
         patch(
-            "app.services.profile.profile_create_service.passport_exists",
+            "app.profile.services.profile_create_service.passport_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.phone_exists",
+            "app.profile.services.profile_create_service.phone_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.create_user_with_temporary_password",
+            "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new=AsyncMock(
                 return_value=CognitoUserCreated(
                     temporary_password="temp-pass", cognito_sub="taken-sub"
@@ -110,15 +110,15 @@ async def test_sign_up_rejects_duplicate_cognito_sub_before_db_insert():
             ),
         ),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_cognito_sub",
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
             new=AsyncMock(return_value=other),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.admin_delete_user",
+            "app.profile.services.profile_create_service.AuthService.admin_delete_user",
             new_callable=AsyncMock,
         ) as mock_rollback,
         patch(
-            "app.services.profile.profile_create_service.user_repository.create_user_with_credentials",
+            "app.profile.services.profile_create_service.user_repository.create_user_with_credentials",
             new=AsyncMock(),
         ) as mock_create,
     ):
@@ -148,19 +148,19 @@ async def test_sign_up_does_not_rollback_cognito_on_http_409_from_db():
         patch.object(ProfileService, "_prepare_consents", return_value=[]),
         patch.object(ProfileService, "_prepare_addresses", new=AsyncMock(return_value=[])),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_email",
+            "app.profile.services.profile_create_service.user_repository.find_by_email",
             new=AsyncMock(return_value=None),
         ),
         patch(
-            "app.services.profile.profile_create_service.passport_exists",
+            "app.profile.services.profile_create_service.passport_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.phone_exists",
+            "app.profile.services.profile_create_service.phone_exists",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.create_user_with_temporary_password",
+            "app.profile.services.profile_create_service.AuthService.create_user_with_temporary_password",
             new=AsyncMock(
                 return_value=CognitoUserCreated(
                     temporary_password="temp-pass", cognito_sub="sub-abc"
@@ -168,15 +168,15 @@ async def test_sign_up_does_not_rollback_cognito_on_http_409_from_db():
             ),
         ),
         patch(
-            "app.services.profile.profile_create_service.user_repository.find_by_cognito_sub",
+            "app.profile.services.profile_create_service.user_repository.find_by_cognito_sub",
             new=AsyncMock(return_value=None),
         ),
         patch(
-            "app.services.profile.profile_create_service.user_repository.create_user_with_credentials",
+            "app.profile.services.profile_create_service.user_repository.create_user_with_credentials",
             new=AsyncMock(side_effect=conflict),
         ),
         patch(
-            "app.services.profile.profile_create_service.AuthService.admin_delete_user",
+            "app.profile.services.profile_create_service.AuthService.admin_delete_user",
             new_callable=AsyncMock,
         ) as mock_rollback,
     ):
@@ -191,7 +191,7 @@ async def test_sign_up_does_not_rollback_cognito_on_http_409_from_db():
 async def test_delete_user_not_found_raises_not_found_exception():
     db = AsyncMock()
     with patch(
-        "app.services.profile.user_delete_service.user_repository.find_by_email",
+        "app.profile.services.user_delete_service.user_repository.find_by_email",
         new=AsyncMock(return_value=None),
     ):
         with pytest.raises(NotFoundException):
@@ -211,7 +211,7 @@ async def test_delete_cognito_before_db():
 
     with (
         patch(
-            "app.services.profile.user_delete_service.user_repository.find_by_email",
+            "app.profile.services.user_delete_service.user_repository.find_by_email",
             new=AsyncMock(return_value=user),
         ),
         patch.object(
@@ -238,7 +238,7 @@ async def test_delete_still_removes_db_when_cognito_already_gone():
 
     with (
         patch(
-            "app.services.profile.user_delete_service.user_repository.find_by_email",
+            "app.profile.services.user_delete_service.user_repository.find_by_email",
             new=AsyncMock(return_value=user),
         ),
         patch.object(

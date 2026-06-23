@@ -113,7 +113,7 @@ async def test_delete_expired_temporary_users_deletes_rds_when_cognito_absent():
     with (
         patch("app.tasks.cleanup.async_session_local", return_value=mock_session),
         patch(
-            "app.services.profile.user_delete_service.AuthService.admin_delete_user",
+            "app.profile.services.user_delete_service.AuthService.admin_delete_user",
             return_value=False,
         ),
     ):

@@ -15,7 +15,6 @@ from app.tests.tests.helpers.error_builders import (
 
 
 class TestPostalCodeValidation:
-    
     @pytest.mark.asyncio
     async def test_validate_postal_matches_city_returns_postal_mismatch_for_city_postal_pair(
         self, monkeypatch, fake_db_session
@@ -78,7 +77,6 @@ class TestPostalCodeValidation:
 
 
 class TestValidateAndSaveAddress:
-    
     @pytest.mark.asyncio
     async def test_validate_and_save_address_uses_postal_code_field_for_mismatch(
         self, monkeypatch, complete_address_info
@@ -115,7 +113,6 @@ class TestValidateAndSaveAddress:
             "validate_postal_matches_city",
             _no_error,
         )
-        
         body = AddressInfo.model_validate(complete_address_info())
 
         await user_address_service.validate_and_save_address(body)
@@ -140,7 +137,6 @@ class TestValidateAndSaveAddress:
             "validate_postal_matches_city",
             _raise_on_billing,
         )
-        
         body = AddressInfo.model_validate(
             complete_address_info(
                 registration_data=valid_address_data,
@@ -157,7 +153,6 @@ class TestValidateAndSaveAddress:
 
 
 class TestHTTPExceptionHandler:
-    
     @pytest.mark.asyncio
     async def test_http_exception_handler_unwraps_structured_payload(
         self, exception_handlers, mock_request
@@ -190,7 +185,6 @@ class TestHTTPExceptionHandler:
 
 
 class TestRequestValidationHandler:
-    
     @pytest.mark.asyncio
     async def test_request_validation_handler_returns_frontend_friendly_city_payload(
         self, exception_handlers, mock_request
@@ -225,7 +219,6 @@ class TestRequestValidationHandler:
 
 
 class TestTempAddressRedisOperations:
-    
     @pytest.mark.asyncio
     async def test_save_temp_address_stores_data_in_redis(
         self, monkeypatch, mock_redis_client, complete_address_info

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.services.api import resend_temp_password_service as service_module
+from app.api.services import resend_temp_password_service as service_module
 
 
 @pytest.mark.asyncio

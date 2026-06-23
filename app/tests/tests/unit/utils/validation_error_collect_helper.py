@@ -12,14 +12,11 @@ def collect_field_errors(func: Callable, value: Any) -> List[FieldValidationErro
     """
     Run validator and return the *list* of FieldValidationError objects
     produced by the collector.
-    
     Args:
         func: The validator function to test
         value: The value to pass to the validator
-        
     Returns:
         List of FieldValidationError objects
-        
     Example:
         errors = collect_field_errors(validate_email, "invalid-email")
         assert len(errors) == 1
@@ -42,11 +39,9 @@ def collect_field_errors(func: Callable, value: Any) -> List[FieldValidationErro
 def collect_multiple_field_errors(func: Callable, value: Any) -> List[FieldValidationError]:
     """
     Collect multiple field validation errors from a validator.
-    
     Args:
         func: The validator function that may raise multiple errors
         value: The value to pass to the validator
-        
     Returns:
         List of FieldValidationError objects
     """
@@ -63,10 +58,8 @@ def get_field_error_messages(errors: List[FieldValidationError]) -> Dict[str, Li
     """
     Convert a list of FieldValidationError objects to a dictionary
     mapping field names to error messages.
-    
     Args:
         errors: List of FieldValidationError objects
-        
     Returns:
         Dictionary with field names as keys and list of error messages as values
     """
@@ -74,22 +67,18 @@ def get_field_error_messages(errors: List[FieldValidationError]) -> Dict[str, Li
     for error in errors:
         field = getattr(error, 'field', 'unknown')
         message = getattr(error, 'message', str(error))
-        
         if field not in result:
             result[field] = []
         result[field].append(message)
-    
     return result
 
-
-def assert_field_error(
+def assert_field_error (
     errors: List[FieldValidationError], 
-    expected_field: str, 
+    expected_field: str,  
     expected_message: Optional[str] = None
 ) -> None:
     """
     Assert that a specific field error exists in the list.
-    
     Args:
         errors: List of FieldValidationError objects
         expected_field: The field name to look for
@@ -105,5 +94,4 @@ def assert_field_error(
                 assert expected_message in message, \
                     f"Expected message '{expected_message}' not found in '{message}'"
             break
-    
     assert found, f"Field error for '{expected_field}' not found"
