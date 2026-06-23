@@ -1,6 +1,6 @@
 from pydantic import EmailStr, field_validator, Field
 from app.auth.schemas.base import CamelModel
-from app.core.validators.profile.contact_info_validators import validate_email
+from app.profile.helpers.contact_info_validators import validate_email
 
 
 class ResendTemporaryPasswordRequest(CamelModel):

@@ -18,12 +18,12 @@ from app.auth.schemas.base import CamelModel
 from app.profile.schemas.profile_agreement.base import ConsentBase
 
 # Import existing validators so they run at Pydantic parsing time
-from app.core.validators.profile.personal_info_validators import (
+from app.profile.helpers.personal_info_validators import (
     validate_name,
     validate_passport,
     validate_birth_date,
 )
-from app.core.validators.profile.contact_info_validators import (
+from app.profile.helpers.contact_info_validators import (
     validate_email,
     validate_phone,
 )

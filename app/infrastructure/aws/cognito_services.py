@@ -12,7 +12,7 @@ from app.infrastructure.aws.cognito_client import get_cognito_client
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import EmailStr
-from app.core.enums.user_enums import (
+from app.enums.user_enums import (
     MessageAction,
     ChallengeName,
     AuthFlow,

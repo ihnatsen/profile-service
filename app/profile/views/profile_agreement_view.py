@@ -7,7 +7,7 @@ from app.profile.schemas.profile_agreement import (
     CreateProfileRequest,
     CreateProfileResponse,
 )
-from app.services.profile.profile_create_service import profile_service
+from app.profile.services.profile_create_service import profile_service
 
 
 router = APIRouter(prefix="/auth")

@@ -1,6 +1,6 @@
 from pydantic import field_validator
 from typing import Optional
-from app.core.validators.profile.personal_info_validators import (
+from app.profile.helpers.personal_info_validators import (
     validate_birth_date,
     validate_name,
     validate_passport,

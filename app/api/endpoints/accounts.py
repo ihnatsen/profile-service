@@ -8,7 +8,7 @@ from starlette import status
 
 from app.core.db.deps import get_db
 from app.accounts.schemas import AccountListResponse
-from app.services.accounts.service import account_service
+from app.accounts.service import account_service
 
 logger = logging.getLogger(__name__)
 
