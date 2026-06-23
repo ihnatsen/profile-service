@@ -2,11 +2,11 @@ from typing import cast
 from uuid import UUID
 
 from fastapi import Response, status, HTTPException
-from app.services.api.auth_service import AuthService
+from app.api.services.auth_service import AuthService
 from app.core.db.database import async_session_local
 from app.core.exceptions.custom_exceptions import NotFoundException, ValidationException, UnauthorizedException
-from app.services.profile.temporary_password_delivery import deliver_new_temporary_password
-from app.services.profile.user_repository_service import user_repository
+from app.profile.services.temporary_password_delivery import deliver_new_temporary_password
+from app.profile.services.user_repository_service import user_repository
 from app.api.user.schemas.request import (
     SetPasswordRequest,
     InitiateAuthRequest,

@@ -5,10 +5,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from botocore.exceptions import ClientError
 
-from app.core.enums.user_enums import UserErrorCode
+from app.enums.user_enums import UserErrorCode
 from app.infrastructure.aws import cognito_services
-from app.services.profile.user_delete_service import user_delete_service
-from tests.factories.factories import UserFactory
+from app.profile.models import User
+from app.profile.services.user_delete_service import user_delete_service
 
 
 def _client_error(code: str, operation: str = "Test") -> ClientError:
@@ -58,10 +58,12 @@ def test_admin_delete_user_list_users_other_errors_still_raise():
 @pytest.mark.asyncio
 async def test_delete_cognito_for_user_safe_succeeds_when_list_users_denied():
     """Cleanup may remove RDS rows when Cognito user is already gone."""
-    user = UserFactory.build(email="orphan@example.com", cognito_sub="sub-orphan")
+    user = User()
+    user.email = "orphan@example.com"
+    user.cognito_sub = "sub-orphan"
 
     with patch(
-        "app.services.profile.user_delete_service.AuthService.admin_delete_user",
+        "app.profile.services.user_delete_service.AuthService.admin_delete_user",
         return_value=False,
     ):
         assert await user_delete_service.delete_cognito_for_user_safe(user) is True

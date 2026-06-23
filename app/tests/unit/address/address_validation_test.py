@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette import status
 
 from app.api.schemas.user_address_schema import AddressInfo
-from app.services.api import user_address_service
+from app.api.services import user_address_service
 
 from tests.fixtures.constants import ErrorConstants, RedisKeyConstants, RouteConstants
 from tests.helpers.error_builders import (

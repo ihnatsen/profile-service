@@ -6,7 +6,7 @@ import hashlib
 import base64
 
 from passlib.context import CryptContext
-from app.core.validators.user import validate_password
+from app.api.user.validators import validate_password
 from app.core.constants import MAX_PASSWORD_ADDITIONAL_LENGTH, MIN_PASSWORD_LENGTH
 
 
