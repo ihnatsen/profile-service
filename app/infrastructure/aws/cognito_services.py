@@ -1,23 +1,17 @@
 import logging
 
 from botocore.exceptions import ClientError
-from starlette import status
-from app.core.config import settings
-from app.core.utils.user_utils import generate_secret_hash
-from app.api.user.schemas.user import CognitoAuthResult
-from app.api.user.schemas.response import (
-    SetPasswordResponse,
-)
-from app.infrastructure.aws.cognito_client import get_cognito_client
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import EmailStr
-from app.enums.user_enums import (
-    MessageAction,
-    ChallengeName,
-    AuthFlow,
-    UserErrorCode,
-)
+from starlette import status
+
+from app.api.user.schemas.response import SetPasswordResponse
+from app.api.user.schemas.user import CognitoAuthResult
+from app.core.config import settings
+from app.core.utils.user_utils import generate_secret_hash
+from app.enums.user_enums import AuthFlow, ChallengeName, MessageAction, UserErrorCode
+from app.infrastructure.aws.cognito_client import get_cognito_client
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +244,9 @@ async def global_sign_out_async(access_token: str):
     return await run_in_threadpool(global_sign_out, access_token)
 
 
-async def admin_delete_user_async(identifier: str, cognito_sub: str | None = None) -> bool:
+async def admin_delete_user_async(
+    identifier: str, cognito_sub: str | None = None
+) -> bool:
     return await run_in_threadpool(admin_delete_user, identifier, cognito_sub)
 
 

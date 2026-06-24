@@ -1,6 +1,6 @@
 from fastapi import Request
-from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette import status
 from starlette.responses import Response
 
@@ -15,8 +15,7 @@ ERROR_MESSAGES = {
 
 
 async def validation_exception_handler(
-        request: Request,
-        exc: RequestValidationError  # type: ignore[override]
+    request: Request, exc: RequestValidationError  # type: ignore[override]
 ) -> Response:
     """
     Custom handler for Pydantic validation errors.
@@ -47,7 +46,7 @@ async def validation_exception_handler(
 
         formatted_errors[field_path] = {
             "key": error_key,
-            "message": ERROR_MESSAGES.get(error_key, "Validation error")
+            "message": ERROR_MESSAGES.get(error_key, "Validation error"),
         }
 
     return JSONResponse(
@@ -55,6 +54,6 @@ async def validation_exception_handler(
         content={
             "code": "VALIDATION_ERROR",
             "message": "Validation failed",
-            "details": formatted_errors
-        }
+            "details": formatted_errors,
+        },
     )

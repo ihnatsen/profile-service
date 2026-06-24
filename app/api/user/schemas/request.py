@@ -1,4 +1,4 @@
-from pydantic import EmailStr, field_validator, ValidationInfo
+from pydantic import EmailStr, ValidationInfo, field_validator
 
 from app.auth.schemas.base import CamelModel
 

@@ -1,15 +1,14 @@
 import re
-
 from datetime import date
 
-from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.enums.errors import ErrorReason
+from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.utils.personal_info_constants import (
     ALLOWED_SEPARATORS,
     BIRTHDATE_REGEX,
-    NAME_REGEX,
     NAME_MAX_LENGTH,
     NAME_MIN_LENGTH,
+    NAME_REGEX,
     PASSPORT_REGEX,
 )
 
@@ -86,7 +85,9 @@ def validate_passport(value: str) -> str:
     return value
 
 
-def _validate_birth_date_format(value: str, collector: ValidationErrorCollector) -> None:
+def _validate_birth_date_format(
+    value: str, collector: ValidationErrorCollector
+) -> None:
     if "\\" not in value:
         collector.add_error(
             reason=ErrorReason.INVALID,

@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from starlette import status
-
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette import status
 
 from app.contact_us.constants import BANK_CONTACT_INFO
 from app.contact_us.schemas import (
@@ -14,7 +13,6 @@ from app.contact_us.schemas import (
 from app.contact_us.service import contact_us_service
 from app.core.config import settings
 from app.core.db.deps import get_db
-
 
 router = APIRouter(prefix="/contact-us", tags=["Contact Us"])
 

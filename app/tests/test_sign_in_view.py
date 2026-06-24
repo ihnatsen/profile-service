@@ -1,13 +1,14 @@
-import pytest
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 from fastapi import HTTPException, status
 from pydantic import ValidationError
 
 import app.api.view.auth_view as auth_view_module
-from app.api.view.auth_view import user_log_in_view
 from app.api.user.schemas.request import InitiateAuthRequest
 from app.api.user.schemas.user import AuthenticationResultModel, LoginResponse
+from app.api.view.auth_view import user_log_in_view
 from app.core.exceptions.custom_exceptions import UnauthorizedException
 
 
@@ -35,10 +36,16 @@ class TestUserLogInView:
 
     @pytest.mark.asyncio
     async def test_sign_in_success(self, monkeypatch):
-        monkeypatch.setattr(auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock())
-        monkeypatch.setattr(auth_view_module.AuthService, "_handle_failed_signin", AsyncMock())
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock()
+        )
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_handle_failed_signin", AsyncMock()
+        )
         mock_session = AsyncMock()
-        monkeypatch.setattr(auth_view_module, "async_session_local", _make_db_context(mock_session))
+        monkeypatch.setattr(
+            auth_view_module, "async_session_local", _make_db_context(mock_session)
+        )
         monkeypatch.setattr(
             auth_view_module.user_repository,
             "find_by_email",
@@ -64,7 +71,9 @@ class TestUserLogInView:
         monkeypatch.setattr(auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock())
         monkeypatch.setattr(auth_view_module.AuthService, "_handle_failed_signin", AsyncMock())
         mock_session = AsyncMock()
-        monkeypatch.setattr(auth_view_module, "async_session_local", _make_db_context(mock_session))
+        monkeypatch.setattr(
+            auth_view_module, "async_session_local", _make_db_context(mock_session)
+        )
         monkeypatch.setattr(
             auth_view_module.user_repository,
             "find_by_email",
@@ -81,10 +90,16 @@ class TestUserLogInView:
 
     @pytest.mark.asyncio
     async def test_sign_in_wrong_password_raises_unauthorized(self, monkeypatch):
-        monkeypatch.setattr(auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock())
-        monkeypatch.setattr(auth_view_module.AuthService, "_handle_failed_signin", AsyncMock())
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock()
+        )
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_handle_failed_signin", AsyncMock()
+        )
         mock_session = AsyncMock()
-        monkeypatch.setattr(auth_view_module, "async_session_local", _make_db_context(mock_session))
+        monkeypatch.setattr(
+            auth_view_module, "async_session_local", _make_db_context(mock_session)
+        )
         monkeypatch.setattr(
             auth_view_module.user_repository,
             "find_by_email",
@@ -104,10 +119,16 @@ class TestUserLogInView:
 
     @pytest.mark.asyncio
     async def test_sign_in_cognito_error_returns_500(self, monkeypatch):
-        monkeypatch.setattr(auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock())
-        monkeypatch.setattr(auth_view_module.AuthService, "_handle_failed_signin", AsyncMock())
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_check_signin_rate_limit", AsyncMock()
+        )
+        monkeypatch.setattr(
+            auth_view_module.AuthService, "_handle_failed_signin", AsyncMock()
+        )
         mock_session = AsyncMock()
-        monkeypatch.setattr(auth_view_module, "async_session_local", _make_db_context(mock_session))
+        monkeypatch.setattr(
+            auth_view_module, "async_session_local", _make_db_context(mock_session)
+        )
         monkeypatch.setattr(
             auth_view_module.user_repository,
             "find_by_email",

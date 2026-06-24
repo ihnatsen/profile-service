@@ -1,8 +1,9 @@
-from fastapi import status
 from typing import Dict, List, Optional
 
-from app.core.error_handling.error_model import ErrorDetail
+from fastapi import status
+
 from app.core.enums.errors import ErrorCode, ErrorMessage
+from app.core.error_handling.error_model import ErrorDetail
 from app.core.exceptions.base_exceptions import AppException
 
 

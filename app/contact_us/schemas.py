@@ -48,7 +48,9 @@ class CreateInquiryRequest(BaseModel):
         if not text:
             return text
         # Capitalize first letter and the first letter after sentence-ending punctuation.
-        return re.sub(r"(^|[.!?]\s+)(\w)", lambda m: f"{m.group(1)}{m.group(2).upper()}", text)
+        return re.sub(
+            r"(^|[.!?]\s+)(\w)", lambda m: f"{m.group(1)}{m.group(2).upper()}", text
+        )
 
     @field_validator("email", mode="before")
     @classmethod

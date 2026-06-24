@@ -2,19 +2,17 @@
 Unit tests for email templates, EmailService, and profile agreement request schemas.
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 from botocore.exceptions import ClientError
 
+from app.otp.services.email_service import EmailService
+from app.profile.schemas.profile_agreement.request import PersonalInfo, RawContact
 from app.templates.email_template import (
     otp_email_template,
-    temporary_password_template,
     password_reset_link_template,
-)
-from app.otp.services.email_service import EmailService
-from app.profile.schemas.profile_agreement.request import (
-    PersonalInfo,
-    RawContact,
+    temporary_password_template,
 )
 
 
@@ -24,7 +22,9 @@ def _make_ses_client(side_effect=None, return_value=None):
     if side_effect:
         client.send_email = MagicMock(side_effect=side_effect)
     else:
-        client.send_email = MagicMock(return_value=return_value or {"MessageId": "msg-001"})
+        client.send_email = MagicMock(
+            return_value=return_value or {"MessageId": "msg-001"}
+        )
     return client
 
 
@@ -75,21 +75,28 @@ def test_otp_email_template_subject_not_empty():
 
 async def test_temporary_password_template_contains_password():
     """Should include the temporary password in both plain-text and HTML bodies."""
-    subject, text, html = await temporary_password_template("2025-01-01 12:00 UTC", "TempPass1!")
+    subject, text, html = await temporary_password_template(
+        "2025-01-01 12:00 UTC", "TempPass1!"
+    )
     assert "TempPass1!" in text
     assert "TempPass1!" in html
 
 
 async def test_temporary_password_template_escapes_html_chars():
     """Should safely handle passwords containing HTML special characters."""
-    subject, text, html = await temporary_password_template("2025-01-01", "Pass<>&\"!")
-    assert "<" not in html.split("temporary password is:")[1].split("Expires")[
-                                 0] or "Pass&lt;" in html or "Pass<" not in html
+    subject, text, html = await temporary_password_template("2025-01-01", 'Pass<>&"!')
+    assert (
+        "<" not in html.split("temporary password is:")[1].split("Expires")[0]
+        or "Pass&lt;" in html
+        or "Pass<" not in html
+    )
 
 
 async def test_temporary_password_template_contains_date():
     """Should include the expiry date string in the plain-text body."""
-    subject, text, html = await temporary_password_template("2099-12-31 23:59 UTC", "Pass1!")
+    subject, text, html = await temporary_password_template(
+        "2099-12-31 23:59 UTC", "Pass1!"
+    )
     assert "2099-12-31 23:59 UTC" in text
 
 
@@ -102,7 +109,10 @@ async def test_temporary_password_template_returns_three_values():
 def test_password_reset_link_template_contains_link():
     """Should include the full reset link in both plain-text and HTML bodies."""
     reset_link = "https://example.com/reset?token=abc123"
-    with patch("app.templates.email_template.Path.read_text", return_value="Click here: {{ reset_link }}"):
+    with patch(
+        "app.templates.email_template.Path.read_text",
+        return_value="Click here: {{ reset_link }}",
+    ):
         subject, text, html = password_reset_link_template(reset_link)
     assert reset_link in text
     assert reset_link in html
@@ -110,14 +120,19 @@ def test_password_reset_link_template_contains_link():
 
 def test_password_reset_link_template_subject_not_empty():
     """Should produce a non-empty subject line."""
-    with patch("app.templates.email_template.Path.read_text", return_value="{{ reset_link }}"):
+    with patch(
+        "app.templates.email_template.Path.read_text", return_value="{{ reset_link }}"
+    ):
         subject, _, _ = password_reset_link_template("https://example.com/reset")
     assert len(subject) > 0
 
 
 def test_password_reset_link_template_replaces_placeholder():
     """Should replace the {{ reset_link }} placeholder with the actual URL."""
-    with patch("app.templates.email_template.Path.read_text", return_value="Reset: {{ reset_link }} here"):
+    with patch(
+        "app.templates.email_template.Path.read_text",
+        return_value="Reset: {{ reset_link }} here",
+    ):
         _, _, html = password_reset_link_template("https://example.com/reset?token=xyz")
     assert "{{ reset_link }}" not in html
     assert "https://example.com/reset?token=xyz" in html
@@ -162,7 +177,9 @@ def test_email_service_send_email_without_html():
 def test_email_service_send_email_raises_client_error():
     """Should propagate a ClientError raised by the SES client."""
     svc = EmailService.__new__(EmailService)
-    error = ClientError({"Error": {"Code": "SESError", "Message": "SES failed"}}, "SendEmail")
+    error = ClientError(
+        {"Error": {"Code": "SESError", "Message": "SES failed"}}, "SendEmail"
+    )
     svc.client = _make_ses_client(side_effect=error)
 
     with patch("app.core.config.settings") as mock_settings:
@@ -193,6 +210,7 @@ def test_personal_info_valid():
 def test_personal_info_invalid_first_name_raises():
     """Should raise ValidationError when first_name contains digits."""
     from pydantic import ValidationError
+
     data = _make_personal_info(firstName="J1")
     with pytest.raises(ValidationError):
         PersonalInfo.model_validate(data)
@@ -201,6 +219,7 @@ def test_personal_info_invalid_first_name_raises():
 def test_personal_info_invalid_passport_raises():
     """Should raise ValidationError for a malformed passport ID."""
     from pydantic import ValidationError
+
     data = _make_personal_info(passportId="bad")
     with pytest.raises(ValidationError):
         PersonalInfo.model_validate(data)
@@ -223,6 +242,7 @@ def test_contact_info_valid():
 def test_contact_info_invalid_email_raises():
     """Should raise ValidationError for a malformed email address."""
     from pydantic import ValidationError
+
     data = _make_contact_info(email="not-an-email")
     with pytest.raises(ValidationError):
         RawContact.model_validate(data)
@@ -231,6 +251,7 @@ def test_contact_info_invalid_email_raises():
 def test_contact_info_invalid_phone_raises():
     """Should raise ValidationError for a phone number that fails format checks."""
     from pydantic import ValidationError
+
     data = _make_contact_info(phone="12345")
     with pytest.raises(ValidationError):
         RawContact.model_validate(data)

@@ -14,25 +14,21 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from app.api.schemas.user_address_schema import Address as APIAddress
+from app.api.schemas.user_address_schema import AddressInfo as APIAddressInfo
+from app.api.services.auth_service import AuthService
+from app.api.services.user_address_service import validate_and_save_address
+from app.auth.schemas.base import UserProfileInfo
 from app.core.config import settings
-from app.profile.models import ProfileType
 from app.core.enums.profile_enums import ConsentType
+from app.core.utils.db_validators import passport_exists, phone_exists
+from app.core.utils.user_utils import hash_password
+from app.profile.models import ProfileType
 from app.profile.schemas.profile_agreement import (
     CreateProfileRequest,
     CreateProfileResponse,
 )
-from app.api.services.user_address_service import (
-    validate_and_save_address,
-)
-from app.api.schemas.user_address_schema import (
-    Address as APIAddress,
-    AddressInfo as APIAddressInfo,
-)
-from app.auth.schemas.base import UserProfileInfo
 from app.profile.services.user_repository_service import user_repository
-from app.core.utils.user_utils import hash_password
-from app.core.utils.db_validators import passport_exists, phone_exists
-from app.api.services.auth_service import AuthService
 
 
 def _consent_type_by_value(s: str) -> "ConsentType | None":
@@ -59,9 +55,7 @@ def _to_consent_type_from_str(s: str) -> "ConsentType":
     if not s:
         raise ValueError("empty consent type")
     return (
-        _consent_type_by_value(s)
-        or _consent_type_by_name(s)
-        or _consent_type_by_key(s)
+        _consent_type_by_value(s) or _consent_type_by_name(s) or _consent_type_by_key(s)
     )
 
 
@@ -77,9 +71,7 @@ def _is_combined_privacy_terms(norm: str) -> bool:
     return "PRIVACY_POLICY" in norm and ("TERM" in norm or "TERMS" in norm)
 
 
-def _ensure_terms_paired_with_privacy(
-    consents: list, present: set
-) -> tuple[list, set]:
+def _ensure_terms_paired_with_privacy(consents: list, present: set) -> tuple[list, set]:
     if ConsentType.PRIVACY_POLICY not in present:
         return consents, present
     if ConsentType.TERMS_AND_CONDITIONS in present:
@@ -177,16 +169,19 @@ def _process_billing_same_as_registration(
     addresses_for_db: list, billing_same_as_registration: bool, api_billing
 ) -> list:
     from app.core.enums.profile_enums import AddressType
+
     if not (billing_same_as_registration and api_billing is None):
         return addresses_for_db
     reg = next(
-        (a for a in addresses_for_db
-         if a.get("address_type") == AddressType.REGISTRATION),
+        (
+            a
+            for a in addresses_for_db
+            if a.get("address_type") == AddressType.REGISTRATION
+        ),
         None,
     )
     if reg is not None and not any(
-        a.get("address_type") == AddressType.BILLING
-        for a in addresses_for_db
+        a.get("address_type") == AddressType.BILLING for a in addresses_for_db
     ):
         addresses_for_db.append({**reg, "address_type": AddressType.BILLING})
     return addresses_for_db
@@ -195,9 +190,7 @@ def _process_billing_same_as_registration(
 class ProfileService:
     """Service for handling profile business logic."""
 
-    def _process_agreement(
-        self, agreement, consents: list
-    ) -> list:
+    def _process_agreement(self, agreement, consents: list) -> list:
         at = getattr(agreement, "type", None)
         norm = re.sub(r"[^0-9A-Za-z]+", "_", str(at or "")).upper()
         version = getattr(agreement, "version", None)
@@ -233,15 +226,20 @@ class ProfileService:
 
         return consents
 
-    def _process_address(self, addr, addresses_for_db: list, api_registration, api_billing):
+    def _process_address(
+        self, addr, addresses_for_db: list, api_registration, api_billing
+    ):
         from app.core.enums.profile_enums import AddressType
+
         atype = getattr(addr, "type", None)
         if atype is None:
             return addresses_for_db, api_registration, api_billing
         t = str(atype).lower()
         if t == "registration":
             api_registration = _build_api_address(addr)
-            addresses_for_db.append(_build_address_db_dict(addr, AddressType.REGISTRATION))
+            addresses_for_db.append(
+                _build_address_db_dict(addr, AddressType.REGISTRATION)
+            )
         elif t == "billing":
             api_billing = _build_api_address(addr)
             addresses_for_db.append(_build_address_db_dict(addr, AddressType.BILLING))
@@ -277,9 +275,7 @@ class ProfileService:
 
         return addresses_for_db
 
-    async def _check_uniqueness(
-        self, db, pi, contact_phone, validation_key
-    ) -> None:
+    async def _check_uniqueness(self, db, pi, contact_phone, validation_key) -> None:
         if pi and getattr(pi, "passport_id", None):
             clean_pass = getattr(pi, "passport_id").replace(" ", "")
             if await passport_exists(db, clean_pass):
@@ -317,9 +313,17 @@ class ProfileService:
             )
 
     async def _create_db_user(
-        self, db, contact_email_str, contact_phone_str,
-        temp_hash, expires_at, consents, addresses_for_db,
-        pi, cognito_sub, contact_email_orig
+        self,
+        db,
+        contact_email_str,
+        contact_phone_str,
+        temp_hash,
+        expires_at,
+        consents,
+        addresses_for_db,
+        pi,
+        cognito_sub,
+        contact_email_orig,
     ):
         try:
             return await user_repository.create_user_with_credentials(
@@ -415,15 +419,21 @@ class ProfileService:
             )
 
         temp_hash = await hash_password(temp_pass)
-        expires_at = (
-            datetime.now(timezone.utc)
-            + timedelta(hours=settings.TEMP_PASSWORD_EXPIRE_HOURS)
+        expires_at = datetime.now(timezone.utc) + timedelta(
+            hours=settings.TEMP_PASSWORD_EXPIRE_HOURS
         )
 
         result_user = await self._create_db_user(
-            db, contact_email_str, contact_phone_str,
-            temp_hash, expires_at, consents, addresses_for_db,
-            pi, cognito_sub, contact_email_str,
+            db,
+            contact_email_str,
+            contact_phone_str,
+            temp_hash,
+            expires_at,
+            consents,
+            addresses_for_db,
+            pi,
+            cognito_sub,
+            contact_email_str,
         )
 
         try:
@@ -432,6 +442,7 @@ class ProfileService:
             )
         except Exception as e:
             from app.logger import logger
+
             logger.exception(f"Failed to send temporary password email: {e}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

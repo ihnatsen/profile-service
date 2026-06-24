@@ -4,19 +4,12 @@ Consent model for user agreements.
 
 from datetime import datetime
 
-from sqlalchemy import (
-    Column,
-    DateTime,
-    ForeignKey,
-    String,
-    Enum,
-    UniqueConstraint,
-)
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
 
-from app.core.enums.profile_enums import ConsentType
 from app.core.db.base import BaseModel
+from app.core.enums.profile_enums import ConsentType
 
 
 class Consent(BaseModel):

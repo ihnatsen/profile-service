@@ -1,24 +1,31 @@
 from typing import cast
 from uuid import UUID
 
-from fastapi import Response, status, HTTPException
+from fastapi import HTTPException, Response, status
+
 from app.api.services.auth_service import AuthService
-from app.core.db.database import async_session_local
-from app.core.exceptions.custom_exceptions import NotFoundException, ValidationException, UnauthorizedException
-from app.profile.services.temporary_password_delivery import deliver_new_temporary_password
-from app.profile.services.user_repository_service import user_repository
 from app.api.user.schemas.request import (
-    SetPasswordRequest,
     InitiateAuthRequest,
     SendTemporaryPasswordRequest,
+    SetPasswordRequest,
     SignOutRequest,
 )
 from app.api.user.schemas.response import (
-    SetPasswordResponse,
     SendTemporaryPasswordResponse,
+    SetPasswordResponse,
     SignOutResponse,
 )
 from app.api.user.schemas.user import LoginResponse
+from app.core.db.database import async_session_local
+from app.core.exceptions.custom_exceptions import (
+    NotFoundException,
+    UnauthorizedException,
+    ValidationException,
+)
+from app.profile.services.temporary_password_delivery import (
+    deliver_new_temporary_password,
+)
+from app.profile.services.user_repository_service import user_repository
 
 
 def _handle_not_found(e: NotFoundException) -> None:
@@ -30,7 +37,9 @@ def _handle_not_found(e: NotFoundException) -> None:
 
 def _handle_common_errors(e: Exception) -> None:
     if isinstance(e, ValidationException):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=e.details) from e
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=e.details
+        ) from e
     if isinstance(e, ValueError):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     if isinstance(e, RuntimeError):
@@ -42,9 +51,13 @@ def _handle_common_errors(e: Exception) -> None:
 
 def _handle_auth_errors(e: Exception) -> None:
     if isinstance(e, ValueError):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0]) from e
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=e.args[0]
+        ) from e
     if isinstance(e, PermissionError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)
+        ) from e
     if isinstance(e, LookupError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
     if isinstance(e, RuntimeError):
@@ -89,9 +102,7 @@ async def user_log_in_view(
             user = await user_repository.find_by_email(session, str(request.email))
         if user is None:
             raise LookupError("Email doesn't exist. Please check and try again")
-        result = await AuthService.authenticate_user(
-            request.email, request.password
-        )
+        result = await AuthService.authenticate_user(request.email, request.password)
         response.status_code = status.HTTP_200_OK
         return result
     except UnauthorizedException:

@@ -1,5 +1,6 @@
 from typing import Dict, List, Optional
-from app.auth.schemas.response import FieldErrorsGroup, FieldError
+
+from app.auth.schemas.response import FieldError, FieldErrorsGroup
 
 
 def convert_details(

@@ -32,7 +32,9 @@ def _is_rate_limited(recent_attempts: list) -> bool:
     for i in range(len(recent_attempts) - _RATE_LIMIT_MAX_ATTEMPTS + 1):
         window_start = recent_attempts[i]
         window_end = recent_attempts[i + _RATE_LIMIT_MAX_ATTEMPTS - 1]
-        if (window_end - window_start).total_seconds() <= _RATE_LIMIT_WINDOW_MINUTES * 60:
+        if (
+            window_end - window_start
+        ).total_seconds() <= _RATE_LIMIT_WINDOW_MINUTES * 60:
             return True
     return False
 
@@ -43,7 +45,9 @@ class ForgotPasswordService:
         self.profile_service = profile_service
 
     async def _get_recent_attempts(self, email_str: str, db: AsyncSession) -> list:
-        block_window_start = datetime.now(timezone.utc) - timedelta(hours=_RATE_LIMIT_BLOCK_HOURS)
+        block_window_start = datetime.now(timezone.utc) - timedelta(
+            hours=_RATE_LIMIT_BLOCK_HOURS
+        )
         result = await db.execute(
             select(PasswordResetToken.created_at)
             .where(PasswordResetToken.email == email_str)
@@ -55,14 +59,20 @@ class ForgotPasswordService:
     def _check_profile_eligibility(self, profile) -> None:
         if profile and (profile.type.upper() == "TEMPORARY" or profile.is_blocked):
             raise ValidationException(
-                details={"email": [ErrorDetail(
-                    key="email",
-                    message="Password recovery is not available. Please contact our support team for assistance.",
-                )]},
+                details={
+                    "email": [
+                        ErrorDetail(
+                            key="email",
+                            message="Password recovery is not available. Please contact our support team for assistance.",
+                        )
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
-    async def _invalidate_existing_tokens(self, email_str: str, db: AsyncSession) -> None:
+    async def _invalidate_existing_tokens(
+        self, email_str: str, db: AsyncSession
+    ) -> None:
         await db.execute(
             update(PasswordResetToken)
             .where(PasswordResetToken.email == email_str)
@@ -71,7 +81,9 @@ class ForgotPasswordService:
             .values(expires_at=datetime.now(timezone.utc))
         )
 
-    async def _create_and_send_reset_token(self, email_str: str, db: AsyncSession) -> None:
+    async def _create_and_send_reset_token(
+        self, email_str: str, db: AsyncSession
+    ) -> None:
         token = secrets.token_urlsafe(32)
         expires_at = datetime.now(timezone.utc) + timedelta(
             minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
@@ -105,10 +117,14 @@ class ForgotPasswordService:
         recent_attempts = await self._get_recent_attempts(email_str, db)
         if _is_rate_limited(recent_attempts):
             raise ValidationException(
-                details={"email": [ErrorDetail(
-                    key="email",
-                    message="We are unable to process your request at this time. Please try again later.",
-                )]},
+                details={
+                    "email": [
+                        ErrorDetail(
+                            key="email",
+                            message="We are unable to process your request at this time. Please try again later.",
+                        )
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
@@ -123,19 +139,36 @@ class ForgotPasswordService:
 
         if not record:
             raise ValidationException(
-                details={"token": [ErrorDetail(key="token", message="Invalid or expired reset link.")]},
+                details={
+                    "token": [
+                        ErrorDetail(
+                            key="token", message="Invalid or expired reset link."
+                        )
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
         if record.used_at is not None:
             raise ValidationException(
-                details={"token": [ErrorDetail(key="token", message="This reset link has already been used.")]},
+                details={
+                    "token": [
+                        ErrorDetail(
+                            key="token",
+                            message="This reset link has already been used.",
+                        )
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
         if datetime.now(timezone.utc) > record.expires_at:
             raise ValidationException(
-                details={"token": [ErrorDetail(key="token", message="This reset link has expired.")]},
+                details={
+                    "token": [
+                        ErrorDetail(key="token", message="This reset link has expired.")
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
@@ -146,15 +179,19 @@ class ForgotPasswordService:
     ) -> None:
         if new_password != confirm_password:
             raise ValidationException(
-                details={"confirmPassword": [ErrorDetail(key="confirmPassword", message="Passwords do not match.")]},
+                details={
+                    "confirmPassword": [
+                        ErrorDetail(
+                            key="confirmPassword", message="Passwords do not match."
+                        )
+                    ]
+                },
                 message=ErrorMessage.VALIDATION_ERROR,
             )
 
         email = await self.validate_token(token, db)
 
-        user_result = await db.execute(
-            select(User).where(User.email == email)
-        )
+        user_result = await db.execute(select(User).where(User.email == email))
         user = user_result.scalar_one_or_none()
 
         if user:
@@ -169,10 +206,14 @@ class ForgotPasswordService:
                 )
                 if is_same:
                     raise ValidationException(
-                        details={"newPassword": [ErrorDetail(
-                            key="newPassword",
-                            message="New password must be different from the current password.",
-                        )]},
+                        details={
+                            "newPassword": [
+                                ErrorDetail(
+                                    key="newPassword",
+                                    message="New password must be different from the current password.",
+                                )
+                            ]
+                        },
                         message=ErrorMessage.VALIDATION_ERROR,
                     )
 

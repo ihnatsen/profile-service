@@ -1,5 +1,6 @@
+from typing import Dict, List, Optional
+
 from fastapi.responses import JSONResponse
-from typing import Dict, Optional, List
 
 from app.core.enums.errors import ErrorCode, ErrorMessage, ErrorReason
 from app.core.error_handling.error_model import ErrorDetail, ErrorResponse

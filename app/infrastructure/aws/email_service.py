@@ -1,9 +1,11 @@
-import boto3  # type: ignore
 import asyncio
-from app.logger import logger
-from botocore.exceptions import ClientError  # type: ignore
-from app.core.config import settings
 import time
+
+import boto3  # type: ignore
+from botocore.exceptions import ClientError  # type: ignore
+
+from app.core.config import settings
+from app.logger import logger
 
 
 class EmailService:

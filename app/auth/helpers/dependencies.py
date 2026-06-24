@@ -1,6 +1,6 @@
 from app.auth.services.cognito_service import CognitoService
-from app.profile.services.profile_create_service import ProfileService
 from app.core.config import settings
+from app.profile.services.profile_create_service import ProfileService
 
 
 def get_cognito_service() -> CognitoService:

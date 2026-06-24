@@ -1,6 +1,7 @@
-from app.infrastructure.aws import email_service as email_module
-import os
 import asyncio
+import os
+
+from app.infrastructure.aws import email_service as email_module
 
 os.environ["DEBUG"] = "true"
 

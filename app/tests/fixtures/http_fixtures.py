@@ -1,7 +1,8 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
-from httpx import ASGITransport, AsyncClient
+
+import pytest
 from fastapi import Request
+from httpx import ASGITransport, AsyncClient
 
 from app.main import app
 
@@ -23,6 +24,7 @@ def mock_http_response():
         resp.status_code = status_code
         resp.raise_for_status = MagicMock()
         return resp
+
     return _make
 
 
@@ -34,18 +36,22 @@ def mock_response():
         resp.status_code = status_code
         resp.raise_for_status = MagicMock()
         return resp
+
     return _make
 
 
 @pytest.fixture
 def mock_request():
     def _create(path: str, method: str = "POST"):
-        return Request({
-            "type": "http",
-            "method": method,
-            "path": path,
-            "headers": [],
-        })
+        return Request(
+            {
+                "type": "http",
+                "method": method,
+                "path": path,
+                "headers": [],
+            }
+        )
+
     return _create
 
 
@@ -57,6 +63,7 @@ class FakeApp:
         def decorator(func):
             self.handlers[exc_class] = func
             return func
+
         return decorator
 
 
@@ -64,5 +71,6 @@ class FakeApp:
 def exception_handlers():
     fake_app = FakeApp()
     from app.core.error_handling.exception_handler import register_exception_handlers
+
     register_exception_handlers(fake_app)
     return fake_app.handlers
