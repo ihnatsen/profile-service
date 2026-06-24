@@ -255,3 +255,5 @@ def test_contact_info_invalid_phone_raises():
     data = _make_contact_info(phone="12345")
     with pytest.raises(ValidationError):
         RawContact.model_validate(data)
+
+

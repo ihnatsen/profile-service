@@ -219,40 +219,79 @@ class AuthService:
             )
 
     @staticmethod
+    async def _get_redis_connection():
+        """Get Redis connection with fallback for local development."""
+        try:
+            redis = get_redis()
+            # Ping to check connection
+            await redis.ping()
+            return redis
+        except Exception as e:
+            logger.warning(f"Redis connection failed: {e}. Rate limiting disabled.")
+            return None
+
+    @staticmethod
     async def _check_signin_rate_limit(email: EmailStr) -> None:
-        redis = get_redis()
-        block_key = f"user:{email}:signin:blocked"
-        is_blocked = await redis.exists(block_key)
-        if not is_blocked:
+        redis = await AuthService._get_redis_connection()
+        if redis is None:
+            # Skip rate limiting if Redis is not available (local dev)
             return
-        ttl = await redis.ttl(block_key)
-        minutes = (ttl + 59) // 60
-        AuthService._raise_unauthorized(
-            ErrorField.CREDENTIALS,
-            f"Too many failed attempts. Try again after {minutes} minutes.",
-        )
+
+        try:
+            block_key = f"user:{email}:signin:blocked"
+            is_blocked = await redis.exists(block_key)
+            if is_blocked:
+                ttl = await redis.ttl(block_key)
+                minutes = (ttl + 59) // 60
+                AuthService._raise_unauthorized(
+                    ErrorField.CREDENTIALS,
+                    f"Too many failed attempts. Try again after {minutes} minutes.",
+                )
+        except UnauthorizedException:
+            # Re-raise UnauthorizedException - don't swallow it
+            raise
+        except Exception as e:
+            logger.warning(f"Redis error in rate limiting: {e}. Skipping check.")
+            return
 
     @staticmethod
     async def _handle_failed_signin(email: EmailStr) -> None:
-        redis = get_redis()
-        block_key = f"user:{email}:signin:blocked"
-        attempts_key = f"user:{email}:signin:attempts"
-
-        attempts = await redis.incr(attempts_key)
-        await redis.expire(attempts_key, SIGN_IN_BLOCK_SECONDS)
-
-        if attempts >= MAX_SIGN_IN_ATTEMPTS:
-            await redis.set(block_key, 1, ex=SIGN_IN_BLOCK_SECONDS)
-            await redis.delete(attempts_key)
-            raise AppException(
-                code=ErrorCode.RATE_LIMIT_EXCEEDED,
-                message=ErrorMessage.TOO_MANY_REQUESTS,
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        redis = await AuthService._get_redis_connection()
+        if redis is None:
+            # Skip if Redis not available
+            AuthService._raise_unauthorized(
+                ErrorField.CREDENTIALS, "Incorrect email or password"
             )
+            return
 
-        AuthService._raise_unauthorized(
-            ErrorField.CREDENTIALS, "Incorrect email or password"
-        )
+        try:
+            block_key = f"user:{email}:signin:blocked"
+            attempts_key = f"user:{email}:signin:attempts"
+
+            attempts = await redis.incr(attempts_key)
+            await redis.expire(attempts_key, SIGN_IN_BLOCK_SECONDS)
+
+            if attempts >= MAX_SIGN_IN_ATTEMPTS:
+                await redis.set(block_key, 1, ex=SIGN_IN_BLOCK_SECONDS)
+                await redis.delete(attempts_key)
+                raise AppException(
+                    code=ErrorCode.RATE_LIMIT_EXCEEDED,
+                    message=ErrorMessage.TOO_MANY_REQUESTS,
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+            AuthService._raise_unauthorized(
+                ErrorField.CREDENTIALS, "Incorrect email or password"
+            )
+        except AppException:
+            raise
+        except UnauthorizedException:
+            raise
+        except Exception as e:
+            logger.warning(f"Redis error handling failed signin: {e}. Falling back to default.")
+            AuthService._raise_unauthorized(
+                ErrorField.CREDENTIALS, "Incorrect email or password"
+            )
 
     @staticmethod
     async def create_user_with_temporary_password(
@@ -319,8 +358,9 @@ class AuthService:
 
         try:
             result = await initiate_auth_async(email, password)
-            redis = get_redis()
-            await redis.delete(f"user:{email}:signin:attempts")
+            redis = await AuthService._get_redis_connection()
+            if redis is not None:
+                await redis.delete(f"user:{email}:signin:attempts")
             return result
         except ClientError as e:
             code = e.response["Error"]["Code"]

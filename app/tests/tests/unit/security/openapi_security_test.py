@@ -1,10 +1,5 @@
+from app.core.openapi import GATEWAY_BEARER_SCHEME, _LEGACY_BEARER_SCHEME, _align_bearer_security
 from unittest.mock import patch
-
-from app.core.openapi import (
-    _LEGACY_BEARER_SCHEME,
-    GATEWAY_BEARER_SCHEME,
-    _align_bearer_security,
-)
 
 
 def test_align_bearer_security_points_operations_at_gateway_scheme():
@@ -32,3 +27,5 @@ def test_align_bearer_security_points_operations_at_gateway_scheme():
         {GATEWAY_BEARER_SCHEME: []}
     ]
     assert GATEWAY_BEARER_SCHEME in schema["components"]["securitySchemes"]
+
+

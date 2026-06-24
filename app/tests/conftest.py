@@ -25,64 +25,65 @@ mock_cognito_client.global_sign_out = MagicMock()
 mock_cognito_client.forgot_password = MagicMock()
 mock_cognito_client.confirm_forgot_password = MagicMock()
 
+# Patch boto3 before importing app
 with patch("boto3.client", return_value=mock_cognito_client):
     # Import app if needed for fixtures, but not used directly
     from app.main import app  # noqa: F401
 
-# Import fixtures
-from fixtures.auth_fixtures import (
-    mock_cognito_service,
-    mock_redis_client,
-    username_exists_error,
-)
-from fixtures.constants import (
+# Import fixtures from fixtures module
+from fixtures.constants import (  # noqa: E402
     ErrorConstants,
-    HttpStatusConstants,
     RedisKeyConstants,
     RouteConstants,
     TestDataConstants,
+    HttpStatusConstants,
 )
-from fixtures.database_fixtures import fake_db_session, mock_db_session
-from fixtures.http_fixtures import (
+from fixtures.database_fixtures import fake_db_session, mock_db_session  # noqa: E402
+from fixtures.http_fixtures import (  # noqa: E402
     async_client,
-    exception_handlers,
     mock_http_response,
-    mock_request,
     mock_response,
+    mock_request,
+    exception_handlers,
 )
-from fixtures.test_data_fixtures import (
-    billing_address_data,
-    complete_address_info,
+from fixtures.auth_fixtures import (  # noqa: E402
+    mock_cognito_service,
+    username_exists_error,
+    mock_redis_client,
+)
+from fixtures.test_data_fixtures import (  # noqa: E402
     entity_factory,
     mock_account,
     mock_card,
-    sample_address_data,
     sample_user_data,
+    sample_address_data,
     valid_address_data,
+    billing_address_data,
+    complete_address_info,
 )
 
 __all__ = [
-    "ErrorConstants",
-    "RedisKeyConstants",
-    "RouteConstants",
-    "TestDataConstants",
-    "HttpStatusConstants",
-    "fake_db_session",
-    "mock_db_session",
-    "async_client",
-    "mock_http_response",
-    "mock_response",
-    "mock_request",
-    "exception_handlers",
-    "mock_cognito_service",
-    "username_exists_error",
-    "mock_redis_client",
-    "entity_factory",
-    "mock_account",
-    "mock_card",
-    "sample_user_data",
-    "sample_address_data",
-    "valid_address_data",
-    "billing_address_data",
-    "complete_address_info",
+    'ErrorConstants',
+    'RedisKeyConstants',
+    'RouteConstants',
+    'TestDataConstants',
+    'HttpStatusConstants',
+    'fake_db_session',
+    'mock_db_session',
+    'async_client',
+    'mock_http_response',
+    'mock_response',
+    'mock_request',
+    'exception_handlers',
+    'mock_cognito_service',
+    'username_exists_error',
+    'mock_redis_client',
+    'entity_factory',
+    'mock_account',
+    'mock_card',
+    'sample_user_data',
+    'sample_address_data',
+    'valid_address_data',
+    'billing_address_data',
+    'complete_address_info',
 ]

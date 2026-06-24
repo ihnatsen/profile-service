@@ -33,7 +33,6 @@ class RouteConstants:
     HEALTH_CHECK_PATH = "/health"
 
 
-# ============ HTTP Status Constants ============
 class HttpStatusConstants:
     """HTTP status codes for tests"""
 

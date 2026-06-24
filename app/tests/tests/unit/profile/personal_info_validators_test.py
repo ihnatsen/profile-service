@@ -186,3 +186,5 @@ def test_validate_birth_date_year_in_future():
 
     assert ErrorReason.INVALID in reasons
     assert any("Year must be within" in msg for msg in messages)
+
+

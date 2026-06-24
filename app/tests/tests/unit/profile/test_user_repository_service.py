@@ -321,3 +321,5 @@ async def test_create_user_with_credentials_sqlalchemy_error_raises(repo, mock_d
         )
 
     mock_db.rollback.assert_called()
+
+

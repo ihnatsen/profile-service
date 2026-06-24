@@ -540,3 +540,5 @@ async def test_get_user_by_email_requires_db_session(service):
     """Passing db=None should raise an AssertionError."""
     with pytest.raises(AssertionError):
         await service.get_user_by_email("test@example.com", db=None)
+
+
