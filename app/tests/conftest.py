@@ -25,32 +25,33 @@ mock_cognito_client.global_sign_out = MagicMock()
 mock_cognito_client.forgot_password = MagicMock()
 mock_cognito_client.confirm_forgot_password = MagicMock()
 
+# Patch boto3 before importing app
 with patch("boto3.client", return_value=mock_cognito_client):
     # Import app if needed for fixtures, but not used directly
     from app.main import app  # noqa: F401
 
-# Import fixtures
-from fixtures.constants import (
+# Import fixtures from fixtures module
+from fixtures.constants import (  # noqa: E402
     ErrorConstants,
     RedisKeyConstants,
     RouteConstants,
     TestDataConstants,
     HttpStatusConstants,
 )
-from fixtures.database_fixtures import fake_db_session, mock_db_session
-from fixtures.http_fixtures import (
+from fixtures.database_fixtures import fake_db_session, mock_db_session  # noqa: E402
+from fixtures.http_fixtures import (  # noqa: E402
     async_client,
     mock_http_response,
     mock_response,
     mock_request,
     exception_handlers,
 )
-from fixtures.auth_fixtures import (
+from fixtures.auth_fixtures import (  # noqa: E402
     mock_cognito_service,
     username_exists_error,
     mock_redis_client,
 )
-from fixtures.test_data_fixtures import (
+from fixtures.test_data_fixtures import (  # noqa: E402
     entity_factory,
     mock_account,
     mock_card,

@@ -27,3 +27,5 @@ def test_align_bearer_security_points_operations_at_gateway_scheme():
         {GATEWAY_BEARER_SCHEME: []}
     ]
     assert GATEWAY_BEARER_SCHEME in schema["components"]["securitySchemes"]
+
+

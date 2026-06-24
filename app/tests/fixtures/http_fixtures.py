@@ -52,7 +52,7 @@ def mock_request():
 class FakeApp:
     def __init__(self):
         self.handlers = {}
-    
+
     def exception_handler(self, exc_class):
         def decorator(func):
             self.handlers[exc_class] = func

@@ -323,3 +323,5 @@ async def test_validation_exception_handler_unknown_key():
     import json
     content = json.loads(response.body)
     assert content["code"] == "VALIDATION_ERROR"
+
+
