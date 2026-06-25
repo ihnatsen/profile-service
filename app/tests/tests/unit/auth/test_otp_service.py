@@ -9,6 +9,7 @@ from app.core.exceptions.custom_exceptions import (
 )
 from app.otp.exceptions import (
     OTPEmailSendError,
+    OTPExpiredError,
     OTPInvalidError,
     OTPLockedError,
     OTPNotFoundError,
@@ -177,11 +178,11 @@ async def test_validate_raises_locked_when_user_is_locked(otp_service):
         await otp_service.validate("user@example.com", "123456")
 
 
-async def test_validate_raises_not_found_when_otp_missing(otp_service):
-    """OTPService raises OTPNotFoundError when no OTP exists for the identifier."""
+async def test_validate_raises_expired_when_otp_missing(otp_service):
+    """OTPService raises OTPExpiredError when no OTP exists for the identifier."""
     otp_service.repo = _make_repo(lock_ttl=0, stored_otp=None)
 
-    with pytest.raises(OTPNotFoundError):
+    with pytest.raises(OTPExpiredError):
         await otp_service.validate("user@example.com", "123456")
 
 

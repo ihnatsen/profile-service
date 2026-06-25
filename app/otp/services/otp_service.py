@@ -12,6 +12,7 @@ from app.logger import logger
 from app.otp.exceptions import (
     OTPEmailSendError,
     OTPInvalidError,
+    OTPExpiredError,
     OTPLockedError,
     OTPNotFoundError,
     OTPStorageError,
@@ -105,7 +106,7 @@ class OTPService:
             logger.exception("Failed to retrieve OTP for user: %s", identifier)
             raise
         if stored is None:
-            raise OTPNotFoundError("OTP expired or not found")
+            raise OTPExpiredError("OTP code has expired")
         return stored
 
     async def _cleanup_after_validation(self, identifier: str, key: str) -> None:

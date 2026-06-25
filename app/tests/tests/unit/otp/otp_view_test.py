@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 from starlette import status
 
-from app.otp.exceptions import OTPInvalidError, OTPLockedError
+from app.otp.exceptions import OTPExpiredError, OTPInvalidError, OTPLockedError
 from app.otp.schemas.request import OTPGenerateRequest, OTPValidateRequest
 from app.otp.views import otp_view
 
@@ -27,8 +27,26 @@ async def test_verify_returns_bad_request_for_invalid_otp(monkeypatch):
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert json.loads(response.body) == {
         "code": "OTP_INVALID",
-        "message": "Invalid or expired OTP code",
+        "message": "Invalid OTP code",
         "details": {"attempts_remaining": 2},
+    }
+
+
+@pytest.mark.asyncio
+async def test_verify_returns_bad_request_for_expired_otp(monkeypatch):
+    validate_mock = AsyncMock(side_effect=OTPExpiredError("OTP code has expired"))
+    monkeypatch.setattr(otp_view.OTPService, "validate", validate_mock)
+
+    response = await otp_view.validate_otp_endpoint(
+        OTPValidateRequest(email="user@example.com", code="123456"),
+        redis=AsyncMock(),
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert json.loads(response.body) == {
+        "code": "OTP_EXPIRED",
+        "message": "OTP code has expired",
+        "details": {"attempts_remaining": None, "resend_available": True},
     }
 
 

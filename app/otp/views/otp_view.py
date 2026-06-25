@@ -19,6 +19,7 @@ from app.core.exceptions.custom_exceptions import (
 from app.core.utils import blocked_until
 from app.otp.exceptions import (
     OTPEmailSendError,
+    OTPExpiredError,
     OTPInvalidError,
     OTPLockedError,
     OTPNotFoundError,
@@ -143,11 +144,23 @@ def _get_attempts_remaining(exc: OTPInvalidError):
 
 
 def _handle_validate_exception(exc: Exception) -> JSONResponse:
+    if isinstance(exc, OTPExpiredError):
+        return JSONResponse(
+            {
+                "code": "OTP_EXPIRED",
+                "message": "OTP code has expired",
+                "details": {
+                    "attempts_remaining": None,
+                    "resend_available": True,
+                },
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     if isinstance(exc, OTPNotFoundError):
         return JSONResponse(
             {
                 "code": "OTP_INVALID",
-                "message": "Invalid or expired OTP code",
+                "message": "Invalid OTP code",
                 "details": {"attempts_remaining": None},
             },
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -158,7 +171,7 @@ def _handle_validate_exception(exc: Exception) -> JSONResponse:
         return JSONResponse(
             {
                 "code": "OTP_INVALID",
-                "message": "Invalid or expired OTP code",
+                "message": "Invalid OTP code",
                 "details": {"attempts_remaining": _get_attempts_remaining(exc)},
             },
             status_code=status.HTTP_400_BAD_REQUEST,
