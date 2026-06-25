@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 import logging
 import sys
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler  # type: ignore[import-untyped]
+from apscheduler.schedulers.asyncio import (
+    AsyncIOScheduler,  # type: ignore[import-untyped]
+)
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 import time
