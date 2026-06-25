@@ -12,7 +12,6 @@ from app.otp.exceptions import (
     OTPExpiredError,
     OTPInvalidError,
     OTPLockedError,
-    OTPNotFoundError,
     OTPStorageError,
 )
 from app.otp.services.otp_service import OTPService

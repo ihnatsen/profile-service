@@ -14,7 +14,6 @@ from app.otp.exceptions import (
     OTPInvalidError,
     OTPExpiredError,
     OTPLockedError,
-    OTPNotFoundError,
     OTPStorageError,
 )
 from app.otp.helpers.generate_otp import generate_otp
