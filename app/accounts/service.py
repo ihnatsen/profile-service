@@ -1,5 +1,6 @@
 from uuid import UUID
 import logging
+import traceback
 
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +12,7 @@ from app.accounts.schemas import (
     AccountResponse,
 )
 
+# Get logger for this module
 logger = logging.getLogger(__name__)
 
 
@@ -36,7 +38,22 @@ class AccountService:
         """
         try:
             logger.info(f"🔍 Fetching accounts for user_id: {user_id}")
+            logger.info(f"🔍 user_id type: {type(user_id)}")
 
+            # Check if user exists
+            from app.profile.models.user import User
+            logger.info("🔍 Checking if user exists...")
+            user_result = await db.execute(
+                select(User).where(User.id == user_id)
+            )
+            user = user_result.scalar_one_or_none()
+            logger.info(f"👤 User found: {user is not None}")
+
+            if not user:
+                logger.warning(f"⚠️ User {user_id} not found, returning empty list")
+                return AccountListResponse(accounts=[])
+
+            logger.info("🔍 Querying accounts...")
             result = await db.execute(
                 select(Account)
                 .where(Account.user_id == user_id)
@@ -48,7 +65,8 @@ class AccountService:
             accounts = list(result.scalars().all())
             logger.info(f"📊 Found {len(accounts)} accounts for user {user_id}")
 
-            return AccountListResponse(
+            logger.info("🔍 Building response...")
+            response = AccountListResponse(
                 accounts=[
                     AccountResponse(
                         accountName=str(acc.name),
@@ -63,13 +81,17 @@ class AccountService:
                     for acc in accounts
                 ]
             )
+            logger.info("✅ Response built successfully")
+            return response
 
         except SQLAlchemyError as e:
-            logger.error(f"❌ Database error fetching accounts for user {user_id}: {e}", exc_info=True)
+            logger.error(f"❌ Database error: {e}")
+            logger.error(traceback.format_exc())
             return AccountListResponse(accounts=[])
 
         except Exception as e:
-            logger.error(f"❌ Unexpected error fetching accounts for user {user_id}: {e}", exc_info=True)
+            logger.error(f"❌ Unexpected error: {e}")
+            logger.error(traceback.format_exc())
             return AccountListResponse(accounts=[])
 
     @staticmethod

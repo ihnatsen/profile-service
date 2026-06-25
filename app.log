@@ -1,0 +1,62 @@
+2026-06-24 16:51:48,067 - app.main - INFO - ================================================================================
+2026-06-24 16:51:48,323 - app.main - INFO -   {'HEAD', 'GET'} /openapi.json
+2026-06-24 16:51:48,324 - app.main - INFO -   {'HEAD', 'GET'} /docs
+2026-06-24 16:51:48,324 - app.main - INFO -   {'HEAD', 'GET'} /docs/oauth2-redirect
+2026-06-24 16:51:48,325 - app.main - INFO -   {'HEAD', 'GET'} /redoc
+2026-06-24 16:51:48,325 - app.main - INFO -   {'GET'} /accounts/{user_id}
+2026-06-24 16:51:48,325 - app.main - INFO -   {'GET'} /health
+2026-06-24 16:51:48,326 - app.main - INFO -   {'GET'} /products/
+2026-06-24 16:51:48,326 - app.main - INFO -   {'GET'} /contact-us/info
+2026-06-24 16:51:48,326 - app.main - INFO -   {'POST'} /contact-us/inquiries
+2026-06-24 16:51:48,327 - app.main - INFO -   {'GET'} /address/cities
+2026-06-24 16:51:48,327 - app.main - INFO -   {'POST'} /registration/address
+2026-06-24 16:51:48,328 - app.main - INFO -   {'POST'} /auth/temporary-password/resend
+2026-06-24 16:51:48,328 - app.main - INFO -   {'POST'} /auth/send-temporary-password
+2026-06-24 16:51:48,328 - app.main - INFO -   {'POST'} /auth/sign-in
+2026-06-24 16:51:48,328 - app.main - INFO -   {'POST'} /auth/password/permanent
+2026-06-24 16:51:48,329 - app.main - INFO -   {'POST'} /auth/sign-out
+2026-06-24 16:51:48,329 - app.main - INFO -   {'DELETE'} /internal/users/{email}
+2026-06-24 16:51:48,329 - app.main - INFO -   {'POST'} /registration/contact-info
+2026-06-24 16:51:48,330 - app.main - INFO -   {'POST'} /auth/sign-up
+2026-06-24 16:51:48,330 - app.main - INFO -   {'POST'} /registration/personal-info
+2026-06-24 16:51:48,330 - app.main - INFO -   {'POST'} /auth/password/recovery/initiate
+2026-06-24 16:51:48,330 - app.main - INFO -   {'POST'} /auth/password/recovery/validate-token
+2026-06-24 16:51:48,331 - app.main - INFO -   {'POST'} /auth/password/recovery/complete
+2026-06-24 16:51:48,331 - app.main - INFO -   {'POST'} /otp/send
+2026-06-24 16:51:48,331 - app.main - INFO -   {'POST'} /otp/verify
+2026-06-24 16:51:48,332 - app.main - INFO -   {'POST'} /captcha/validate
+2026-06-24 16:51:48,332 - app.main - INFO - ================================================================================
+2026-06-24 16:51:48,337 - app.main - INFO - ================================================================================
+2026-06-24 16:51:48,339 - app.main - INFO - ================================================================================
+2026-06-24 16:51:48,390 - app.main - INFO - ================================================================================
+2026-06-24 16:52:35,179 - app.main - INFO - ============================================================
+2026-06-24 16:52:35,208 - app.main - INFO - ============================================================
+2026-06-24 16:52:35,493 - app.main - INFO - ============================================================
+2026-06-24 16:52:35,753 - app.main - INFO - ============================================================
+2026-06-24 16:52:58,317 - app.main - INFO - ============================================================
+2026-06-24 16:52:59,367 - app.logger - WARNING - Redis connection failed: Timeout connecting to server. Rate limiting disabled.
+2026-06-24 16:53:04,351 - app.logger - WARNING - Redis connection failed: Timeout connecting to server. Rate limiting disabled.
+2026-06-24 16:53:04,351 - botocore.hooks - DEBUG - Event before-parameter-build.cognito-identity-provider.InitiateAuth: calling handler <function generate_idempotent_uuid at 0x0000023DC1F84C20>
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event before-parameter-build.cognito-identity-provider.InitiateAuth: calling handler <function _handle_request_validation_mode_member at 0x0000023DC1F877E0>
+2026-06-24 16:53:04,355 - botocore.regions - DEBUG - Calling endpoint provider with parameters: {'Region': 'us-east-1', 'UseDualStack': False, 'UseFIPS': False}
+2026-06-24 16:53:04,355 - botocore.regions - DEBUG - Endpoint provider result: https://cognito-idp.us-east-1.amazonaws.com
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event before-call.cognito-identity-provider.InitiateAuth: calling handler <function add_recursion_detection_header at 0x0000023DC1F672E0>
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event before-call.cognito-identity-provider.InitiateAuth: calling handler <function inject_api_version_header_if_needed at 0x0000023DC1F86700>
+2026-06-24 16:53:04,355 - botocore.endpoint - DEBUG - Making request for OperationModel(name=InitiateAuth) with params: {'url_path': '/', 'query_string': '', 'method': 'POST', 'headers': {'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth', 'Content-Type': 'application/x-amz-json-1.1', 'User-Agent': 'Boto3/1.40.61 md/Botocore#1.40.61 ua/2.1 os/windows#11 md/arch#amd64 lang/python#3.12.6 md/pyimpl#CPython m/b,D,Z,g cfg/retry-mode#legacy Botocore/1.40.61'}, 'body': b'{"AuthFlow": "USER_PASSWORD_AUTH", "AuthParameters": {"USERNAME": "test.user@mailinator.com", "PASSWORD": "Ralamazidgea1!", "SECRET_HASH": "4WaupXFQqho3oKNKzQ7xnqmP2UCEslpfFKlE/aoKfu4="}, "ClientId": "19ackf66tgag12cc13l6s26hek"}', 'url': 'https://cognito-idp.us-east-1.amazonaws.com/', 'context': {'client_region': 'us-east-1', 'client_config': <botocore.config.Config object at 0x0000023DC2B05220>, 'has_streaming_input': False, 'auth_type': 'none', 'unsigned_payload': None, 'auth_options': ['aws.auth#sigv4']}}
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event request-created.cognito-identity-provider.InitiateAuth: calling handler <bound method RequestSigner.handler of <botocore.signers.RequestSigner object at 0x0000023DC1BF9460>>
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event choose-signer.cognito-identity-provider.InitiateAuth: calling handler <function set_operation_specific_signer at 0x0000023DC1F849A0>
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event request-created.cognito-identity-provider.InitiateAuth: calling handler <bound method UserAgentString.rebuild_and_replace_user_agent_handler of <botocore.useragent.UserAgentString object at 0x0000023DC2B05790>>
+2026-06-24 16:53:04,355 - botocore.hooks - DEBUG - Event request-created.cognito-identity-provider.InitiateAuth: calling handler <function add_retry_headers at 0x0000023DC1F87060>
+2026-06-24 16:53:04,362 - botocore.endpoint - DEBUG - Sending http request: <AWSPreparedRequest stream_output=False, method=POST, url=https://cognito-idp.us-east-1.amazonaws.com/, headers={'X-Amz-Target': b'AWSCognitoIdentityProviderService.InitiateAuth', 'Content-Type': b'application/x-amz-json-1.1', 'User-Agent': b'Boto3/1.40.61 md/Botocore#1.40.61 ua/2.1 os/windows#11 md/arch#amd64 lang/python#3.12.6 md/pyimpl#CPython m/b,D,Z,g cfg/retry-mode#legacy Botocore/1.40.61', 'amz-sdk-invocation-id': b'6aac33ad-10e0-4dcc-ae02-6c7b5e8b3ff7', 'amz-sdk-request': b'attempt=1', 'Content-Length': '229'}>
+2026-06-24 16:53:04,369 - botocore.httpsession - DEBUG - Certificate path: C:\Users\KiuAdmin\Desktop\prettypretty\profile-service\.venv\Lib\site-packages\certifi\cacert.pem
+2026-06-24 16:53:04,370 - urllib3.connectionpool - DEBUG - Starting new HTTPS connection (1): cognito-idp.us-east-1.amazonaws.com:443
+2026-06-24 16:53:05,584 - urllib3.connectionpool - DEBUG - https://cognito-idp.us-east-1.amazonaws.com:443 "POST / HTTP/1.1" 200 4070
+2026-06-24 16:53:05,584 - botocore.parsers - DEBUG - Response headers: {'Date': 'Wed, 24 Jun 2026 12:53:06 GMT', 'Content-Type': 'application/x-amz-json-1.1', 'Content-Length': '4070', 'Connection': 'keep-alive', 'x-amzn-RequestId': 'f7333147-4521-46e7-8943-f4522ba14452'}
+2026-06-24 16:53:05,584 - botocore.parsers - DEBUG - Response body:
+b'{"AuthenticationResult":{"AccessToken":"eyJraWQiOiJFMDVjTTVMY2c2amlENElqcjdvdzVhWjBqOHgxd1RWWXdhNEhwRnBMNko0PSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiI1NDg4NzRmOC0wMGQxLTcwYjMtOTM1Ny0wOWNmOGMwMTM2NTYiLCJpc3MiOiJodHRwczovL2NvZ25pdG8taWRwLnVzLWVhc3QtMS5hbWF6b25hd3MuY29tL3VzLWVhc3QtMV9DOVl0bjZ0TXYiLCJjbGllbnRfaWQiOiIxOWFja2Y2NnRnYWcxMmNjMTNsNnMyNmhlayIsIm9yaWdpbl9qdGkiOiI2ZDA2NWVjMy01MDFhLTQ3MWEtYTQzNy03NTQxMmU1YTYwZDAiLCJldmVudF9pZCI6ImY3MzMzMTQ3LTQ1MjEtNDZlNy04OTQzLWY0NTIyYmExNDQ1MiIsInRva2VuX3VzZSI6ImFjY2VzcyIsInNjb3BlIjoiYXdzLmNvZ25pdG8uc2lnbmluLnVzZXIuYWRtaW4iLCJhdXRoX3RpbWUiOjE3ODIzMDU1ODUsImV4cCI6MTc4MjMwNjQ4NSwiaWF0IjoxNzgyMzA1NTg1LCJqdGkiOiJlMWQxNGNjNy1jZjAzLTRjOTctOTYzMS1hZjllOWRhNTM2MzAiLCJ1c2VybmFtZSI6IjU0ODg3NGY4LTAwZDEtNzBiMy05MzU3LTA5Y2Y4YzAxMzY1NiJ9.T9Mh9vBUHzfGL_rvsJ5rhgGk-KvCvQQylS9Nynwdax_bGEhIv7Ww-m5BxvuVjrJ88fZxJRjhu5V17DCoc0AISr4IfuIy9CDTXHyihkSmsIFvxYdKjBJ6RGNwxILWck1muxXFEPkzzabjVcfkFO-dbHpm6LJiljk1KkjnNug8AVP34aSDThhnl6if_9oCUXiMBKNamfoPb7zKOqXvw6zwOkbHX6lL8v2Ue47VXORQG--HFG03XfpM55rRkD1Wo2vF9bkvgZgcq9dJTDDFaKglQcvNZ6ZKs5-OGEGhVAIYSpUuzYE-MVbKHFhEN30Id4lZZGKYqeWvfc5_UGrF3F2yGg","ExpiresIn":900,"IdToken":"eyJraWQiOiJubXRSMHBWUmw2Q3ZiRVRyOHJZclVVb05mNldKNVo0dXVabkhncVc1bExvPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiI1NDg4NzRmOC0wMGQxLTcwYjMtOTM1Ny0wOWNmOGMwMTM2NTYiLCJlbWFpbF92ZXJpZmllZCI6ZmFsc2UsImlzcyI6Imh0dHBzOi8vY29nbml0by1pZHAudXMtZWFzdC0xLmFtYXpvbmF3cy5jb20vdXMtZWFzdC0xX0M5WXRuNnRNdiIsImNvZ25pdG86dXNlcm5hbWUiOiI1NDg4NzRmOC0wMGQxLTcwYjMtOTM1Ny0wOWNmOGMwMTM2NTYiLCJvcmlnaW5fanRpIjoiNmQwNjVlYzMtNTAxYS00NzFhLWE0MzctNzU0MTJlNWE2MGQwIiwiYXVkIjoiMTlhY2tmNjZ0Z2FnMTJjYzEzbDZzMjZoZWsiLCJldmVudF9pZCI6ImY3MzMzMTQ3LTQ1MjEtNDZlNy04OTQzLWY0NTIyYmExNDQ1MiIsInRva2VuX3VzZSI6ImlkIiwiYXV0aF90aW1lIjoxNzgyMzA1NTg1LCJleHAiOjE3ODIzMDY0ODUsImlhdCI6MTc4MjMwNTU4NSwianRpIjoiNzhhZTk0YWUtMTQ1OC00MzgyLWI3YTAtYjQyOGM0NmY0MDU0IiwiZW1haWwiOiJ0ZXN0LnVzZXJAbWFpbGluYXRvci5jb20ifQ.dbH5TMeL1MHUSlqGzoFHKMSaGgYUFo_Wp4msJbqwNT1ZLhD4ikn2MyIkoAkdeILFOBsRhuPlLtlhaItKwrDyICXRZtj3O4K3W6rROLCP_SngoIm3LeYP6ghzW_1HEfVq7V_czRm80UH6TORhMSKJWNKra0pN9SgfL3i2djqANJ9ZNTzwj6R_1SHuGNy_0APPAePho1l8cM20uMXCDryFGBzoZ2Jr1MoQh0SCUlFVnZ7e1T7nOCY-yOE8kfS1LffyuLDROroGGuWDi3J8ObK5Mr-21Ga_zEhabMo2S4MjCXb_gwbB_pOdvTYrO5zB_A2zKGw41JLny4cP_Jog-RaYNA","RefreshToken":"eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ.EvX80Ti1E8cuTKXGvBzYF3R6LFQNYMnwdT9VrXAg7Mg6hWzO_i8eTTHMizgI4zMPYCVcA5e8DjAHqwNmThqFeH51751sKfLvIP9bbiGYZMtq0KIoOxV99lLTlyHedBv4v1Ol3NZGhxUn_Sj_vcQ4yQycL3X3WrBZQ9hneQOvXPpXPsr7aTKieMmaHimmyw4Trghp16UAD0VBteAOzv5us1VViHSchSE-LFywjKD-2p-vR9Ih5BLx0y2Dlk9jrgk9IMaCdMpPmPv32V9yAClKLV4CaiLAesKrOTSpmqrTQMzWln9H9ueeOpJGdblEZ2WhLzpHiJXwoCYRSi19kgJFgA.x5mayGD1dFiu8hv4.bLTb4lsBtii7vPxIlaCQSpUcdRj4e1AtsNkN6ZvW6LmxhkniQuc7Q8Kk4bDmOKc9EBksit72ycXGlFVh5MSU_ABQv4qAmlB6c8TunGp-fC9syarCiPZlKndFY9jbfgOgUomuSNlNzqNragUm06LFOuMkyLtSnm3dZ4wzOPLcknJ7T50Gxf5HfJQ6WoL79oMf2BreAhruXEnfsf22MrdMlT_YKkKj-KwlzV5DJuWWohRFwqEEHxEVGCchyS6Gd7-sJX02fhSUQkisZH1e2aMBIXhngr6KT4T7-_6gzF5cGEk3Mp5Fd4HM1A2eKM5Q0M-Hk67WyicaLqWclLk3gubRFzOmkEh2UwS7dUXtvP_vyg9WEkYDxqP65ECzH8WTFW3nD4hPB7TQlyDexpdDXHh7NR_0EycClWe-MfCWn-bnQuKh2Clmvh3_VBKO1Vn7RJPI_yq95fy5_qIWyiU3-AOS6ws1XXK1sOGdare8_kRwum04li391KqHdySms8ogyLzrD3CCWQWdSS3vn8XzuCSyFEPWPoyiAMVHZw9ZgdVxGhCYs7aMgFAIzupdqW8DS6vwe8aER0uZhUdxjyTRPIJtMOQR-Wkgzy0OoQLIWQHmDHYKn4-gbqUdvwBto9c8IvKeBRcCD38mV7wnv_5uS5mLseBAx4lUk1-51D98Nkfa5Ix6f9d-oh-HZ7SIbYWmq9nkxkvxBq-OKU04Dg6fbX9pyXFPLWlwLiZZFZX3PK2c66hK0tBt9rd6uWSkR82AAEbwYzmAIWuhpoNL76N28zXlVjnTi_H0QauM7rvch20HEYakGsuTwRs4ITp6NgCHiE58czm1uHTYafUFKdYUOT2AHmQX4JQpYqGwzEi-h-3IMOkeJ_htVxJu0lsHtmKQ7FTidi1cVVO-JxiTVq1OL5ttejihj8nZfPN2J1tUPr3jWtAtVv06eKDyWMGk2o1SlMs0KBpSQPgG6QRJq_SXi_sfi29aEcsUkGkPGRc19-sNL4XL9LJzAkuQW450CTkH3mWoNPWKWen2_eXTqayQihg2ESpjQ5h2iXNHpTLbklV-6i9hAKnJWY_va6wA5zJS29mZ-jWqeIiRsq8T3T77gUqgedy3mWgDo138IXTTS5J6dcMsEEs7fmHALZrR1Ffe9fArgJWI5TbDJFKTi-C5TrFNtBJK_l3yASk27-cOilffiUrsWgmz5N4xkh-gH7hx2WfMDW-yIvKbOrpjgX9urCSYooG4rfIuw3ltnMnF-w1A1U36jOYYAhyijTEQfyQqLV7n_Slt-24bTbvsp3QGRSksErie2s5v6QXTR_GLFJWHzAkmgdizXrzC.DdliAEe1HloMaM9Nf7il4w","TokenType":"Bearer"},"ChallengeParameters":{}}'
+2026-06-24 16:53:05,584 - botocore.hooks - DEBUG - Event needs-retry.cognito-identity-provider.InitiateAuth: calling handler <botocore.retryhandler.RetryHandler object at 0x0000023DC2B06060>
+2026-06-24 16:53:05,590 - botocore.retryhandler - DEBUG - No retry needed.
+2026-06-24 16:53:06,599 - app.logger - WARNING - Redis connection failed: Timeout connecting to server. Rate limiting disabled.
+2026-06-24 16:53:06,601 - app.main - INFO - ============================================================
+2026-06-24 16:53:37,632 - app.main - INFO - ============================================================
+2026-06-24 16:53:39,094 - app.main - INFO - ============================================================
