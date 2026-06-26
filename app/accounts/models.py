@@ -1,5 +1,5 @@
-from sqlalchemy import Column, String, Numeric, DateTime, Integer, ForeignKey
-from sqlalchemy.dialects.postgresql import UUID  
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
 from app.core.db.database import Base
@@ -11,7 +11,7 @@ class Account(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
 
     user_id = Column(
-        UUID(as_uuid=True), 
+        UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )

@@ -1,8 +1,10 @@
 from datetime import datetime
-from sqlalchemy import select
 from uuid import UUID
-from app.profile.models import User, AuthCredential
+
+from sqlalchemy import select
+
 from app.core.exceptions.custom_exceptions import NotFoundException
+from app.profile.models import AuthCredential, User
 
 
 class UserRepository:
@@ -15,10 +17,7 @@ class UserRepository:
         return result.scalar_one_or_none()
 
     async def update_temporary_password(
-        self,
-        user_id: UUID,
-        hashed_password: str,
-        expires_at: datetime
+        self, user_id: UUID, hashed_password: str, expires_at: datetime
     ) -> User:
         """
         Update user's temporary password.

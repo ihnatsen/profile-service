@@ -9,14 +9,14 @@ All external dependencies are mocked:
   - passport_exists / phone_exists
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from fastapi import HTTPException
 
+from app.core.enums.profile_enums import ConsentType
 from app.profile.schemas.user_lifecycle import CognitoUserCreated
 from app.profile.services.profile_create_service import ProfileService
-from app.core.enums.profile_enums import ConsentType
 
 
 def _make_agreement(consent_type: str, version: str | None = None):
@@ -41,9 +41,13 @@ def _make_profile_request(
     contact.email = email
     contact.phone = phone
     req.contact = contact
-    req.agreements = agreements if agreements is not None else [
-        _make_agreement("BANKING_AGREEMENT"),
-    ]
+    req.agreements = (
+        agreements
+        if agreements is not None
+        else [
+            _make_agreement("BANKING_AGREEMENT"),
+        ]
+    )
     req.addresses = addresses or []
     req.personal_info = personal_info
     req.billing_same_as_registration = billing_same_as_registration
@@ -65,6 +69,7 @@ def mock_db():
 # ---------------------------------------------------------------------------
 # _prepare_consents — happy path
 # ---------------------------------------------------------------------------
+
 
 def test_prepare_consents_banking_agreement(service):
     """BANKING_AGREEMENT should appear in the prepared consents list."""
@@ -120,9 +125,7 @@ def test_prepare_consents_invalid_type_raises_422(service):
 
 def test_prepare_consents_missing_banking_agreement_raises_422(service):
     """Request without BANKING_AGREEMENT must raise 422."""
-    req = _make_profile_request(
-        agreements=[_make_agreement("PRIVACY_POLICY")]
-    )
+    req = _make_profile_request(agreements=[_make_agreement("PRIVACY_POLICY")])
     with pytest.raises(HTTPException) as exc_info:
         service._prepare_consents(req)
 
@@ -181,6 +184,7 @@ async def test_prepare_addresses_registration_only(service):
         result = await service._prepare_addresses(req)
 
     from app.core.enums.profile_enums import AddressType
+
     types = [a["address_type"] for a in result]
     assert AddressType.REGISTRATION in types
 
@@ -227,6 +231,7 @@ async def test_prepare_addresses_billing_same_as_registration(service):
         result = await service._prepare_addresses(req)
 
     from app.core.enums.profile_enums import AddressType
+
     types = [a["address_type"] for a in result]
     assert AddressType.BILLING in types
 

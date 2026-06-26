@@ -1,12 +1,15 @@
-import pytest
 from datetime import date
 
+import pytest
+
 from app.core.enums.errors import ErrorReason
-from app.tests.tests.unit.utils.validation_error_collect_helper import collect_field_errors
 from app.profile.helpers.personal_info_validators import (
     validate_birth_date,
     validate_name,
     validate_passport,
+)
+from app.tests.tests.unit.utils.validation_error_collect_helper import (
+    collect_field_errors,
 )
 
 

@@ -2,11 +2,11 @@
 User model for profile service.
 """
 
-from sqlalchemy import Column, String, Date, Enum
+from sqlalchemy import Column, Date, Enum, String
 from sqlalchemy.orm import relationship
 
-from app.core.enums.profile_enums import ProfileType
 from app.core.db.base import BaseModel
+from app.core.enums.profile_enums import ProfileType
 
 
 class User(BaseModel):

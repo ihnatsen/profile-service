@@ -4,10 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.accounts.models import Account
-from app.accounts.schemas import (
-    AccountListResponse,
-    AccountResponse,
-)
+from app.accounts.schemas import AccountListResponse, AccountResponse
 from app.accounts.service import AccountService
 
 service = AccountService()

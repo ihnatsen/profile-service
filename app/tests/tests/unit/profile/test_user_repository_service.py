@@ -4,16 +4,16 @@ Unit tests for UserRepository.
 Database (AsyncSession) is fully mocked — no real DB connection needed.
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from app.core.enums.profile_enums import AddressType, ConsentType
 from app.profile.services.user_repository_service import UserRepository
-from app.core.enums.profile_enums import ConsentType, AddressType
 
 
 @pytest.fixture
@@ -31,6 +31,7 @@ def mock_db():
     db.add = MagicMock()
 
     from unittest.mock import MagicMock as MM
+
     cm = MM()
     cm.__aenter__ = AsyncMock(return_value=None)
     cm.__aexit__ = AsyncMock(return_value=False)
@@ -214,10 +215,24 @@ async def test_add_addresses_multiple(repo, mock_db):
     """Should add one DB record for each address in the list."""
     user_id = uuid4()
     addresses = [
-        {"address_type": AddressType.REGISTRATION, "street": "A", "house_number": "1",
-         "apartment": None, "country": "Poland", "postal_code": "00-001", "city": "Warsaw"},
-        {"address_type": AddressType.BILLING, "street": "B", "house_number": "2",
-         "apartment": None, "country": "Poland", "postal_code": "00-002", "city": "Krakow"},
+        {
+            "address_type": AddressType.REGISTRATION,
+            "street": "A",
+            "house_number": "1",
+            "apartment": None,
+            "country": "Poland",
+            "postal_code": "00-001",
+            "city": "Warsaw",
+        },
+        {
+            "address_type": AddressType.BILLING,
+            "street": "B",
+            "house_number": "2",
+            "apartment": None,
+            "country": "Poland",
+            "postal_code": "00-002",
+            "city": "Krakow",
+        },
     ]
 
     await repo._add_addresses(mock_db, user_id, addresses)

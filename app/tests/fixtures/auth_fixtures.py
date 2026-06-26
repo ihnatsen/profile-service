@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 from botocore.exceptions import ClientError
 
 
@@ -19,6 +20,7 @@ def username_exists_error():
             {"Error": {"Code": "UsernameExistsException", "Message": "exists"}},
             "AdminCreateUser",
         )
+
     return _make
 
 

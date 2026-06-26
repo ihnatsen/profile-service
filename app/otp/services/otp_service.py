@@ -1,26 +1,26 @@
+from app.captcha.helpers.deps import get_captcha_service
+from app.core.config import settings
+from app.core.constants import MAX_ATTEMPTS_PER_DAY, MAX_ATTEMPTS_PER_HOUR
+from app.core.exceptions.custom_exceptions import (
+    ResendCaptchaInvalidError,
+    ResendCaptchaRequiredError,
+    ResendCooldownError,
+    ResendSpamError,
+)
+from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
 from app.logger import logger
 from app.otp.exceptions import (
-    OTPStorageError,
-    OTPNotFoundError,
+    OTPEmailSendError,
     OTPInvalidError,
     OTPLockedError,
-    OTPEmailSendError,
+    OTPNotFoundError,
+    OTPStorageError,
 )
 from app.otp.helpers.generate_otp import generate_otp
 from app.otp.helpers.repo import OTPRepo
-from app.core.config import settings
-from app.profile.helpers.contact_info_validators import validate_email
 from app.otp.helpers.send_email import async_send_email
+from app.profile.helpers.contact_info_validators import validate_email
 from app.templates.email_template import otp_email_template
-from app.infrastructure.redis.redis_rate_limiter import TemporaryUserCache
-from app.core.constants import MAX_ATTEMPTS_PER_HOUR, MAX_ATTEMPTS_PER_DAY
-from app.core.exceptions.custom_exceptions import (
-    ResendCaptchaRequiredError,
-    ResendCaptchaInvalidError,
-    ResendSpamError,
-    ResendCooldownError,
-)
-from app.captcha.helpers.deps import get_captcha_service
 
 
 class OTPService:
@@ -50,10 +50,9 @@ class OTPService:
             logger.warning("Resend limits exceeded for %s", identifier)
             raise ResendSpamError()
 
-        captcha_required = (
-            (attempts["hour"] + 1) == MAX_ATTEMPTS_PER_HOUR
-            or (attempts["day"] + 1) == MAX_ATTEMPTS_PER_DAY
-        )
+        captcha_required = (attempts["hour"] + 1) == MAX_ATTEMPTS_PER_HOUR or (
+            attempts["day"] + 1
+        ) == MAX_ATTEMPTS_PER_DAY
         return cache, captcha_required
 
     async def _validate_captcha_if_required(
@@ -76,9 +75,7 @@ class OTPService:
     async def _send_otp_email(self, identifier: str, otp: str) -> None:
         subject, text, html = otp_email_template(otp)
         try:
-            await async_send_email(
-                to=identifier, subject=subject, text=text, html=html
-            )
+            await async_send_email(to=identifier, subject=subject, text=text, html=html)
         except Exception:
             logger.exception("Failed to send OTP email to: %s", identifier)
             raise OTPEmailSendError("Failed to send OTP email")
@@ -133,7 +130,9 @@ class OTPService:
         await self._check_lock(identifier)
 
         cache, captcha_required = await self._check_rate_limits(identifier)
-        await self._validate_captcha_if_required(captcha_required, captcha_token, remote_ip)
+        await self._validate_captcha_if_required(
+            captcha_required, captcha_token, remote_ip
+        )
 
         cooldown = await cache.get_cooldown(identifier)
         if cooldown > 0:

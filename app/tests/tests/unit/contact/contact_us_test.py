@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 from pydantic import ValidationError
 
 from app.api.endpoints import contact_us as contact_us_endpoint
@@ -37,10 +38,19 @@ async def test_submit_inquiry_success(monkeypatch):
     send_confirmation_mock = AsyncMock()
     send_team_notification_mock = AsyncMock()
 
-    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "create_inquiry", create_inquiry_mock)
-    monkeypatch.setattr(contact_us_endpoint.contact_us_service, "send_confirmation_email", send_confirmation_mock)
-    monkeypatch.setattr(contact_us_endpoint.contact_us_service,
-                        "send_team_notification_email", send_team_notification_mock)
+    monkeypatch.setattr(
+        contact_us_endpoint.contact_us_service, "create_inquiry", create_inquiry_mock
+    )
+    monkeypatch.setattr(
+        contact_us_endpoint.contact_us_service,
+        "send_confirmation_email",
+        send_confirmation_mock,
+    )
+    monkeypatch.setattr(
+        contact_us_endpoint.contact_us_service,
+        "send_team_notification_email",
+        send_team_notification_mock,
+    )
 
     payload = CreateInquiryRequest(
         yourName=" John Doe ",

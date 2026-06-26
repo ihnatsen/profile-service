@@ -1,4 +1,4 @@
-from typing import Dict, Optional, List
+from typing import Dict, List, Optional
 
 from app.auth.schemas.base import CamelModel
 from app.core.enums.errors import ErrorCode

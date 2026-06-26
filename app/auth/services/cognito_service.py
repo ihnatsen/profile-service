@@ -1,14 +1,15 @@
-import aioboto3  # type: ignore[import]
-import hmac
-import hashlib
 import base64
-from botocore.exceptions import ClientError
-from aiobotocore.client import AioBaseClient  # type: ignore[import]
+import hashlib
+import hmac
 from typing import Optional
 
+import aioboto3  # type: ignore[import]
+from aiobotocore.client import AioBaseClient  # type: ignore[import]
+from botocore.exceptions import ClientError
+
 from app.auth.exceptions import CognitoError
-from app.core.error_handling.error_model import ErrorDetail
 from app.core.enums.errors import ErrorMessage
+from app.core.error_handling.error_model import ErrorDetail
 from app.core.exceptions.custom_exceptions import ValidationException
 
 
@@ -97,10 +98,14 @@ class CognitoService:
                     )
 
                 raise ValidationException(
-                    details={"confirmation_code": [ErrorDetail(
-                        key="code",
-                        message="Password reset failed. Please try again.",
-                    )]},
+                    details={
+                        "confirmation_code": [
+                            ErrorDetail(
+                                key="code",
+                                message="Password reset failed. Please try again.",
+                            )
+                        ]
+                    },
                     message=ErrorMessage.VALIDATION_ERROR,
                 )
 
@@ -122,10 +127,24 @@ class CognitoService:
                 error_code = err.response.get("Error", {}).get("Code")
                 if error_code == "UserNotFoundException":
                     raise ValidationException(
-                        details={"email": [ErrorDetail(key="email", message="No user found with this email.")]},
+                        details={
+                            "email": [
+                                ErrorDetail(
+                                    key="email",
+                                    message="No user found with this email.",
+                                )
+                            ]
+                        },
                         message=ErrorMessage.VALIDATION_ERROR,
                     )
                 raise ValidationException(
-                    details={"token": [ErrorDetail(key="token", message="Password reset failed. Please try again.")]},
+                    details={
+                        "token": [
+                            ErrorDetail(
+                                key="token",
+                                message="Password reset failed. Please try again.",
+                            )
+                        ]
+                    },
                     message=ErrorMessage.VALIDATION_ERROR,
                 )

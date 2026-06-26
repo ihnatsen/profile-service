@@ -193,7 +193,9 @@ class AuthService:
             raise RuntimeError("Temporary password is invalid")
 
     @staticmethod
-    async def _set_temporary_password_in_cognito(email: EmailStr, password: str) -> None:
+    async def _set_temporary_password_in_cognito(
+        email: EmailStr, password: str
+    ) -> None:
         try:
             await admin_set_temporary_password_async(password, email)
         except ClientError as e:
@@ -324,9 +326,9 @@ class AuthService:
 
     @staticmethod
     async def send_temporary_password_email(email: EmailStr, password: str):
-        expires_at = (
-            datetime.now(timezone.utc) + timedelta(hours=24)
-        ).strftime("%Y-%m-%d %H:%M UTC")
+        expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime(
+            "%Y-%m-%d %H:%M UTC"
+        )
 
         try:
             subject, text, html = await temporary_password_template(

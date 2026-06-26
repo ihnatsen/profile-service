@@ -1,18 +1,20 @@
-import phonenumbers
 import re
-from phonenumbers.phonenumberutil import NumberParseException
 from typing import Any
-from app.core.utils.contact_info_constants import (
-    PHONE_REGEX,
-    PHONE_MIN_LENGTH,
-    PHONE_MAX_LENGTH,
-    ALLOWED_REGIONS,
-    EMAIL_REGEX,
-    EMAIL_MIN_LENGTH,
-    EMAIL_MAX_LENGTH,
-)
-from app.core.error_handling.error_collector import ValidationErrorCollector
+
+import phonenumbers
+from phonenumbers.phonenumberutil import NumberParseException
+
 from app.core.enums.errors import ErrorReason
+from app.core.error_handling.error_collector import ValidationErrorCollector
+from app.core.utils.contact_info_constants import (
+    ALLOWED_REGIONS,
+    EMAIL_MAX_LENGTH,
+    EMAIL_MIN_LENGTH,
+    EMAIL_REGEX,
+    PHONE_MAX_LENGTH,
+    PHONE_MIN_LENGTH,
+    PHONE_REGEX,
+)
 
 
 def validate_email(email: str) -> str:
@@ -24,7 +26,7 @@ def validate_email(email: str) -> str:
         if "@" not in email:
             collector.add_error(
                 reason=ErrorReason.AT,
-                message="Email wrong format. Try adding a '@' symbol"
+                message="Email wrong format. Try adding a '@' symbol",
             )
         elif "." not in email.split("@", 1)[1]:
             collector.add_error(
@@ -32,10 +34,7 @@ def validate_email(email: str) -> str:
                 message="Email wrong format. Try adding a '.' symbol",
             )
         else:
-            collector.add_error(
-                reason=ErrorReason.FORMAT,
-                message="Email wrong format"
-            )
+            collector.add_error(reason=ErrorReason.FORMAT, message="Email wrong format")
     collector.raise_if_errors()
     return email
 

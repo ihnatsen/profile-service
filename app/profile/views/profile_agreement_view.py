@@ -1,6 +1,6 @@
-from starlette import status
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette import status
 
 from app.core.db.deps import get_db
 from app.profile.schemas.profile_agreement import (
@@ -8,7 +8,6 @@ from app.profile.schemas.profile_agreement import (
     CreateProfileResponse,
 )
 from app.profile.services.profile_create_service import profile_service
-
 
 router = APIRouter(prefix="/auth")
 

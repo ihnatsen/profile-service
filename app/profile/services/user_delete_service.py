@@ -35,9 +35,7 @@ class UserDeleteService:
             )
             return False
         except Exception:
-            logger.exception(
-                "Unexpected error deleting Cognito user %s", user.email
-            )
+            logger.exception("Unexpected error deleting Cognito user %s", user.email)
             return False
 
     async def _delete_cognito_or_raise(self, user: User, email: str) -> None:
@@ -50,7 +48,9 @@ class UserDeleteService:
             )
             raise
 
-    async def _delete_db_or_critical(self, db: AsyncSession, user: User, email: str) -> None:
+    async def _delete_db_or_critical(
+        self, db: AsyncSession, user: User, email: str
+    ) -> None:
         try:
             await self.delete_db_user(db, user)
         except Exception:

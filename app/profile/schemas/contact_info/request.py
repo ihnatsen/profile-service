@@ -1,8 +1,7 @@
 from pydantic import field_validator
 
+from app.profile.helpers.contact_info_validators import validate_email, validate_phone
 from app.profile.schemas.contact_info.base import ContactInfoBase
-from app.profile.helpers.contact_info_validators import validate_email
-from app.profile.helpers.contact_info_validators import validate_phone
 
 
 class ContactInfoRequest(ContactInfoBase):

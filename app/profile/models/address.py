@@ -4,11 +4,12 @@ Address model for profile-service.
 Stores registration and billing addresses linked to a User.
 """
 
-from sqlalchemy import String, ForeignKey
-from sqlalchemy import Enum as SAEnum
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from uuid import UUID
-from sqlalchemy.orm import relationship, Mapped, mapped_column
+
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db.base import BaseModel
 from app.core.enums.profile_enums import AddressType

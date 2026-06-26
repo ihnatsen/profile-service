@@ -1,4 +1,3 @@
-
 from app.auth.schemas.base import CamelModel
 
 

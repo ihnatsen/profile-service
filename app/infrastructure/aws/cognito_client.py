@@ -1,6 +1,6 @@
-import boto3  # type: ignore[import-untyped]
 from functools import lru_cache
 
+import boto3  # type: ignore[import-untyped]
 
 from app.core.config import settings
 

@@ -46,7 +46,9 @@ class ContactUsService:
         elif existing is not None:
             # Latest checkbox state should win for the same email.
             await db.execute(
-                delete(MarketingSubscription).where(MarketingSubscription.email == email)
+                delete(MarketingSubscription).where(
+                    MarketingSubscription.email == email
+                )
             )
 
         # Flush only: caller commits after outbound email succeeds so we do not
@@ -58,7 +60,9 @@ class ContactUsService:
     @staticmethod
     async def send_confirmation_email(*, to: str) -> None:
         subject, text, html = inquiry_confirmation_template()
-        await email_service.async_send_email(to=to, subject=subject, text=text, html=html)
+        await email_service.async_send_email(
+            to=to, subject=subject, text=text, html=html
+        )
 
     @staticmethod
     async def send_team_notification_email(
@@ -68,7 +72,9 @@ class ContactUsService:
     ) -> None:
         if not team_email:
             # Configured later per acceptance criteria note; log and skip.
-            logger.info("Customer service team email not configured; skipping notification email.")
+            logger.info(
+                "Customer service team email not configured; skipping notification email."
+            )
             return
 
         submitted_at = (inquiry.created_at or datetime.now(timezone.utc)).astimezone(
@@ -91,7 +97,9 @@ class ContactUsService:
             marketing_consent=bool(inquiry.marketing_consent),
         )
 
-        await email_service.async_send_email(to=team_email, subject=subject, text=text, html=html)
+        await email_service.async_send_email(
+            to=team_email, subject=subject, text=text, html=html
+        )
 
 
 contact_us_service = ContactUsService()

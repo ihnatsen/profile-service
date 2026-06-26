@@ -1,8 +1,9 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
-from pydantic import HttpUrl, computed_field, field_validator, Field
 from typing import Optional
+
 from dotenv import load_dotenv
+from pydantic import Field, HttpUrl, computed_field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.auth.schemas.base import CamelModel
 from app.core.constants import ENV_NESTED_MAX_SPLIT

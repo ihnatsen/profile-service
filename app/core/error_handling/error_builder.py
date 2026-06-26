@@ -1,4 +1,4 @@
-from app.core.enums.errors import ErrorCategory, ErrorReason, ErrorField
+from app.core.enums.errors import ErrorCategory, ErrorField, ErrorReason
 from app.core.error_handling.error_model import ErrorDetail
 
 

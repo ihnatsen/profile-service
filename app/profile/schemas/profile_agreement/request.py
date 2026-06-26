@@ -4,36 +4,27 @@ Request schemas for profile module.
 Contains all Pydantic models for profile-related API requests.
 """
 
-
 from datetime import date, datetime
 
-from pydantic import (
-    BaseModel,
-    Field,
-    field_validator,
-)
-
+from pydantic import BaseModel, Field, field_validator
 
 from app.auth.schemas.base import CamelModel
-from app.profile.schemas.profile_agreement.base import ConsentBase
+from app.core.validators.address_validators import (
+    validate_apartment,
+    validate_city,
+    validate_house_number,
+    validate_postal_code,
+    validate_street,
+)
+from app.profile.helpers.contact_info_validators import validate_email, validate_phone
 
 # Import existing validators so they run at Pydantic parsing time
 from app.profile.helpers.personal_info_validators import (
+    validate_birth_date,
     validate_name,
     validate_passport,
-    validate_birth_date,
 )
-from app.profile.helpers.contact_info_validators import (
-    validate_email,
-    validate_phone,
-)
-from app.core.validators.address_validators import (
-    validate_city,
-    validate_street,
-    validate_house_number,
-    validate_apartment,
-    validate_postal_code,
-)
+from app.profile.schemas.profile_agreement.base import ConsentBase
 
 
 class ConsentRequest(ConsentBase):
@@ -149,6 +140,7 @@ class RawAddress(BaseModel):
     """Legacy passthrough address shape.
     Keeps both camelCase and snake_case keys.
     """
+
     type: str | None = None
     street: str | None = None
     houseNumber: str | None = None
@@ -188,6 +180,7 @@ class RawAddress(BaseModel):
     def _v_city(cls, v: str) -> str:
         validate_city(v)
         return v
+
     country: str | None = None
     postalCode: str | None = None
     postal_code: str | None = None
@@ -232,8 +225,8 @@ class RawContact(BaseModel):
 
 
 class CreateProfileRequest(CamelModel):
-    """Request to create temporary user profile.
-    """
+    """Request to create temporary user profile."""
+
     addresses: list[Address]
     # Optional flag: when true client explicitly requests that billing
     # address be treated as same as registration. Default False.
@@ -246,9 +239,7 @@ class CreateProfileRequest(CamelModel):
 
     @field_validator("agreements")
     @classmethod
-    def validate_all_consents_present(
-        cls, v: list[RawAgreement]
-    ) -> list[RawAgreement]:
+    def validate_all_consents_present(cls, v: list[RawAgreement]) -> list[RawAgreement]:
         # We don't require exact consent objects here, validation of
         # consent types happens in the service layer when mapping to
         # internal ConsentType enum. Keep this hook for backwards

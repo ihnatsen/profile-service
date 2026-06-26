@@ -1,10 +1,9 @@
 import pytest
 
 from app.core.enums.errors import ErrorReason
-from app.tests.tests.unit.utils.validation_error_collect_helper import collect_field_errors
-from app.profile.helpers.contact_info_validators import (
-    validate_email,
-    validate_phone,
+from app.profile.helpers.contact_info_validators import validate_email, validate_phone
+from app.tests.tests.unit.utils.validation_error_collect_helper import (
+    collect_field_errors,
 )
 
 
@@ -153,6 +152,7 @@ def test_validate_phone_empty_string():
 def test_validate_phone_disallowed_region():
     """Should raise a FORMAT error when the phone number belongs to a disallowed region."""
     from app.core.utils.contact_info_constants import ALLOWED_REGIONS
+
     if "US" not in ALLOWED_REGIONS:
         errors = collect_field_errors(validate_phone, "+12025550123")
         reasons = {e.reason for e in errors}

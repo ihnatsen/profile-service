@@ -12,7 +12,6 @@ from app.auth.schemas.base import CamelModel
 
 
 class CreateProfileResponse(CamelModel):
-    """Response after successful profile creation.
-    """
+    """Response after successful profile creation."""
 
     user_id: UUID | str = Field(..., alias="userId")

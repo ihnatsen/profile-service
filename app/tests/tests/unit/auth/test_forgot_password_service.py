@@ -1,11 +1,11 @@
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from passlib.context import CryptContext
 
 from app.auth.services.forgot_password_service import ForgotPasswordService
 from app.core.exceptions.custom_exceptions import ValidationException
-
 
 _pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -116,11 +116,18 @@ async def test_request_reset_success_sends_email(service, mock_db):
     result.fetchall.return_value = []
     mock_db.execute = AsyncMock(return_value=result)
     with (
-        patch("app.auth.services.forgot_password_service.build_reset_link",
-              return_value="https://example.com/reset?token=abc"),
-        patch("app.auth.services.forgot_password_service.password_reset_link_template",
-              return_value=("Subject", "text", "<html>")),
-        patch("app.auth.services.forgot_password_service.async_send_email", new_callable=AsyncMock),
+        patch(
+            "app.auth.services.forgot_password_service.build_reset_link",
+            return_value="https://example.com/reset?token=abc",
+        ),
+        patch(
+            "app.auth.services.forgot_password_service.password_reset_link_template",
+            return_value=("Subject", "text", "<html>"),
+        ),
+        patch(
+            "app.auth.services.forgot_password_service.async_send_email",
+            new_callable=AsyncMock,
+        ),
     ):
         await service.request_reset("user@example.com", mock_db)
     mock_db.add.assert_called_once()
@@ -156,7 +163,9 @@ async def test_validate_token_already_used_raises_validation(service, mock_db):
 
 
 async def test_validate_token_expired_raises_validation(service, mock_db):
-    record = _make_token_record(expires_at=datetime.now(timezone.utc) - timedelta(hours=1))
+    record = _make_token_record(
+        expires_at=datetime.now(timezone.utc) - timedelta(hours=1)
+    )
     result = MagicMock()
     result.scalar_one_or_none.return_value = record
     mock_db.execute = AsyncMock(return_value=result)
@@ -182,7 +191,9 @@ async def test_reset_password_with_token_success(service, mock_db):
 
     mock_db.execute = AsyncMock(side_effect=[token_result, user_result, update_result])
 
-    await service.reset_password_with_token("valid-token", "NewPass1!", "NewPass1!", mock_db)
+    await service.reset_password_with_token(
+        "valid-token", "NewPass1!", "NewPass1!", mock_db
+    )
 
     service.cognito.reset_password_with_token.assert_called_once_with(
         "user@example.com", "NewPass1!"

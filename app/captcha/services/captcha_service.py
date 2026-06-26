@@ -1,7 +1,8 @@
-import httpx  # type: ignore[import]
 from datetime import datetime
 
-from app.captcha.exceptions import CaptchaTimeoutError, CaptchaNetworkError
+import httpx  # type: ignore[import]
+
+from app.captcha.exceptions import CaptchaNetworkError, CaptchaTimeoutError
 from app.captcha.schemas.response import CaptchaValidationResponse
 from app.core.config import settings
 from app.logger import logger
@@ -9,6 +10,7 @@ from app.logger import logger
 
 def _make_debug_response() -> CaptchaValidationResponse:
     from datetime import timezone
+
     return CaptchaValidationResponse(
         success=True,
         challenge_ts=datetime.now(timezone.utc),
@@ -19,7 +21,9 @@ def _make_debug_response() -> CaptchaValidationResponse:
     )
 
 
-def _build_captcha_payload(secret_key: str, response: str, remote_ip: str | None) -> dict:
+def _build_captcha_payload(
+    secret_key: str, response: str, remote_ip: str | None
+) -> dict:
     payload = {"secret": secret_key, "response": response}
     if remote_ip:
         payload["remoteip"] = remote_ip
@@ -48,6 +52,7 @@ class CaptchaService:
 
             if not parsed.success:
                 from app.captcha.exceptions import CaptchaInvalidError
+
                 raise CaptchaInvalidError(error_codes=parsed.error_codes)
 
             return parsed

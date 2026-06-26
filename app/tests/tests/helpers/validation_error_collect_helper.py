@@ -1,4 +1,5 @@
 import pytest
+
 from app.core.exceptions.base_exceptions import FieldValidationError
 
 
