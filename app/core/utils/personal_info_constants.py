@@ -17,3 +17,4 @@ PASSPORT_REGEX = re.compile(r"^(?:\d{7,20}|(?=.*[A-Z])(?=(?:.*\d){3,})[A-Z0-9]{7
 BIRTHDATE_REGEX = re.compile(r"^(0[1-9]|[12]\d|3[01])\\(0[1-9]|1[0-2])\\(\d{4})$")
 # maximum allowed age in years for birthdate validation
 MAX_BIRTHYEAR_RANGE_YEARS = 100
+MINIMUM_REGISTRATION_AGE = 18

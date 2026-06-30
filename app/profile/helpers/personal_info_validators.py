@@ -6,6 +6,7 @@ from app.core.error_handling.error_collector import ValidationErrorCollector
 from app.core.utils.personal_info_constants import (
     ALLOWED_SEPARATORS,
     BIRTHDATE_REGEX,
+    MINIMUM_REGISTRATION_AGE,
     NAME_MAX_LENGTH,
     NAME_MIN_LENGTH,
     NAME_REGEX,
@@ -100,7 +101,13 @@ def _validate_birth_date_format(
         )
 
 
-def _validate_birth_date_value(m, collector: ValidationErrorCollector) -> None:
+def _calculate_age(birth_date: date, today: date) -> int:
+    return today.year - birth_date.year - (
+        (today.month, today.day) < (birth_date.month, birth_date.day)
+    )
+
+
+def _validate_birth_date_value(m, collector: ValidationErrorCollector) -> date | None:
     from app.core.utils.personal_info_constants import MAX_BIRTHYEAR_RANGE_YEARS
 
     try:
@@ -114,10 +121,25 @@ def _validate_birth_date_value(m, collector: ValidationErrorCollector) -> None:
                 reason=ErrorReason.INVALID,
                 message=f"Year must be within the last {MAX_BIRTHYEAR_RANGE_YEARS} years.",
             )
-        else:
-            _ = date(year, month, day)
+            return None
+
+        return date(year, month, day)
     except ValueError:
         collector.add_error(reason=ErrorReason.INVALID, message="Invalid date.")
+        return None
+
+
+def _validate_birth_date_age(
+    birth_date: date, collector: ValidationErrorCollector
+) -> None:
+    today = date.today()
+    age = _calculate_age(birth_date, today)
+
+    if age < MINIMUM_REGISTRATION_AGE:
+        collector.add_error(
+            reason=ErrorReason.INVALID,
+            message="Registration is available only for users aged 18 and older",
+        )
 
 
 def validate_birth_date(value: str) -> str:
@@ -132,7 +154,9 @@ def validate_birth_date(value: str) -> str:
             message="Invalid date format. Expected DD\\MM\\YYYY.",
         )
     else:
-        _validate_birth_date_value(m, collector)
+        birth_date = _validate_birth_date_value(m, collector)
+        if birth_date is not None:
+            _validate_birth_date_age(birth_date, collector)
 
     collector.raise_if_errors()
     return value

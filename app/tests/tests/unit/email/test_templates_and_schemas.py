@@ -2,10 +2,12 @@
 Unit tests for email templates, EmailService, and profile agreement request schemas.
 """
 
+from datetime import date, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError
+from pydantic import ValidationError
 
 from app.otp.services.email_service import EmailService
 from app.profile.schemas.profile_agreement.request import PersonalInfo, RawContact
@@ -48,6 +50,17 @@ def _make_contact_info(**kwargs):
     }
     defaults.update(kwargs)
     return defaults
+
+
+def _subtract_years(source: date, years: int) -> date:
+    try:
+        return source.replace(year=source.year - years)
+    except ValueError:
+        return source.replace(month=2, day=28, year=source.year - years)
+
+
+def _format_birth_date(value: date) -> str:
+    return value.strftime(r"%d\%m\%Y")
 
 
 def test_otp_email_template_contains_otp():
@@ -230,6 +243,20 @@ def test_personal_info_optional_middle_name():
     data = _make_personal_info(middleName="Michael")
     obj = PersonalInfo.model_validate(data)
     assert obj.middle_name == "Michael"
+
+
+def test_personal_info_rejects_underage_birth_date():
+    """Should reject a visitor who has not yet turned 18."""
+    today = date.today()
+    underage_birth_date = _subtract_years(today, 18) + timedelta(days=1)
+    data = _make_personal_info(birthDate=_format_birth_date(underage_birth_date))
+
+    with pytest.raises(ValidationError) as exc_info:
+        PersonalInfo.model_validate(data)
+
+    assert "Registration is available only for users aged 18 and older" in str(
+        exc_info.value
+    )
 
 
 def test_contact_info_valid():

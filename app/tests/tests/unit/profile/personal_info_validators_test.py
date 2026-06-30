@@ -1,6 +1,7 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.enums.errors import ErrorReason
 from app.profile.helpers.personal_info_validators import (
@@ -8,9 +9,21 @@ from app.profile.helpers.personal_info_validators import (
     validate_name,
     validate_passport,
 )
+from app.profile.schemas.personal_info.request import PersonalInfoRequest
 from app.tests.tests.unit.utils.validation_error_collect_helper import (
     collect_field_errors,
 )
+
+
+def _subtract_years(source: date, years: int) -> date:
+    try:
+        return source.replace(year=source.year - years)
+    except ValueError:
+        return source.replace(month=2, day=28, year=source.year - years)
+
+
+def _format_birth_date(value: date) -> str:
+    return value.strftime(r"%d\%m\%Y")
 
 
 # Test name validation
@@ -186,5 +199,45 @@ def test_validate_birth_date_year_in_future():
 
     assert ErrorReason.INVALID in reasons
     assert any("Year must be within" in msg for msg in messages)
+
+
+def test_validate_birth_date_allows_user_who_turns_18_today():
+    today = date.today()
+    raw = _format_birth_date(_subtract_years(today, 18))
+
+    result = validate_birth_date(raw)
+
+    assert result == raw
+
+
+def test_validate_birth_date_rejects_user_who_turns_18_tomorrow():
+    today = date.today()
+    birth_date = _subtract_years(today, 18) + timedelta(days=1)
+
+    errors = collect_field_errors(validate_birth_date, _format_birth_date(birth_date))
+
+    reasons = {e.reason for e in errors}
+    messages = [e.message for e in errors]
+
+    assert ErrorReason.INVALID in reasons
+    assert any("18 and older" in msg for msg in messages)
+
+
+def test_personal_info_request_rejects_underage_birth_date():
+    today = date.today()
+    underage_birth_date = _subtract_years(today, 18) + timedelta(days=1)
+
+    with pytest.raises(ValidationError) as exc_info:
+        PersonalInfoRequest(
+            first_name="Alice",
+            last_name="Smith",
+            middle_name="Jane",
+            passport_id="AB123456",
+            birth_date=_format_birth_date(underage_birth_date),
+        )
+
+    assert "Registration is available only for users aged 18 and older" in str(
+        exc_info.value
+    )
 
 
