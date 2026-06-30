@@ -7,7 +7,11 @@ class OTPStorageError(OTPError):
 
 
 class OTPNotFoundError(OTPError):
-    """Raised when OTP does not exist or has expired."""
+    """Raised when OTP does not exist."""
+
+
+class OTPExpiredError(OTPError):
+    """Raised when OTP has expired."""
 
 
 class OTPInvalidError(OTPError):
