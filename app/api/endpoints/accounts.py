@@ -17,16 +17,16 @@ logger = logging.getLogger(__name__)
 security = HTTPBearer(scheme_name="profile_service_HTTPBearer")
 
 router = APIRouter(
-    prefix="/accounts",
+    prefix="/profile",
     tags=["Accounts"],
 )
 
 
 @router.get(
-    "/{user_id}",
+    "/{user_id}/accounts",
     response_model=AccountListResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Security(security)],  # Tells Swagger to send the token
+    dependencies=[Security(security)],  
 )
 async def get_accounts(
     user_id: UUID,
