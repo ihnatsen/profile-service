@@ -22,6 +22,7 @@ from app.core.exceptions.custom_exceptions import (
     UnauthorizedException,
     ValidationException,
 )
+from app.core.utils.redirect_utils import resolve_redirect_target
 from app.profile.services.temporary_password_delivery import (
     deliver_new_temporary_password,
 )
@@ -59,7 +60,9 @@ def _handle_auth_errors(e: Exception) -> None:
             status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)
         ) from e
     if isinstance(e, LookupError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)
+        ) from e
     if isinstance(e, RuntimeError):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
@@ -103,6 +106,7 @@ async def user_log_in_view(
         if user is None:
             raise LookupError("Email doesn't exist. Please check and try again")
         result = await AuthService.authenticate_user(request.email, request.password)
+        result.redirect_target = resolve_redirect_target(request.redirect_target)
         response.status_code = status.HTTP_200_OK
         return result
     except UnauthorizedException:

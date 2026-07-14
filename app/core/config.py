@@ -82,6 +82,10 @@ class AppSettings(BaseSettings):
     # Set true on ECS when OpenAPI is merged by api-dev gateway (Swagger Authorize scheme names).
     api_gateway_aggregated: bool = False
 
+    # Comma-separated list of allowed relative-path prefixes that a post-auth
+    # redirect target may point to (US-1.9.4 redirect-context passthrough).
+    redirect_whitelist: str = "/deposits"
+
     accounts_url: Optional[HttpUrl] = None
     cards_url: Optional[HttpUrl] = None
     processing_center_url: Optional[HttpUrl] = None

@@ -22,6 +22,7 @@ from app.auth.schemas.base import UserProfileInfo
 from app.core.config import settings
 from app.core.enums.profile_enums import ConsentType
 from app.core.utils.db_validators import passport_exists, phone_exists
+from app.core.utils.redirect_utils import resolve_redirect_target
 from app.core.utils.user_utils import hash_password
 from app.profile.models import ProfileType
 from app.profile.schemas.profile_agreement import (
@@ -449,7 +450,10 @@ class ProfileService:
                 detail=str(e),
             )
 
-        return CreateProfileResponse(userId=str(result_user.id))
+        return CreateProfileResponse(
+            userId=str(result_user.id),
+            redirectTarget=resolve_redirect_target(profile_data.redirect_target),
+        )
 
     async def get_user_by_email(
         self, email: str, db: Optional[AsyncSession] = None

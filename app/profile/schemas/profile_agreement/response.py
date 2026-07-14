@@ -15,3 +15,4 @@ class CreateProfileResponse(CamelModel):
     """Response after successful profile creation."""
 
     user_id: UUID | str = Field(..., alias="userId")
+    redirect_target: str | None = Field(default=None, alias="redirectTarget")
