@@ -10,6 +10,7 @@ class SendTemporaryPasswordRequest(CamelModel):
 class InitiateAuthRequest(CamelModel):
     email: EmailStr
     password: str
+    redirect_target: str | None = None
 
     @field_validator("password")
     @classmethod

@@ -51,6 +51,7 @@ def _make_profile_request(
     req.addresses = addresses or []
     req.personal_info = personal_info
     req.billing_same_as_registration = billing_same_as_registration
+    req.redirect_target = None
     return req
 
 
@@ -540,5 +541,3 @@ async def test_get_user_by_email_requires_db_session(service):
     """Passing db=None should raise an AssertionError."""
     with pytest.raises(AssertionError):
         await service.get_user_by_email("test@example.com", db=None)
-
-

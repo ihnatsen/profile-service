@@ -29,3 +29,4 @@ class LoginResponse(CamelModel):
     authenticationResult: AuthenticationResultModel | None
     session: str | None
     status: str
+    redirect_target: str | None = None

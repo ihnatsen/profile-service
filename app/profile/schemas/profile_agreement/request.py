@@ -234,6 +234,7 @@ class CreateProfileRequest(CamelModel):
     agreements: list[RawAgreement]
     contact: RawContact
     personal_info: PersonalInfo = Field(..., alias="personalInfo")
+    redirect_target: str | None = Field(default=None, alias="redirectTarget")
 
     model_config = {"populate_by_name": True}
 
