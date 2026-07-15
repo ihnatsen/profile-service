@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, HTTPException
 from redis.asyncio import Redis
 from starlette import status
 from starlette.responses import JSONResponse
@@ -17,6 +17,8 @@ from app.core.exceptions.custom_exceptions import (
     ResendSpamError,
 )
 from app.core.utils import blocked_until
+from app.api.helper.dependencies import get_current_user
+from app.core.db.database import async_session_local
 from app.otp.exceptions import (
     OTPEmailSendError,
     OTPExpiredError,
@@ -26,8 +28,17 @@ from app.otp.exceptions import (
     OTPStorageError,
 )
 from app.otp.helpers.get_redis import get_redis
-from app.otp.schemas.request import OTPGenerateRequest, OTPValidateRequest
+from app.otp.schemas.request import (
+    AccountClosureOTPGenerateRequest,
+    AccountClosureOTPValidateRequest,
+    OTPGenerateBody,
+    OTPValidateBody,
+)
+from app.otp.services.verification_token_service import (
+    create_account_closure_verification_token,
+)
 from app.otp.services.otp_service import OTPService
+from app.profile.services.user_repository_service import user_repository
 
 router = APIRouter(prefix="/otp", tags=["OTP"])
 
@@ -143,7 +154,14 @@ def _get_attempts_remaining(exc: OTPInvalidError):
         return None
 
 
-def _handle_validate_exception(exc: Exception) -> JSONResponse:
+def _handle_validate_exception(
+    exc: Exception, *, unauthorized_otp_failure: bool = False
+) -> JSONResponse:
+    otp_failure_status = (
+        status.HTTP_401_UNAUTHORIZED
+        if unauthorized_otp_failure
+        else status.HTTP_400_BAD_REQUEST
+    )
     if isinstance(exc, OTPExpiredError):
         return JSONResponse(
             {
@@ -154,7 +172,7 @@ def _handle_validate_exception(exc: Exception) -> JSONResponse:
                     "resend_available": True,
                 },
             },
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=otp_failure_status,
         )
     if isinstance(exc, OTPNotFoundError):
         return JSONResponse(
@@ -163,7 +181,7 @@ def _handle_validate_exception(exc: Exception) -> JSONResponse:
                 "message": "Invalid OTP code",
                 "details": {"attempts_remaining": None},
             },
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=otp_failure_status,
         )
     if isinstance(exc, OTPLockedError):
         return _locked_response(exc)
@@ -174,20 +192,54 @@ def _handle_validate_exception(exc: Exception) -> JSONResponse:
                 "message": "Invalid OTP code",
                 "details": {"attempts_remaining": _get_attempts_remaining(exc)},
             },
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=otp_failure_status,
         )
     if isinstance(exc, OTPStorageError):
         return _internal_error_response()
     return _internal_error_response()
 
 
+async def _account_closure_context(
+    *,
+    body: AccountClosureOTPGenerateRequest | AccountClosureOTPValidateRequest,
+    authorization: str | None,
+):
+    current_user = await get_current_user(credentials=None, authorization=authorization)
+    async with async_session_local() as db:
+        user = await user_repository.find_by_cognito_sub(db, current_user.cognito_sub)
+        if user is None:
+            user = await user_repository.find_by_email(db, current_user.email)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated user profile was not found",
+        )
+    account_id = body.account_id
+    storage_identifier = f"ACCOUNT_CLOSURE:{user.id}:{account_id}"
+    return current_user, user, account_id, storage_identifier
+
+
 @router.post("/send")
 async def generate_otp_endpoint(
-    body: OTPGenerateRequest, redis: Annotated[Redis, Depends(get_redis)]
+    body: OTPGenerateBody,
+    redis: Annotated[Redis, Depends(get_redis)],
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> JSONResponse:
     service = OTPService(redis)
     try:
-        await service.generate(body.email, body.captcha_token)
+        if isinstance(body, AccountClosureOTPGenerateRequest):
+            current_user, _, _, storage_identifier = await _account_closure_context(
+                body=body, authorization=authorization
+            )
+            await service.generate(
+                current_user.email,
+                body.captcha_token,
+                storage_identifier=storage_identifier,
+            )
+        else:
+            await service.generate(body.email, body.captcha_token)
+    except HTTPException:
+        raise
     except Exception as exc:
         return _handle_generate_exception(exc)
 
@@ -196,12 +248,40 @@ async def generate_otp_endpoint(
 
 @router.post("/verify")
 async def validate_otp_endpoint(
-    body: OTPValidateRequest, redis: Annotated[Redis, Depends(get_redis)]
+    body: OTPValidateBody,
+    redis: Annotated[Redis, Depends(get_redis)],
+    authorization: str | None = Header(default=None, alias="Authorization"),
 ) -> JSONResponse:
     service = OTPService(redis)
     try:
+        if isinstance(body, AccountClosureOTPValidateRequest):
+            (
+                current_user,
+                user,
+                account_id,
+                storage_identifier,
+            ) = await _account_closure_context(body=body, authorization=authorization)
+            await service.validate(
+                current_user.email,
+                body.code,
+                storage_identifier=storage_identifier,
+            )
+            token, ttl = create_account_closure_verification_token(
+                cognito_sub=current_user.cognito_sub,
+                user_id=user.id,
+                account_id=account_id,
+            )
+            return JSONResponse(
+                {"verificationToken": token, "expiresIn": ttl},
+                status_code=status.HTTP_200_OK,
+            )
         await service.validate(body.email, body.code)
+    except HTTPException:
+        raise
     except Exception as exc:
-        return _handle_validate_exception(exc)
+        return _handle_validate_exception(
+            exc,
+            unauthorized_otp_failure=isinstance(body, AccountClosureOTPValidateRequest),
+        )
 
     return JSONResponse({"verified": True}, status_code=status.HTTP_200_OK)

@@ -6,6 +6,7 @@ from app.api.endpoints.contact_us import router as contact_us_router
 from app.api.endpoints.health import router as health_router
 from app.api.routers.auth_router import router as auth_user
 from app.api.routers.internal_users_router import router as internal_users_router
+from app.notifications.routes import router as notifications_router
 from app.api.view.city_list_view import router as city_list
 from app.api.view.resend_temp_password_view import router as resend_temp_password_router
 from app.profile.views.address_info_view import router as address_info_view
@@ -21,3 +22,4 @@ api.include_router(address_info_view)
 api.include_router(resend_temp_password_router)
 api.include_router(auth_user)
 api.include_router(internal_users_router)
+api.include_router(notifications_router)

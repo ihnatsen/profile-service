@@ -21,6 +21,7 @@ http_bearer = HTTPBearer(
 class CurrentUser:
     email: str
     access_token: str
+    cognito_sub: str = ""
 
 
 def get_temporary_user_cache() -> TemporaryUserCache:
@@ -88,9 +89,25 @@ async def get_current_user(
 
     try:
         user = await get_user_async(token)
-        return CurrentUser(email=user["Username"], access_token=token)
+        attributes = {
+            item["Name"]: item["Value"] for item in user.get("UserAttributes", [])
+        }
+        return CurrentUser(
+            email=attributes.get("email", user["Username"]),
+            access_token=token,
+            cognito_sub=attributes.get("sub", user["Username"]),
+        )
     except ClientError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
         )
+
+
+async def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(http_bearer),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> CurrentUser | None:
+    if _extract_access_token(credentials, authorization) is None:
+        return None
+    return await get_current_user(credentials, authorization)

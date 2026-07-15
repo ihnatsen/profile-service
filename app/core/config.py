@@ -93,6 +93,11 @@ class AppSettings(BaseSettings):
 
     admin_api_secret: str = ""
 
+    account_closure_token_secret: str = ""
+    account_closure_token_ttl_seconds: int = 300
+    account_closure_token_issuer: str = "profile-service"
+    account_closure_token_audience: str = "api-gateway-service"
+
     TEMP_PASSWORD_EXPIRE_HOURS: int = 24
     OTP_TTL_SECONDS: int = 15 * 60
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 20
