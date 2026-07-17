@@ -18,3 +18,6 @@ COUNTDOWN_SECONDS: int = 30
 # Sign-in rate limiting
 MAX_SIGN_IN_ATTEMPTS: int = 5
 SIGN_IN_BLOCK_SECONDS: int = 15 * 60  # 15 minutes
+
+# Account closure
+ACCOUNT_CLOSURE_PURPOSE: str = "ACCOUNT_CLOSURE"

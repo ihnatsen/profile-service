@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps.admin_auth import verify_admin_api_key
 from app.core.db.deps import get_db
 from app.notifications.schemas import AccountClosureRequestedNotification
-from app.notifications.service import send_account_closure_requested_notification
+from app.notifications.service import account_closure_notification_service
 
 router = APIRouter(
     prefix="/notifications",
@@ -20,6 +20,10 @@ async def account_closure_requested(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     try:
-        await send_account_closure_requested_notification(db, payload)
+        await account_closure_notification_service.send_account_closure_requested_notification(
+            db, payload
+        )
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc

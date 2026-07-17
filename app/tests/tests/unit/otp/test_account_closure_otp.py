@@ -46,7 +46,7 @@ async def test_account_closure_otp_failure_returns_401(monkeypatch, error):
     async def fail_validate(*_args, **_kwargs):
         raise error
 
-    monkeypatch.setattr(otp_view, "_account_closure_context", closure_context)
+    monkeypatch.setattr(otp_view, "get_account_closure_context", closure_context)
     monkeypatch.setattr(OTPService, "validate", fail_validate)
     response = await validate_otp_endpoint(
         AccountClosureOTPValidateRequest(
@@ -76,7 +76,7 @@ async def test_account_closure_otp_success_returns_bound_token(monkeypatch):
     async def validate(*_args, **_kwargs):
         return True
 
-    monkeypatch.setattr(otp_view, "_account_closure_context", closure_context)
+    monkeypatch.setattr(otp_view, "get_account_closure_context", closure_context)
     monkeypatch.setattr(OTPService, "validate", validate)
     response = await validate_otp_endpoint(
         AccountClosureOTPValidateRequest(
@@ -131,7 +131,7 @@ async def test_generic_otp_send_ignores_auth_and_profile_dependencies(
         raise AssertionError("generic OTP must not resolve Cognito or profile DB")
 
     monkeypatch.setattr(OTPService, "generate", generate)
-    monkeypatch.setattr(otp_view, "_account_closure_context", unexpected_context)
+    monkeypatch.setattr(otp_view, "get_account_closure_context", unexpected_context)
 
     response = await generate_otp_endpoint(
         OTPGenerateRequest(email="user@example.com"),
@@ -154,7 +154,7 @@ async def test_generic_otp_verify_ignores_auth_and_profile_dependencies(
         raise AssertionError("generic OTP must not resolve Cognito or profile DB")
 
     monkeypatch.setattr(OTPService, "validate", validate)
-    monkeypatch.setattr(otp_view, "_account_closure_context", unexpected_context)
+    monkeypatch.setattr(otp_view, "get_account_closure_context", unexpected_context)
 
     response = await validate_otp_endpoint(
         OTPValidateRequest(email="user@example.com", code="123456"),

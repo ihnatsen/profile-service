@@ -5,8 +5,8 @@ import jwt
 from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.core.constants import ACCOUNT_CLOSURE_PURPOSE
 
-ACCOUNT_CLOSURE_PURPOSE = "ACCOUNT_CLOSURE"
 TOKEN_ALGORITHM = "HS256"
 
 

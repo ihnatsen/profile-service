@@ -1,4 +1,5 @@
-from typing import Annotated
+from typing import Annotated, cast
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from redis.asyncio import Redis
@@ -17,8 +18,6 @@ from app.core.exceptions.custom_exceptions import (
     ResendSpamError,
 )
 from app.core.utils import blocked_until
-from app.api.helper.dependencies import get_current_user
-from app.core.db.database import async_session_local
 from app.otp.exceptions import (
     OTPEmailSendError,
     OTPExpiredError,
@@ -28,6 +27,7 @@ from app.otp.exceptions import (
     OTPStorageError,
 )
 from app.otp.helpers.get_redis import get_redis
+from app.otp.helpers.account_closure_context import get_account_closure_context
 from app.otp.schemas.request import (
     AccountClosureOTPGenerateRequest,
     AccountClosureOTPValidateRequest,
@@ -38,7 +38,6 @@ from app.otp.services.verification_token_service import (
     create_account_closure_verification_token,
 )
 from app.otp.services.otp_service import OTPService
-from app.profile.services.user_repository_service import user_repository
 
 router = APIRouter(prefix="/otp", tags=["OTP"])
 
@@ -199,26 +198,6 @@ def _handle_validate_exception(
     return _internal_error_response()
 
 
-async def _account_closure_context(
-    *,
-    body: AccountClosureOTPGenerateRequest | AccountClosureOTPValidateRequest,
-    authorization: str | None,
-):
-    current_user = await get_current_user(credentials=None, authorization=authorization)
-    async with async_session_local() as db:
-        user = await user_repository.find_by_cognito_sub(db, current_user.cognito_sub)
-        if user is None:
-            user = await user_repository.find_by_email(db, current_user.email)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authenticated user profile was not found",
-        )
-    account_id = body.account_id
-    storage_identifier = f"ACCOUNT_CLOSURE:{user.id}:{account_id}"
-    return current_user, user, account_id, storage_identifier
-
-
 @router.post("/send")
 async def generate_otp_endpoint(
     body: OTPGenerateBody,
@@ -228,7 +207,7 @@ async def generate_otp_endpoint(
     service = OTPService(redis)
     try:
         if isinstance(body, AccountClosureOTPGenerateRequest):
-            current_user, _, _, storage_identifier = await _account_closure_context(
+            current_user, _, _, storage_identifier = await get_account_closure_context(
                 body=body, authorization=authorization
             )
             await service.generate(
@@ -260,7 +239,9 @@ async def validate_otp_endpoint(
                 user,
                 account_id,
                 storage_identifier,
-            ) = await _account_closure_context(body=body, authorization=authorization)
+            ) = await get_account_closure_context(
+                body=body, authorization=authorization
+            )
             await service.validate(
                 current_user.email,
                 body.code,
@@ -268,7 +249,7 @@ async def validate_otp_endpoint(
             )
             token, ttl = create_account_closure_verification_token(
                 cognito_sub=current_user.cognito_sub,
-                user_id=user.id,
+                user_id=cast(UUID, user.id),
                 account_id=account_id,
             )
             return JSONResponse(

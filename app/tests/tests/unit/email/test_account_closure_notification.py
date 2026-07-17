@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.core.config import settings
 from app.main import app
 from app.notifications.schemas import AccountClosureRequestedNotification
-from app.notifications.service import send_account_closure_requested_notification
+from app.notifications.service import account_closure_notification_service
 
 
 @pytest.mark.asyncio
@@ -36,7 +36,9 @@ async def test_account_closure_notification_uses_profile_email(monkeypatch):
         requestedAt=now,
         expiresAt=now + timedelta(hours=48),
     )
-    await send_account_closure_requested_notification(object(), payload)
+    await account_closure_notification_service.send_account_closure_requested_notification(
+        object(), payload
+    )
     assert calls[0]["to"] == "owner@example.com"
     assert len(calls) == 1
 
@@ -65,7 +67,9 @@ async def test_email_failure_propagates_for_outbox_retry(monkeypatch):
         expiresAt=now + timedelta(hours=48),
     )
     with pytest.raises(RuntimeError, match="SES unavailable"):
-        await send_account_closure_requested_notification(object(), payload)
+        await account_closure_notification_service.send_account_closure_requested_notification(
+            object(), payload
+        )
 
 
 def test_account_closure_notification_endpoint_requires_admin_key(monkeypatch):
@@ -75,7 +79,9 @@ def test_account_closure_notification_endpoint_requires_admin_key(monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "app.notifications.routes.send_account_closure_requested_notification", send
+        account_closure_notification_service,
+        "send_account_closure_requested_notification",
+        send,
     )
     now = datetime.now(UTC)
     payload = {
