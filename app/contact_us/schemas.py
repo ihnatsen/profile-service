@@ -21,8 +21,8 @@ class ContactUsInfoResponse(BaseModel):
 class CreateInquiryRequest(BaseModel):
     yourName: str = Field(..., min_length=2, max_length=30)
     email: EmailStr
-    subject: str = Field(..., min_length=1, max_length=100)
-    message: str = Field(..., min_length=1, max_length=5000)
+    subject: str = Field(..., min_length=1, max_length=150)
+    message: str = Field(..., min_length=1, max_length=2000)
     marketingConsent: bool = False
 
     @field_validator("yourName", "subject", "message", mode="before")
