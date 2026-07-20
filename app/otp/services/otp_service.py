@@ -123,6 +123,8 @@ class OTPService:
         identifier: str,
         captcha_token: str | None = None,
         remote_ip: str | None = None,
+        *,
+        storage_identifier: str | None = None,
     ) -> str:
         if not validate_email(identifier):
             raise OTPInvalidError("Invalid email address")
@@ -140,7 +142,7 @@ class OTPService:
             raise ResendCooldownError(seconds=cooldown)
 
         otp = generate_otp()
-        key = f"{self.OTP_KEY_PREFIX}{identifier}"
+        key = f"{self.OTP_KEY_PREFIX}{storage_identifier or identifier}"
 
         await self._send_otp_email(identifier, otp)
         await self._store_otp(identifier, otp, key)
@@ -149,8 +151,10 @@ class OTPService:
         logger.info("OTP generated and emailed to user: %s", identifier)
         return otp
 
-    async def validate(self, identifier: str, otp: str) -> bool:
-        key = f"{self.OTP_KEY_PREFIX}{identifier}"
+    async def validate(
+        self, identifier: str, otp: str, *, storage_identifier: str | None = None
+    ) -> bool:
+        key = f"{self.OTP_KEY_PREFIX}{storage_identifier or identifier}"
 
         await self._check_lock(identifier)
 
