@@ -167,22 +167,43 @@ def test_create_inquiry_request_rejects_cyrillic_email():
         )
 
 
-def test_create_inquiry_request_rejects_subject_longer_than_100():
+def test_create_inquiry_request_accepts_subject_up_to_150():
+    payload = CreateInquiryRequest(
+        yourName="John",
+        email="a@b.co",
+        subject="x" * 150,
+        message="Valid message",
+    )
+
+    assert len(payload.subject) == 150
+
+
+def test_create_inquiry_request_rejects_subject_longer_than_150():
     with pytest.raises(ValidationError):
         CreateInquiryRequest(
             yourName="John",
             email="a@b.co",
-            subject="x" * 101,
+            subject="x" * 151,
             message="y",
         )
 
 
-def test_create_inquiry_request_accepts_message_up_to_5000():
+def test_create_inquiry_request_accepts_message_up_to_2000():
     payload = CreateInquiryRequest(
         yourName="John",
         email="a@b.co",
         subject="Valid",
-        message="x" * 5000,
+        message="x" * 2000,
     )
 
-    assert len(payload.message) == 5000
+    assert len(payload.message) == 2000
+
+
+def test_create_inquiry_request_rejects_message_longer_than_2000():
+    with pytest.raises(ValidationError):
+        CreateInquiryRequest(
+            yourName="John",
+            email="a@b.co",
+            subject="Valid",
+            message="x" * 2001,
+        )

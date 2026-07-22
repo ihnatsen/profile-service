@@ -1,9 +1,10 @@
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 from botocore.exceptions import ClientError, ParamValidationError  # type: ignore
 from fastapi import status
 from pydantic import EmailStr
 
+from app.api.user.schemas.user import LoginResponse
 from app.api.user.validators import PasswordValidationError, validate_password
 from app.core.constants import MAX_SIGN_IN_ATTEMPTS, SIGN_IN_BLOCK_SECONDS
 from app.core.enums.errors import (
@@ -288,7 +289,9 @@ class AuthService:
         except UnauthorizedException:
             raise
         except Exception as e:
-            logger.warning(f"Redis error handling failed signin: {e}. Falling back to default.")
+            logger.warning(
+                f"Redis error handling failed signin: {e}. Falling back to default."
+            )
             AuthService._raise_unauthorized(
                 ErrorField.CREDENTIALS, "Incorrect email or password"
             )
@@ -353,7 +356,7 @@ class AuthService:
             raise RuntimeError("Failed to send email")
 
     @staticmethod
-    async def authenticate_user(email: EmailStr, password: str):
+    async def authenticate_user(email: EmailStr, password: str) -> LoginResponse:
         await AuthService._check_signin_rate_limit(email)
 
         try:
@@ -361,7 +364,7 @@ class AuthService:
             redis = await AuthService._get_redis_connection()
             if redis is not None:
                 await redis.delete(f"user:{email}:signin:attempts")
-            return result
+            return LoginResponse.model_validate(result)
         except ClientError as e:
             code = e.response["Error"]["Code"]
             if code in (
