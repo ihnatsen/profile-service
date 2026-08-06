@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .env
+.env.local
+.env.docker
 .venv
 venv/
 .pytest_cache/
@@ -10,6 +12,7 @@ coverage/
 coverage/.coverage
 compose.yml
 .env.template
+app.log
 
 # IDE
 .vscode/
