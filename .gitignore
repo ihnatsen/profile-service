@@ -11,6 +11,9 @@ coverage/.coverage
 compose.yml
 .env.template
 
+app.log
+entrypoint.sh
+
 # IDE
 .vscode/
 /.idea
