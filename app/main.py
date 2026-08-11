@@ -17,7 +17,7 @@ from app.core.openapi import setup_openapi
 from app.otp.views.otp_view import router as otp_router
 from app.profile.api_router import router as registration_router
 from app.tasks.cleanup import delete_expired_temporary_users
-
+from app.internal.profile_views import router as internal_profile_router
 # ============ LOGGING CONFIGURATION ============
 # Configure root logger
 logging.basicConfig(
@@ -119,6 +119,7 @@ app.include_router(api)
 app.include_router(registration_router)
 app.include_router(password_router)
 app.include_router(otp_router)
+app.include_router(internal_profile_router)
 app.include_router(captcha_router)
 
 # Log all registered routes
