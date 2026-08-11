@@ -36,7 +36,9 @@ def collect_field_errors(func: Callable, value: Any) -> List[FieldValidationErro
     return root.errors
 
 
-def collect_multiple_field_errors(func: Callable, value: Any) -> List[FieldValidationError]:
+def collect_multiple_field_errors(
+    func: Callable, value: Any
+) -> List[FieldValidationError]:
     """
     Collect multiple field validation errors from a validator.
     Args:
@@ -49,12 +51,14 @@ def collect_multiple_field_errors(func: Callable, value: Any) -> List[FieldValid
         func(value)
         return []
     except FieldValidationError as e:
-        if hasattr(e, 'errors') and isinstance(e.errors, list):
+        if hasattr(e, "errors") and isinstance(e.errors, list):
             return e.errors
         return [e]
 
 
-def get_field_error_messages(errors: List[FieldValidationError]) -> Dict[str, List[str]]:
+def get_field_error_messages(
+    errors: List[FieldValidationError],
+) -> Dict[str, List[str]]:
     """
     Convert a list of FieldValidationError objects to a dictionary
     mapping field names to error messages.
@@ -65,17 +69,18 @@ def get_field_error_messages(errors: List[FieldValidationError]) -> Dict[str, Li
     """
     result: Dict[str, List[str]] = {}
     for error in errors:
-        field = getattr(error, 'field', 'unknown')
-        message = getattr(error, 'message', str(error))
+        field = getattr(error, "field", "unknown")
+        message = getattr(error, "message", str(error))
         if field not in result:
             result[field] = []
         result[field].append(message)
     return result
 
-def assert_field_error (
-    errors: List[FieldValidationError], 
-    expected_field: str,  
-    expected_message: Optional[str] = None
+
+def assert_field_error(
+    errors: List[FieldValidationError],
+    expected_field: str,
+    expected_message: Optional[str] = None,
 ) -> None:
     """
     Assert that a specific field error exists in the list.
@@ -86,12 +91,13 @@ def assert_field_error (
     """
     found = False
     for error in errors:
-        field = getattr(error, 'field', None)
+        field = getattr(error, "field", None)
         if field == expected_field:
             found = True
             if expected_message is not None:
-                message = getattr(error, 'message', str(error))
-                assert expected_message in message, \
+                message = getattr(error, "message", str(error))
+                assert expected_message in message, (
                     f"Expected message '{expected_message}' not found in '{message}'"
+                )
             break
     assert found, f"Field error for '{expected_field}' not found"

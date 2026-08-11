@@ -14,7 +14,6 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
-
     # Example (inherited from BaseModel):
     # id = Column(
     #     PG_UUID(as_uuid=True), primary_key=True, default=uuid4

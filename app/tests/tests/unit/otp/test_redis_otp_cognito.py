@@ -361,5 +361,3 @@ async def test_reset_password_with_token_other_error_raises_validation(cognito):
         with pytest.raises(ValidationException) as exc_info:
             await cognito.reset_password_with_token("user@example.com", "NewPass1!")
     assert "token" in exc_info.value.details
-
-

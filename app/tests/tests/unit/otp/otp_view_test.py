@@ -91,5 +91,3 @@ async def test_generate_raises_locked_error_when_user_is_blocked(monkeypatch):
         await service.generate("user@example.com")
 
     assert exc_info.value.seconds == 300
-
-

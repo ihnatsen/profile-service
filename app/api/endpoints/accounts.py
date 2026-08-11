@@ -26,7 +26,7 @@ router = APIRouter(
     "/{user_id}/accounts",
     response_model=AccountListResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Security(security)],  
+    dependencies=[Security(security)],
 )
 async def get_accounts(
     user_id: UUID,
@@ -38,7 +38,7 @@ async def get_accounts(
     logger.info(f"🔍 accounts endpoint called with user_id: {user_id}")
     if credentials:
         logger.info(f"✅ Token received: {credentials.credentials[:20]}...")
-    
+
     result = await account_service.get_accounts(
         db=db,
         user_id=user_id,

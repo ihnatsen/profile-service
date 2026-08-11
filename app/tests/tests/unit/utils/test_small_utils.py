@@ -130,5 +130,3 @@ def test_password_validation_error_has_errors():
     err = PasswordValidationError(["too short", "no uppercase"])
     assert len(err.errors) == 2
     assert "too short" in err.errors
-
-

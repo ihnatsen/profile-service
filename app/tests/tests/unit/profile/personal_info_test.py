@@ -73,5 +73,3 @@ async def test_input_personal_info_passport_conflict(monkeypatch):
     assert actual_exc.code == expected_exc.code
     assert actual_exc.message == expected_exc.message
     assert actual_exc.details == expected_exc.details
-
-

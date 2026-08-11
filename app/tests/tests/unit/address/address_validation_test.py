@@ -6,7 +6,11 @@ from starlette import status
 from app.api.schemas.user_address_schema import AddressInfo
 from app.api.services import user_address_service
 
-from app.tests.fixtures.constants import ErrorConstants, RedisKeyConstants, RouteConstants
+from app.tests.fixtures.constants import (
+    ErrorConstants,
+    RedisKeyConstants,
+    RouteConstants,
+)
 from app.tests.tests.helpers.error_builders import (
     create_validation_error_with_city_error,
     create_http_exception_with_structured_detail,
@@ -119,10 +123,14 @@ class TestValidateAndSaveAddress:
 
     @pytest.mark.asyncio
     async def test_billing_mismatch_raises_for_billing_address_postal_field(
-        self, monkeypatch, complete_address_info, billing_address_data, valid_address_data
+        self,
+        monkeypatch,
+        complete_address_info,
+        billing_address_data,
+        valid_address_data,
     ):
         call_count = 0
-        
+
         async def _raise_on_billing(*_args, **_kwargs):
             nonlocal call_count
             call_count += 1
@@ -141,7 +149,7 @@ class TestValidateAndSaveAddress:
             complete_address_info(
                 registration_data=valid_address_data,
                 billing_data=billing_address_data,
-                billing_same=False
+                billing_same=False,
             )
         )
 
@@ -149,7 +157,10 @@ class TestValidateAndSaveAddress:
             await user_address_service.validate_and_save_address(body)
 
         assert exc_info.value.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert ErrorConstants.BILLING_ADDRESS_POSTAL_CODE in exc_info.value.detail["details"]
+        assert (
+            ErrorConstants.BILLING_ADDRESS_POSTAL_CODE
+            in exc_info.value.detail["details"]
+        )
 
 
 class TestHTTPExceptionHandler:
@@ -281,4 +292,6 @@ def test_expected_payload_shape_for_postal_mismatch_reference():
         },
     }
     assert expected_payload["code"] == ErrorConstants.VALIDATION_ERROR_CODE
-    assert ErrorConstants.REGISTRATION_ADDRESS_POSTAL_CODE in expected_payload["details"]
+    assert (
+        ErrorConstants.REGISTRATION_ADDRESS_POSTAL_CODE in expected_payload["details"]
+    )

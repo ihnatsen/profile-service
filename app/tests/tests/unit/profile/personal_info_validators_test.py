@@ -239,5 +239,3 @@ def test_personal_info_request_rejects_underage_birth_date():
     assert "Registration is available only for users aged 18 and older" in str(
         exc_info.value
     )
-
-

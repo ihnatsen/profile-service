@@ -209,5 +209,3 @@ def test_validation_exception_handler_invalid_json():
         headers={"Content-Type": "application/json"},
     )
     assert response.status_code in (400, 422)
-
-

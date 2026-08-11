@@ -12,5 +12,3 @@ async def test_temporary_password_template_escapes_html_password():
     assert f"Your temporary password is: {password}" in text
     assert "Your temporary password is: 7$&lt;Aa1&amp;&quot;&gt;" in html
     assert f"Your temporary password is: {password}" not in html
-
-
